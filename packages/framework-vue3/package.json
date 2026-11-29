@@ -50,12 +50,12 @@
     "vue-docgen-loader": "^2.0.1"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "^7.60.1",
+    "@microsoft/api-extractor": "^7.60.2",
     "@rsbuild/core": "^2.2.14",
     "@types/node": "^22.0.0",
     "storybook": "10.6.9",
     "typescript": "^5.9.3",
-    "vue": "^3.5.45"
+    "vue": "^3.5.46"
   },
   "peerDependencies": {
     "@rsbuild/core": "^1.5.0 || ^2.0.0-0",

@@ -19,9 +19,9 @@
     "@storybook/addon-docs": "10.6.9",
     "@storybook/react": "10.6.9",
     "@types/node": "^22.0.0",
-    "@types/react": "^18.3.31",
+    "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
-    "chromatic": "18.14.4",
+    "chromatic": "18.15.3",
     "storybook": "10.6.9",
     "storybook-react-rsbuild": "workspace:*",
     "typescript": "^5.9.3"
