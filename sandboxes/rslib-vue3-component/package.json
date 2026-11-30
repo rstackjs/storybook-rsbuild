@@ -13,14 +13,14 @@
     "storybook": "storybook dev -p 6006"
   },
   "dependencies": {
-    "vue": "^3.5.45"
+    "vue": "^3.5.46"
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^5.6.0",
     "@rsbuild/core": "^2.2.14",
     "@rsbuild/plugin-sass": "^1.5.3",
     "@rsbuild/plugin-vue": "1.2.9",
-    "@rslib/core": "^1.0.7",
+    "@rslib/core": "^1.1.0",
     "@storybook/addon-docs": "10.6.9",
     "@storybook/addon-onboarding": "10.6.9",
     "@storybook/vue3": "10.6.9",

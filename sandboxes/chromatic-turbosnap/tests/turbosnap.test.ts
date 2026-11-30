@@ -337,13 +337,13 @@ function describeBuild(build: BuildConfig) {
     })
 
     it('bails on the preview and on modules only it imports', () => {
-      // 0 affected stories plus a "TurboSnap disabled" warning, not a trace.
+      // No traced stories plus a "TurboSnap disabled" warning, not a trace.
       for (const file of build.bailed) {
-        const { stdout, stderr } = trace(inSandbox(file))
-        const output = stdout + stderr
-        expect(output).toContain('0 affected story files')
-        expect(output).toContain('TurboSnap disabled due to file change')
-        expect(globalFiles).toContain(inSandbox(file))
+        const target = inSandbox(file)
+        expect(traceCompact(target)).toEqual([])
+        const { stdout, stderr } = trace(target)
+        expect(stdout + stderr).toContain('TurboSnap disabled')
+        expect(globalFiles).toContain(target)
       }
       // Components used by stories and not imported by the preview are not global.
       expect(globalFiles).not.toContain(inSandbox('src/Badge.tsx'))

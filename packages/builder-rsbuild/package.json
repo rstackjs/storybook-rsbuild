@@ -69,13 +69,13 @@
     "util-deprecate": "^1.0.2"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "^7.60.1",
+    "@microsoft/api-extractor": "^7.60.2",
     "@rsbuild/core": "^2.2.14",
     "@storybook/core-webpack": "10.6.9",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^22.0.0",
     "@types/pretty-hrtime": "^1.0.3",
-    "prebundle": "^1.6.5",
+    "prebundle": "^1.6.6",
     "pretty-hrtime": "^1.0.3",
     "slash": "^5.1.0",
     "storybook": "10.6.9",
