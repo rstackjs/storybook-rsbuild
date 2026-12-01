@@ -28,14 +28,13 @@ rs.mock('storybook/internal/node-logger', () => ({
 type RsbuildFinalOptions = Parameters<NonNullable<typeof rsbuildFinal>>[1]
 
 const createVueComponentMetaChecker = rs.fn(async () => ({}))
-const vueDocgenParse = rs.fn(async () => ({ displayName: 'Button' }))
 const vueDocgenEngine = {
   componentMeta: async () => ({
     createVueComponentMetaChecker,
     collectComponentMetaSources: async () => [],
   }),
   vueDocgenApi: async () => ({
-    parse: vueDocgenParse,
+    parse: async () => ({ displayName: 'Button' }),
   }),
 }
 
@@ -47,7 +46,6 @@ const pluginNames = (config: { plugins?: unknown[] }) =>
 const createOptions = (
   docgen?: FrameworkOptions['docgen'],
   features: { docgenServer?: boolean } = {},
-  presetsList: { name: string; options: Record<string, unknown> }[] = [],
 ) =>
   ({
     presets: {
@@ -64,13 +62,12 @@ const createOptions = (
         return undefined
       },
     },
-    presetsList,
+    presetsList: [],
   }) as unknown as RsbuildFinalOptions
 
 describe('rsbuildFinal', () => {
   beforeEach(() => {
     rs.mocked(deprecate).mockClear()
-    vueDocgenParse.mockClear()
     // Defaults: `docgenServer` is not set in the main config, and `typescript` is usable.
     rs.mocked(isDocgenServerDisabledInMainConfig).mockResolvedValue(false)
     rs.mocked(getTypeScriptForDocgenError).mockReturnValue(undefined)

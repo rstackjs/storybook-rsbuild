@@ -18,6 +18,22 @@ export * from "./Button.vue?vue&type=script&setup=true&lang.ts"
 const __exports__ = script;
 export default __exports__`
 
+type ModifyRspackConfigHandler = (config: {
+  resolve?: { alias?: unknown }
+}) => void
+
+const createStubEngine = (
+  parse: (id: string, options?: DocGenOptions) => Promise<unknown> = async (
+    id,
+  ) => ({
+    displayName: 'Button',
+    sourceFiles: [id],
+  }),
+) =>
+  ({
+    vueDocgenApi: async () => ({ parse }),
+  }) as unknown as VueDocgenEngine
+
 const setupPlugin = async (
   engine: VueDocgenEngine,
   options?: {
@@ -28,14 +44,11 @@ const setupPlugin = async (
   const plugin = await vueDocgen(engine, options?.vueDocgenOptions)
   let descriptor: TransformDescriptor | undefined
   let transform: TransformHandler | undefined
-  let modifyHandler:
-    ((config: { resolve?: { alias?: unknown } }) => void) | undefined
+  let modifyHandler: ModifyRspackConfigHandler | undefined
 
   await plugin.setup({
     modifyRspackConfig: (
-      arg:
-        | ((config: { resolve?: { alias?: unknown } }) => void)
-        | { handler: (config: { resolve?: { alias?: unknown } }) => void },
+      arg: ModifyRspackConfigHandler | { handler: ModifyRspackConfigHandler },
     ) => {
       modifyHandler = typeof arg === 'function' ? arg : arg.handler
     },
@@ -54,16 +67,7 @@ const setupPlugin = async (
 
 describe('vueDocgen', () => {
   it('names the component file relative to the working directory', async () => {
-    const engine = {
-      vueDocgenApi: async () => ({
-        parse: async (id: string) => ({
-          displayName: 'Button',
-          sourceFiles: [id],
-        }),
-      }),
-    } as unknown as VueDocgenEngine
-
-    const { descriptor, transform } = await setupPlugin(engine)
+    const { descriptor, transform } = await setupPlugin(createStubEngine())
 
     expect(descriptor).toEqual({
       test: /\.vue$/,
@@ -81,16 +85,7 @@ describe('vueDocgen', () => {
   })
 
   it('attaches __docgenInfo to _sfc_main when compiled by unplugin-vue', async () => {
-    const engine = {
-      vueDocgenApi: async () => ({
-        parse: async (id: string) => ({
-          displayName: 'Button',
-          sourceFiles: [id],
-        }),
-      }),
-    } as unknown as VueDocgenEngine
-
-    const { transform } = await setupPlugin(engine)
+    const { transform } = await setupPlugin(createStubEngine())
 
     const code = (await transform({
       code: 'const _sfc_main = {}; export default _sfc_main;',
@@ -106,11 +101,8 @@ describe('vueDocgen', () => {
       displayName: 'Button',
       sourceFiles: [id],
     }))
-    const engine = {
-      vueDocgenApi: async () => ({ parse }),
-    } as unknown as VueDocgenEngine
 
-    const { transform } = await setupPlugin(engine, {
+    const { transform } = await setupPlugin(createStubEngine(parse), {
       rspackAlias: {
         '@': '/workspace/src',
         ignored: false,

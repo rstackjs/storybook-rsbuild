@@ -17,29 +17,36 @@ const extractStringAliases = (
     return undefined
   }
 
-  const result: Record<string, string | string[]> = {}
+  const aliases: Record<string, string | string[]> = {}
   for (const [key, value] of Object.entries(alias)) {
     if (typeof value === 'string') {
-      result[key] = value
-    } else if (Array.isArray(value)) {
+      aliases[key] = value
+      continue
+    }
+    if (Array.isArray(value)) {
       const paths = value.filter(
         (entry): entry is string => typeof entry === 'string',
       )
       if (paths.length > 0) {
-        result[key] = paths
+        aliases[key] = paths
       }
     }
   }
 
-  return Object.keys(result).length > 0 ? result : undefined
+  return Object.keys(aliases).length > 0 ? aliases : undefined
 }
+
+const mergeParseOptions = (
+  alias: Record<string, string | string[]> | undefined,
+  options: DocGenOptions | undefined,
+): DocGenOptions | undefined => (alias ? { alias, ...options } : options)
 
 export async function vueDocgen(
   engine: VueDocgenEngine,
   vueDocgenOptions?: DocGenOptions,
 ): Promise<RsbuildPlugin> {
   const { parse } = await engine.vueDocgenApi()
-  let resolvedAlias: Record<string, string | string[]> | undefined
+  let parseOptions = vueDocgenOptions
 
   return {
     name: PLUGIN_NAME,
@@ -49,7 +56,10 @@ export async function vueDocgen(
       api.modifyRspackConfig({
         order: 'post',
         handler: (config) => {
-          resolvedAlias = extractStringAliases(config.resolve?.alias)
+          parseOptions = mergeParseOptions(
+            extractStringAliases(config.resolve?.alias),
+            vueDocgenOptions,
+          )
         },
       })
 
@@ -61,14 +71,6 @@ export async function vueDocgen(
           order: 'post',
         },
         async ({ code: src, resourcePath: id }) => {
-          const parseOptions: DocGenOptions | undefined =
-            resolvedAlias || vueDocgenOptions
-              ? {
-                  ...(resolvedAlias ? { alias: resolvedAlias } : {}),
-                  ...vueDocgenOptions,
-                }
-              : undefined
-
           const metaData = parseOptions
             ? await parse(id, parseOptions)
             : await parse(id)
