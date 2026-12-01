@@ -265,7 +265,7 @@
       "upstream": "code/frameworks/vue3-vite/src/preset.ts",
       "local": "packages/framework-vue3/src/preset.ts",
       "intentionalDivergences": [
-        "vite plugin wiring (templateCompilation, vueDocgen, vueComponentMeta) replaced by rsbuildFinal in framework-preset-vue3.ts, which returns the vue-component-meta Rsbuild plugin or the vue-docgen-api loader; experimental_docgenProvider/experimental_manifests come from the @storybook/vue3 renderer preset and are not re-exported here",
+        "vite plugin wiring (templateCompilation, vueDocgen, vueComponentMeta) replaced by rsbuildFinal in framework-preset-vue3.ts, which returns the vue-component-meta or vue-docgen Rsbuild plugin; experimental_docgenProvider/experimental_manifests come from the @storybook/vue3 renderer preset and are not re-exported here",
         "core expressed as an async PresetProperty reading frameworkOptions and forwarding frameworkOptions.builder as builder options; builder/renderer wrapped in fileURLToPath (repo-wide idiom)",
         "framework-vue3 defaults typescript.skipCompiler to true: the default TypeScript wrapper does not check .vue sources and reports TS2307 for .vue imports when no *.vue module shim exists; users who want SFC checking can set main.ts typescript.skipCompiler=false and checkOptions.tsCheckerOptions.typescript.typescriptPath='@esctn/vue-tsc-api'; upstream vue3-vite ships no SFC type check either"
       ]
@@ -286,12 +286,13 @@
     },
     {
       "upstream": "code/frameworks/vue3-vite/src/plugins/vue-docgen.ts",
-      "local": "packages/framework-vue3/src/framework-preset-vue3.ts",
+      "local": "packages/framework-vue3/src/plugins/vue-docgen.ts",
       "intentionalDivergences": [
-        "vite plugin adapted as an rsbuildFinal preset applying vue-docgen-loader; compare the docgen behavior (options, file matching), not the plugin mechanics",
-        "the loader resolves vue-docgen-api through vue-docgen-loader instead of experimental_vueDocgenEngine().vueDocgenApi(); it is skipped when docgen is false, features.docgenServer is true, or a test build disables docgen, matching upstream viteFinal gating",
-        "aliases vue$ (exact match) where upstream vue-template.ts aliases vue — equivalent under Rspack resolve semantics",
-        "framework-vue3 keeps the vueDocgenOptions addon-docs preset scan because it is a user-supplied options channel still documented upstream at addons/docs/docs/frameworks/VUE3.md:47-58; Storybook core preserves addon options, so removing it would break documented configuration"
+        "the Vite transform plugin becomes an Rsbuild plugin: api.transform with test: /\\.vue$/ and resourceQuery: { not: /./ } for rspack-vue-loader's `?vue&type=script` sub-requests",
+        "the default export binding is probed as `__exports__` (rspack-vue-loader) or `_sfc_main` (unplugin-vue) via parseLocalBindings; modules without either binding are returned unchanged",
+        "forwards Rspack resolve.alias (captured via modifyRspackConfig post hook) and legacy addon-docs vueDocgenOptions into vue-docgen-api parse()",
+        "relativizes sourceFiles with node:path relative() normalized to POSIX slashes instead of pathe to avoid adding a dependency to framework-vue3",
+        "no magic-string: the transform is append-only, so returning the code keeps the incoming source map"
       ]
     },
     {
@@ -308,10 +309,11 @@
     },
     {
       "upstream": "code/frameworks/vue3-vite/src/plugins/vue-template.ts",
-      "local": null,
-      "reviewWith": "packages/framework-vue3",
-      "note": "Vite-specific template handling. Review for behaviors (e.g. source-of-truth for story templates) that framework-vue3 should mirror.",
-      "intentionalDivergences": []
+      "local": "packages/framework-vue3/src/framework-preset-vue3.ts",
+      "intentionalDivergences": [
+        "combines the vue$ alias (exact match where upstream vue-template.ts aliases vue, equivalent under Rspack resolve semantics) with the rsbuildFinal docgen plugin wiring split out of preset.ts",
+        "framework-vue3 keeps the vueDocgenOptions addon-docs preset scan because it is a user-supplied options channel still documented upstream at addons/docs/docs/frameworks/VUE3.md:47-58; Storybook core preserves addon options, so removing it would break documented configuration"
+      ]
     },
     {
       "upstream": "code/frameworks/vue3-vite/src/vite-plugin.ts",

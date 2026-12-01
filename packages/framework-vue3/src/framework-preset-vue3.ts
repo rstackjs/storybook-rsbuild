@@ -4,6 +4,7 @@ import {
   isDocgenServerDisabledInMainConfig,
 } from 'storybook/internal/common'
 import { deprecate } from 'storybook/internal/node-logger'
+import type { DocGenOptions } from 'vue-docgen-api'
 import {
   resolveDocgenContext,
   VUE_BUILDER_DOCGEN_DEPRECATION,
@@ -13,6 +14,7 @@ import {
   vueComponentMeta,
   type VueDocgenEngine,
 } from './plugins/vue-component-meta'
+import { vueDocgen } from './plugins/vue-docgen'
 import type { StorybookConfig } from './types'
 
 const rsbuildFinalDoc: StorybookConfig['rsbuildFinal'] = async (
@@ -49,11 +51,11 @@ const rsbuildFinalDoc: StorybookConfig['rsbuildFinal'] = async (
   // Intentional divergence: keep the documented legacy addon-docs vueDocgenOptions user channel.
   // A future sync must not remove this scan.
   // https://github.com/storybookjs/storybook/blob/0f8be9ce02f2e2d8d8730b8b3c7fecb61edc1fd7/code/addons/docs/docs/frameworks/VUE3.md
-  let vueDocgenOptions = {}
+  let vueDocgenOptions: DocGenOptions | undefined
 
   for (const preset of options.presetsList || []) {
     if (preset.name.includes('addon-docs') && preset.options.vueDocgenOptions) {
-      const appendableOptions = preset.options.vueDocgenOptions
+      const appendableOptions = preset.options.vueDocgenOptions as DocGenOptions
       vueDocgenOptions = {
         ...vueDocgenOptions,
         ...appendableOptions,
@@ -61,31 +63,7 @@ const rsbuildFinalDoc: StorybookConfig['rsbuildFinal'] = async (
     }
   }
 
-  return {
-    tools: {
-      rspack: (config, { mergeConfig }) => {
-        return mergeConfig(config, {
-          module: {
-            rules: [
-              {
-                test: /\.vue$/,
-                loader: require.resolve('vue-docgen-loader', {
-                  // paths: [require.resolve('@storybook/preset-vue3-webpack')],
-                }),
-                enforce: 'post',
-                options: {
-                  docgenOptions: {
-                    alias: config.resolve?.alias,
-                    ...vueDocgenOptions,
-                  },
-                },
-              },
-            ],
-          },
-        })
-      },
-    },
-  }
+  return { plugins: [await vueDocgen(engine, vueDocgenOptions)] }
 }
 
 const rsbuildFinalBase: StorybookConfig['rsbuildFinal'] = (
