@@ -7,16 +7,20 @@
  */
 'use client'
 
+import * as _ConfiguredImageLoader from 'next/dist/shared/lib/image-loader.js'
 import * as React from 'react'
 import * as _NextLegacyImage from 'sb-original/next/legacy/image'
 import { ImageContext } from 'storybook-nextjs-rsbuild/image-context'
-import { makeDefaultLoader } from './next-image-default-loader.js'
+import { resolveFallbackLoader } from './next-image-default-loader.js'
 
 // Handle CJS/ESM interop — Rspack may double-wrap the default export
 const OriginalLegacyImage =
   _NextLegacyImage.default?.default ?? _NextLegacyImage.default
 
-const defaultLoader = makeDefaultLoader('next/legacy/image')
+const defaultLoader = resolveFallbackLoader(
+  _ConfiguredImageLoader,
+  'next/legacy/image',
+)
 
 const MockedNextLegacyImage = React.forwardRef(function NextLegacyImage(
   { loader, ...props },

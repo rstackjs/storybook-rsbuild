@@ -261,11 +261,11 @@ function buildClientAliases(
   }
 
   if (nextConfig.images?.loaderFile) {
-    alias['next/dist/shared/lib/image-loader'] = isAbsolute(
-      nextConfig.images.loaderFile,
-    )
+    const resolvedLoaderFile = isAbsolute(nextConfig.images.loaderFile)
       ? nextConfig.images.loaderFile
       : resolvePath(projectDir, nextConfig.images.loaderFile)
+    alias['next/dist/shared/lib/image-loader'] = resolvedLoaderFile
+    alias['next/dist/shared/lib/image-loader.js'] = resolvedLoaderFile
   }
 
   // Next.js 16 browser-variant aliases: swap client modules that have a
