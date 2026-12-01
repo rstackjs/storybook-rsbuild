@@ -11,6 +11,7 @@ import {
 describe('next/headers export mock', () => {
   beforeEach(() => {
     cookies.mockRestore()
+    draftMode.mockRestore()
   })
 
   it('wraps headers() in a spyable fn() preserving mockRestore', () => {
@@ -51,9 +52,44 @@ describe('next/headers export mock', () => {
     expect(cookies().get('session')).toBeUndefined()
   })
 
-  it('exposes a spyable draftMode mock', () => {
+  it('provides a stateful, React.use() and await-compatible draftMode() mock', async () => {
     expect(draftMode.getMockName()).toBe('draftMode')
-    expect(typeof draftMode).toBe('function')
+
+    const d1 = draftMode()
+    const d2 = draftMode()
+    expect(d1).toBe(d2)
+    expect(d1).toBeInstanceOf(Promise)
+    expect(d1.isEnabled).toBe(false)
+
+    d1.enable()
+    expect(d1.enable.mock.calls.length).toBe(1)
+    expect(d1.isEnabled).toBe(true)
+
+    const awaited = await draftMode()
+    expect(awaited.isEnabled).toBe(true)
+    expect(awaited.enable).toBe(d1.enable)
+
+    function DraftBanner() {
+      const dm = React.use(draftMode())
+      return React.createElement('div', null, dm.isEnabled ? 'draft' : 'live')
+    }
+
+    expect(renderToStaticMarkup(React.createElement(DraftBanner))).toBe(
+      '<div>draft</div>',
+    )
+
+    awaited.disable()
+    expect(d1.disable.mock.calls.length).toBe(1)
+    expect(d1.isEnabled).toBe(false)
+    expect(renderToStaticMarkup(React.createElement(DraftBanner))).toBe(
+      '<div>live</div>',
+    )
+
+    d1.enable()
+    draftMode.mockRestore()
+    expect(draftMode.getMockName()).toBe('draftMode')
+    expect(draftMode.mock.calls.length).toBe(0)
+    expect((await draftMode()).isEnabled).toBe(false)
   })
 
   it('returns stable React.use() and await-compatible fulfilled thenables', async () => {
