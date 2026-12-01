@@ -59,4 +59,5 @@ export const sandboxes: SandboxDefinition[] = [
     port: 6114,
   },
   { name: 'preact', relativeDir: 'sandboxes/preact', port: 6115 },
+  { name: 'nextjs', relativeDir: 'sandboxes/nextjs', port: 6116 },
 ]
