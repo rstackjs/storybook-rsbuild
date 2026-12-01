@@ -101,7 +101,7 @@ const meta = {
       isEnabled: true,
       enable: fn(),
       disable: fn(),
-    } as Awaited<ReturnType<typeof draftMode>>)
+    })
   },
 } satisfies Meta<typeof NextMocksProbe>
 

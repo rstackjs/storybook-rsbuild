@@ -58,6 +58,7 @@ const originalRestore = headers.mockRestore.bind(headers)
 // This fn is called by ./cookies to restore the headers in the right order
 headers.mockRestore = () => {
   originalRestore()
+  headers.mockName('next/headers::headers()')
   resetHeadersAdapter()
   return headers
 }

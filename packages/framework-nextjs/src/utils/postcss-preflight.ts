@@ -133,7 +133,7 @@ async function loadPostcssConfig(
   try {
     let loaded: unknown = await importModule(configPath, { skipCache: true })
     if (loaded && typeof loaded === 'object' && 'default' in loaded) {
-      loaded = (loaded as { default: unknown }).default
+      loaded = loaded.default
     }
     if (typeof loaded === 'function') {
       loaded = await loaded({

@@ -1,5 +1,5 @@
 // Port: @storybook/nextjs-vite/src/export-mocks/headers/cookies.ts
-import { fn } from 'storybook/test'
+import { fn, type Mock } from 'storybook/test'
 // We need this import to be a singleton, and because it's used in multiple entrypoints
 // both in ESM and CJS, importing it via the package name instead of having a local import
 // is the only way to achieve it actually being a singleton
@@ -27,8 +27,8 @@ class RequestCookiesMock extends RequestCookies {
 // Re-bind `set`'s return type from polymorphic `this` to `RequestCookiesMock`
 // so `cookies().set(...)` on the fulfilled-thenable proxy does not infer a
 // Promise return type (which would trigger `no-floating-promises`).
-type RequestCookiesSetSpy = ReturnType<
-  typeof fn<(...args: Parameters<RequestCookies['set']>) => RequestCookiesMock>
+type RequestCookiesSetSpy = Mock<
+  (...args: Parameters<RequestCookies['set']>) => RequestCookiesMock
 >
 type RequestCookiesThenable = Promise<RequestCookiesMock> &
   Omit<RequestCookiesMock, 'set'> & {
@@ -40,9 +40,7 @@ let requestCookiesPromise: RequestCookiesThenable | undefined
 
 function resetCookiesAdapter(freshHeaders: ReturnType<typeof headers>): void {
   requestCookiesMock = new RequestCookiesMock(freshHeaders)
-  requestCookiesPromise = createFulfilledAdapterPromise(
-    requestCookiesMock,
-  ) as unknown as RequestCookiesThenable
+  requestCookiesPromise = createFulfilledAdapterPromise(requestCookiesMock)
 }
 
 export const cookies = fn(() => {
@@ -57,6 +55,7 @@ const originalRestore = cookies.mockRestore.bind(cookies)
 // will be called automatically by the test loader
 cookies.mockRestore = () => {
   originalRestore()
+  cookies.mockName('next/headers::cookies()')
   headers.mockRestore()
   const freshHeaders = headers()
   resetCookiesAdapter(freshHeaders)

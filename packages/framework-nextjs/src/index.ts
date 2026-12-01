@@ -5,6 +5,7 @@ import type {
   AddonTypes,
   InferTypes,
   PreviewAddon,
+  PreviewAddonEntry,
 } from 'storybook/internal/csf'
 import type { ProjectAnnotations } from 'storybook/internal/types'
 import * as nextPreview from './preview'
@@ -18,7 +19,7 @@ export {
 } from './portable-stories'
 export type * from './types'
 
-export function definePreview<Addons extends PreviewAddon<never>[]>(
+export function definePreview<Addons extends PreviewAddonEntry[]>(
   preview: { addons?: Addons } & ProjectAnnotations<
     ReactTypes & NextJsTypes & InferTypes<Addons>
   >,
@@ -28,7 +29,9 @@ export function definePreview<Addons extends PreviewAddon<never>[]>(
     addons: [nextPreview, ...(preview.addons ?? [])] as PreviewAddon<
       NextJsTypes & InferTypes<Addons>
     >[],
-  }) as unknown as NextPreview<InferTypes<Addons>>
+  })
 }
 
-export type NextPreview<T extends AddonTypes> = ReactPreview<NextJsTypes & T>
+export type NextPreview<T extends AddonTypes> = ReactPreview<
+  ReactTypes & NextJsTypes & T
+>
