@@ -1,59 +1,123 @@
-import { PackageManagerTabs } from '@theme'
+import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Modern.js
 
-Modern.js 团队维护的 `@modern-js/storybook-addon` 使用应用自身的配置解析 API，让 Storybook 预览复用应用配置。
+`@modern-js/storybook-addon` 从 Modern.js v3 应用配置（`modern.config.ts`）中加载 Rsbuild 配置和 plugins 到 Storybook 中。
 
-## 快速开始
+示例：[modernjs-react](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react) 和 [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf)。
 
-查看 [Modern.js React 示例](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react)，了解该集成在真实项目中的用法。
+## 环境要求 {#requirements}
 
-### 安装
+<table style={{ maxWidth: '400px' }}>
+  <thead>
+    <tr>
+      <th>依赖</th>
+      <th>版本</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+- 选择 peer 依赖覆盖当前 builder 和 `@modern-js/app-tools` 的 addon 版本。安装的 `@rsbuild/core` 版本应与 app-tools 使用的版本一致。
+- 请搭配 Storybook Rsbuild framework 包使用，例如 `storybook-react-rsbuild`（[React](/guide/framework/react)）。
+
+## 安装与配置 {#setup}
+
+安装 `@rsbuild/core`、`storybook-builder-rsbuild`、`storybook-react-rsbuild` 和 `@modern-js/storybook-addon`：
 
 <PackageManagerTabs command="install @rsbuild/core storybook-builder-rsbuild storybook-react-rsbuild @modern-js/storybook-addon -D" />
 
-请在 Modern.js 应用所在的 workspace 安装这些包。选择 peer 依赖覆盖当前 builder 和 `@modern-js/app-tools` 的 addon 版本。addon 需要 app-tools 公开导出的 `resolveModernRsbuildConfig`，`@rsbuild/core` 的版本也应与 app-tools 使用的版本一致。
-
-### 配置 `.storybook/main.ts`
+在 `.storybook/main.ts` 中注册 `@modern-js/storybook-addon`：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
 import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: ['@modern-js/storybook-addon'],
   framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: ['@modern-js/storybook-addon'], // [!code highlight]
 }
+
 export default config
 ```
 
-addon 会合并公共配置与 `environments.client`，然后按 [Builder 选项](/guide/configuration#builder-选项) 中的规则过滤配置。如需在 Storybook 中显式设置被过滤的字段，请在 `rsbuildFinal` 中添加。
+## 配置 {#options}
 
-## 结合 Module Federation
+### configPath
 
-完整流程请参阅 [Module Federation 示例](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf)。
+- **类型：** `string`
+- **默认行为：** Modern.js 在当前工作目录中查找应用配置文件。
 
-### 安装
-
-如果你的 Modern.js 应用使用了 Module Federation，请安装 `@module-federation/storybook-addon`。
-
-<PackageManagerTabs command="install @module-federation/storybook-addon -D" />
-
-### 配置 `.storybook/main.ts`
-
-添加该 addon 并手动传入 `remotes` 选项。Storybook 无法自动推断它。
+Modern.js 配置文件路径，相对于 `process.cwd()` 解析。
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
 import type { StorybookConfig } from 'storybook-react-rsbuild'
-// import moduleFederationConfig from '../module-federation.config'
-const moduleFederationConfig = { remotes: {} }
 
 const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: [
+    {
+      name: '@modern-js/storybook-addon',
+      options: {
+        configPath: './modern.config.ts', // [!code highlight]
+      },
+    },
+  ],
+}
+
+export default config
+```
+
+## 继承的配置与 environments {#inherited-configuration-and-environments}
+
+解析 Modern.js v3 配置时：
+
+1. addon 调用 `@modern-js/app-tools` 的 `resolveModernRsbuildConfig`，以 `storybook` 命令加载应用配置和 Rsbuild plugins。
+2. 仅将 `environments.client` 合并到顶层 Rsbuild 配置之上；其余 environments（如 `server`）均会被忽略。
+3. 不兼容的构建字段会经过统一的[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)剥离边界。
+4. addon 将过滤后的配置合并到 Storybook 预览配置中。
+
+如需自定义合并结果或显式恢复被剥离的字段，请使用 Storybook 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)。
+
+## Module Federation
+
+当 Modern.js v3 host 应用消费 Module Federation remotes 时，请将 `@modern-js/storybook-addon` 与 `@module-federation/storybook-addon` 搭配使用，并在 Storybook 运行期间禁用 `moduleFederationPlugin()`（参见 [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf)）。
+
+<PackageManagerTabs command="install @module-federation/storybook-addon -D" />
+
+在 `.storybook/main.ts` 中显式传入 `remotes`（`@module-federation/storybook-addon` 不会从 Modern.js 自动推断 remotes）：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+import moduleFederationConfig from '../module-federation.config'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   addons: [
     '@modern-js/storybook-addon',
+    // [!code highlight:6]
     {
       name: '@module-federation/storybook-addon',
       options: {
@@ -61,65 +125,29 @@ const config: StorybookConfig = {
       },
     },
   ],
-  framework: 'storybook-react-rsbuild',
 }
+
 export default config
 ```
 
-### 配置 `modern.config.ts`
-
-使用 `@module-federation/storybook-addon` 时，请在 Storybook 运行期间于 `modern.config.ts` 中禁用 `moduleFederationPlugin`。
-
-一种做法是检查由你的 Storybook 脚本设置的环境变量。
-
-```json title="package.json"
-{
-  "scripts": {
-    "storybook": "STORYBOOK=true storybook dev -p 6006"
-  }
-}
-```
+在 `modern.config.ts` 中使用 `!process.env.STORYBOOK` 守卫 `moduleFederationPlugin()`。Storybook CLI 在加载项目配置前会自动将 `process.env.STORYBOOK` 设为 `'true'`，因此无需在 `package.json` 脚本中添加 `STORYBOOK=true`。
 
 ```ts title="modern.config.ts"
 import { appTools, defineConfig } from '@modern-js/app-tools'
 import { moduleFederationPlugin } from '@module-federation/modern-js-v3'
 
-// https://modernjs.dev/en/configure/app/usage
+// https://modernjs.dev/configure/app/usage
 export default defineConfig({
   plugins: [
     appTools(),
-    ...(process.env.STORYBOOK === 'true' ? [] : [moduleFederationPlugin()]),
+    ...(process.env.STORYBOOK ? [] : [moduleFederationPlugin()]), // [!code highlight]
   ],
 })
 ```
 
-## 局限性
+## 局限性 {#limitations}
 
-Modern.js 拥有自己的 plugin 系统，会在将配置交给 Rsbuild 之前对其进行转换。
-
-Modern.js 还会在内部处理用户配置，在 Rsbuild 看到结果之前执行复杂的改动。
-
-:::tip
-因此，该 addon 在 Modern.js 中存在一些局限性。
-:::
-
-### 🎗 支持的用法
-
-- Modern.js 配置文件
-- 用于修改配置的 Modern.js plugin
-- Rsbuild plugin
-
-### 😪 不支持的用法
-
-- 不能使用 webpack，仅支持 Rspack
-- SSR 配置在 Storybook 中不会生效
-- 运行时能力，例如 `<Link>` 导航
-
-### ☎️ 联系我们
-
-我们目前是通过 Storybook addon（而非 Storybook framework）来支持 Storybook 的。因此，Modern.js 的部分功能在 Storybook 中不可用。
-
-如果你对 Modern.js 与 Storybook 有任何疑问或建议，欢迎随时联系我们。
-
-- [GitHub](https://github.com/web-infra-dev/modern.js)
-- [Modern.js Discord](https://discord.gg/qPCqYg38De)
+- **组件隔离渲染**：Storybook 在独立的 preview iframe 中渲染 stories，而非 Modern.js 运行时 shell。基于文件系统的路由、`<Link>` 导航、SSR、data loaders 等完整应用运行时特性不会在 Storybook preview 中运行。
+- **CLI plugin hook 范围**：Storybook 构建过程中仅会执行 `setup`、`config`、`modifyResolvedConfig` 以及 bundler hooks（`modifyBundlerChain`、`modifyRsbuildConfig`、`modifyRspackConfig`）。`onPrepare`、`addCommand`、`onBeforeBuild` 等完整应用 CLI 生命周期 hooks 不会执行。
+- **BFF 接口**：Storybook 不会提供 Modern.js BFF 路由服务（`bffPlugin`）。若 stories 需要请求 BFF 接口，请单独运行 `modern dev --api-only`（或 `modern dev`），并在 `modern.config.ts` 中配置 `dev.server.proxy`。
+- **仅浏览器 environment**：`environments` 中除 `client` 外的其他环境配置均会被忽略。

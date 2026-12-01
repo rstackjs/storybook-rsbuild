@@ -2,23 +2,29 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # React Native Web
 
-Storybook for React Native Web & Rsbuild enables you to develop and document React Native components that run on the web using [react-native-web](https://necolas.github.io/react-native-web/).
-
-This framework extends `storybook-react-rsbuild` to provide full React Native Web compatibility, including alias resolution, web-specific extensions, and transpilation of React Native packages.
+`storybook-react-native-web-rsbuild` extends `storybook-react-rsbuild` with [`rsbuild-plugin-react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/rsbuild-plugin-react-native-web) to build React Native Web component stories with Storybook and Rsbuild. See the [React Native Web sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web) for a full setup with NativeWind and Reanimated.
 
 ## Requirements
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
+      <th>Requirement</th>
       <th>Version</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`react`</td>
-      <td>≥ 18</td>
+      <td>^18.0.0 or ^19.0.0</td>
+    </tr>
+    <tr>
+      <td>`react-dom`</td>
+      <td>^18.0.0 or ^19.0.0</td>
     </tr>
     <tr>
       <td>`react-native-web`</td>
@@ -33,378 +39,207 @@ This framework extends `storybook-react-rsbuild` to provide full React Native We
       </td>
     </tr>
     <tr>
-      <td>`@rsbuild/plugin-react`</td>
-      <td>≥ 1.0.0</td>
-    </tr>
-    <tr>
       <td>`storybook`</td>
       <td>
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## Getting started
+## Setup
 
-### Installation
-
-Install the framework package and its peer dependencies. Both `@rsbuild/core` and `@rsbuild/plugin-react` are listed directly so version pins and lockfile audits remain unambiguous.
+Install the framework package along with `@rsbuild/core`, `@rsbuild/plugin-react` (`^2.0.0`), and `react-native-web`:
 
 <PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-react storybook-react-native-web-rsbuild react-native-web -D" />
 
-### Configure `rsbuild.config.ts`
+Neither `storybook-react-native-web-rsbuild` nor `rsbuild-plugin-react-native-web` auto-registers `@rsbuild/plugin-react`, and the plugin's internal SWC JSX rule applies only to transpiled `node_modules`—not your project's `src/` files. Register `pluginReact()` in `rsbuild.config.ts` (or in `.storybook/main.ts` via [`rsbuildFinal`](/guide/configuration#rsbuildfinal)):
 
-Create or update your Rsbuild configuration to include the React plugin:
-
-```ts
+```ts title="rsbuild.config.ts"
 import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
 export default defineConfig({
-  plugins: [pluginReact()],
+  plugins: [pluginReact()], // [!code highlight]
 })
 ```
 
-### Configure `.storybook/main.ts`
+Configure `.storybook/main.ts`:
 
-```ts
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
 import type { StorybookConfig } from 'storybook-react-native-web-rsbuild'
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(js|jsx|ts|tsx)'],
-  framework: {
-    name: 'storybook-react-native-web-rsbuild',
-    options: {},
-  },
+  framework: 'storybook-react-native-web-rsbuild', // [!code highlight]
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 }
 
 export default config
 ```
 
-## Features
+See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing Stories](https://storybook.js.org/docs/writing-stories) for general `main.ts` and CSF usage.
 
-The framework automatically handles:
+## What the Framework Configures
 
-- **Alias resolution**: `react-native` → `react-native-web`
-- **Web extensions**: Prioritizes `.web.tsx`, `.web.ts`, `.web.js` files
-- **Global definitions**: Sets up `__DEV__`, `EXPO_OS`, and other React Native globals
-- **Package transpilation**: Transpiles `react-native`, `@react-native`, `expo`, and `@expo` packages
-- **React docgen**: Props documentation via server-side docgen (`features.docgenServer`)
+- **`react-native` alias**: `storybook-react-native-web-rsbuild` resolves `react-native-web/package.json` from `.storybook/` and sets `resolve.alias['react-native']` to that directory. Standalone `rsbuild-plugin-react-native-web` does not set this alias; configure it manually when using the plugin directly.
+- **`.web.*` extension priority**: Sets `resolve.extensions` with `.web.mjs`, `.web.js`, `.web.jsx`, `.web.ts`, and `.web.tsx` ahead of `.mjs`, `.js`, `.jsx`, `.ts`, `.tsx`, and `.json` (with `.cjs` appended by the builder).
+- **SWC JSX transpilation of `node_modules`**: Includes `node_modules` matching `DEFAULT_MODULES_TO_TRANSPILE` (`['react-native', '@react-native', 'expo', '@expo']`, matched as path prefixes after `node_modules/`) in `source.include`, Rsbuild's `js` rule, and an SWC `react-native-jsx` rule for `.js`, `.mjs`, and `.jsx` files.
+- **Defined globals**: Sets `__DEV__`, `process.env.NODE_ENV`, `EXPO_OS` (`"web"`), `process.env.EXPO_OS` (`"web"`), `_WORKLET` (`false`), `_frameTimestamp` (`undefined`), `global.Error` (`Error`), and `global.__x` (`{}`).
+- **Side-effect protection**: Marks `['react-native-css-interop', 'react-native-css', 'expo-modules-core']` (plus `noTreeshakeModules`) with `sideEffects: true` so Rspack preserves side-effectful package entry points.
+- **React framework inheritance**: Extends `storybook-react-rsbuild`, including [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) and React docgen configuration.
 
-## Framework Options
+## Options
 
-```ts
-interface FrameworkOptions {
-  /**
-   * Additional node_modules that need to be transpiled.
-   * Packages starting with `react-native`, `@react-native`, `expo`, and `@expo`
-   * are included by default.
-   */
-  modulesToTranspile?: string[]
+Configure `framework.options` in `.storybook/main.ts`:
 
-  /**
-   * Options passed to the underlying rsbuild-plugin-react-native-web plugin.
-   */
-  pluginOptions?: PluginReactNativeWebOptions
-}
+### builder
 
-interface PluginReactNativeWebOptions {
-  /**
-   * Additional node_modules that need to be transpiled.
-   * @example ['my-react-native-library']
-   */
-  modulesToTranspile?: string[]
+- **Type:** `BuilderOptions`
+- **Default:** `{}`
 
-  /**
-   * The JSX runtime to use.
-   * @default 'automatic'
-   */
-  jsxRuntime?: 'automatic' | 'classic'
+Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/guide/configuration#corebuilderoptions).
 
-  /**
-   * The source for JSX imports when using the automatic runtime.
-   * @default 'react'
-   * @example 'nativewind' for NativeWind v4+
-   */
-  jsxImportSource?: string
+### modulesToTranspile
 
-  /**
-   * Modules that should not be tree-shaken.
-   * @default ['react-native-css-interop', 'expo-modules-core']
-   */
-  noTreeshakeModules?: string[]
-}
-```
+- **Type:** `string[]`
+- **Default:** `undefined`
 
-### Example: Transpiling additional packages
+Additional `node_modules` package prefixes to transpile alongside `DEFAULT_MODULES_TO_TRANSPILE` (`['react-native', '@react-native', 'expo', '@expo']`).
 
-Some React Native libraries ship untranspiled code. Add them to `modulesToTranspile`:
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-native-web-rsbuild'
 
-```ts
 const config: StorybookConfig = {
   framework: {
     name: 'storybook-react-native-web-rsbuild',
     options: {
-      modulesToTranspile: [
-        'react-native-reanimated',
-        '@react-navigation/native',
-      ],
+      modulesToTranspile: ['nativewind', '@react-navigation/native'], // [!code highlight]
     },
   },
-}
-```
-
-## Writing Stories
-
-Write stories using standard React Native components:
-
-```tsx
-// Button.stories.tsx
-import type { Meta, StoryObj } from '@storybook/react'
-import { Button } from './Button'
-
-const meta: Meta<typeof Button> = {
-  title: 'Components/Button',
-  component: Button,
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 }
 
-export default meta
-type Story = StoryObj<typeof Button>
-
-export const Primary: Story = {
-  args: {
-    label: 'Press me',
-    variant: 'primary',
-  },
-}
+export default config
 ```
 
-```tsx
-// Button.tsx
-import { Text, TouchableOpacity, StyleSheet } from 'react-native'
+### pluginOptions
 
-export function Button({ label, onPress, variant = 'primary' }) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[styles.button, styles[variant]]}
-    >
-      <Text style={styles.text}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
+- **Type:** `PluginReactNativeWebOptions`
+- **Default:** `undefined`
 
-const styles = StyleSheet.create({
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-  },
-  primary: {
-    backgroundColor: '#007AFF',
-  },
-  text: {
-    color: 'white',
-    fontWeight: 'bold',
-  },
-})
-```
+Options forwarded to `rsbuild-plugin-react-native-web`.
 
-## NativeWind Support
+`framework.options.pluginOptions` is spread after `modulesToTranspile`, `dev`, and `reactNativeWebPath`. Setting `pluginOptions.modulesToTranspile` overrides top-level `framework.options.modulesToTranspile` instead of merging.
 
-This framework supports [NativeWind](https://www.nativewind.dev/) for using Tailwind CSS with React Native components.
+#### pluginOptions.dev
 
-### Installation
+- **Type:** `boolean`
+- **Default:** Host `NODE_ENV !== 'production'`
 
-<PackageManagerTabs command="install nativewind react-native-css-interop react-native-safe-area-context tailwindcss postcss autoprefixer -D" />
+Sets `__DEV__` and `process.env.NODE_ENV` defines (the framework passes `true` in production builds when `features.developmentModeForBuild` is enabled).
 
-:::tip
-Installing `react-native-safe-area-context` is recommended to avoid build warnings from `react-native-css-interop`.
-:::
+#### pluginOptions.modulesToTranspile
 
-### Configuration
+- **Type:** `string[]`
+- **Default:** `undefined`
 
-1. **Configure Tailwind CSS** - Create `tailwind.config.js`:
+Additional `node_modules` prefixes merged onto `DEFAULT_MODULES_TO_TRANSPILE` (`['react-native', '@react-native', 'expo', '@expo']`).
 
-```js
-/** @type {import('tailwindcss').Config} */
-module.exports = {
-  content: ['./src/**/*.{js,jsx,ts,tsx}'],
-  presets: [require('nativewind/preset')],
-  theme: {
-    extend: {},
-  },
-  plugins: [],
-}
-```
+#### pluginOptions.jsxRuntime
 
-2. **Create global CSS** - Create `src/global.css`:
+- **Type:** `'automatic' | 'classic'`
+- **Default:** `'automatic'`
 
-```css
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-```
+JSX transform mode applied to transpiled `node_modules`.
 
-3. **Import CSS in preview** - Update `.storybook/preview.tsx`:
+#### pluginOptions.jsxImportSource
 
-```tsx
-import '../src/global.css'
+- **Type:** `string`
+- **Default:** `'react'`
 
-const preview = {
-  // your preview config
-}
+JSX import source when `jsxRuntime` is `'automatic'` (applies only to transpiled `node_modules`, not project `src/`).
 
-export default preview
-```
+#### pluginOptions.noTreeshakeModules
 
-4. **Configure JSX import source** - Update `.storybook/main.ts`:
+- **Type:** `string[]`
+- **Default:** `undefined`
 
-```ts
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-react-native-web-rsbuild',
-    options: {
-      pluginOptions: {
-        jsxImportSource: 'nativewind',
-      },
-    },
-  },
-}
-```
+Additional `node_modules` prefixes merged onto `['react-native-css-interop', 'react-native-css', 'expo-modules-core']` to force `sideEffects: true`.
 
-### Usage
+#### pluginOptions.reactNativeWebPath
 
-```tsx
-import { View, Text } from 'react-native'
+- **Type:** `string`
+- **Default:** Resolved by framework
 
-export function Card({ title, children }) {
-  return (
-    <View className="p-4 bg-white rounded-lg shadow-md">
-      <Text className="text-xl font-bold text-gray-800">{title}</Text>
-      {children}
-    </View>
-  )
-}
-```
+Absolute path to `react-native-web` used to rewrite Reanimated 3.x `webUtils` imports in monorepos.
 
-## React Native Reanimated
+## Ecosystem Integrations
 
-This framework provides built-in support for [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) on web.
+### NativeWind
 
-### Installation
+- Add `'nativewind'` to `modulesToTranspile` and set `pluginOptions: { jsxImportSource: 'nativewind' }`.
+- Because `pluginOptions.jsxImportSource` affects only transpiled `node_modules`, also configure JSX transform for project `src/` files—either via `@rsbuild/plugin-babel` with `nativewind/babel` scoped to `include: /[\\/]src[\\/]/`, or via `pluginReact({ swcReactOptions: { importSource: 'nativewind' } })`.
+- In pnpm workspaces, alias `resolve.alias['nativewind']` in `rsbuildFinal` to the resolved `nativewind` directory so transpiled packages inside `.pnpm/` can resolve `nativewind/jsx-runtime`.
+- `rsbuild-plugin-react-native-web` automatically rewrites `react-native-css-interop/dist/doctor.js` to `return true;` and protects `react-native-css-interop` and `react-native-css` from tree-shaking.
+- Under `"type": "module"` on Node `>= 22.12.0`, use ESM syntax (`import nativewindPreset from 'nativewind/preset'` and `export default`) in `tailwind.config.js`.
 
-<PackageManagerTabs command="install react-native-reanimated react-native-worklets" />
+See the [React Native Web sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web) for the complete `.storybook/main.ts`, `tailwind.config.js`, and `postcss.config.js` setup.
 
-:::info pnpm hoisting
-With pnpm's default hoisting (`hoistPattern: ['*']`), nothing extra is needed. If your project sets `hoist: false` or a restricted `hoistPattern` in `pnpm-workspace.yaml`, add `react-native-web` to `hoistPattern`: `react-native-reanimated` 4 imports `react-native-web` internals (such as `react-native-web/dist/cjs/...`) without declaring `react-native-web` as a dependency, so without hoisting those imports fail to resolve in pnpm's isolated `node_modules`.
+### React Native Reanimated
 
-```yaml
-# pnpm-workspace.yaml
+- `_WORKLET` (`false`) and `_frameTimestamp` (`undefined`) globals are defined automatically, and `'react-native'` in `DEFAULT_MODULES_TO_TRANSPILE` already matches `react-native-reanimated` and `react-native-worklets`.
+- **v3 vs v4**: For Reanimated 3.x, the plugin rewrites `ReanimatedModule/js-reanimated/webUtils` from `export let` + `try { require(...) }` to static ESM imports using `reactNativeWebPath`. Reanimated 4 (`react-native-worklets`) ships static ESM natively, so that transform does not run.
+- **pnpm hoisting**: If `pnpm-workspace.yaml` sets `hoist: false` or a restricted `hoistPattern`, add `react-native-web` so Reanimated 4's undeclared imports of `react-native-web/dist/cjs/...` resolve:
+
+```yaml title="pnpm-workspace.yaml"
 hoistPattern:
   - react-native-web
 ```
 
-:::
-
-### What the framework handles
-
-The framework automatically:
-
-- Defines `_WORKLET` and `_frameTimestamp` globals required by Reanimated
-- Transforms Reanimated's webUtils for ESM compatibility
-- Handles module resolution in pnpm/monorepo environments
-
-### Usage
-
-```tsx
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
-
-export function FadeInView({ children }) {
-  return (
-    <Animated.View entering={FadeIn.duration(500)} exiting={FadeOut}>
-      {children}
-    </Animated.View>
-  )
-}
-```
-
-## Expo Support
-
-This framework works with Expo projects. Ensure your `metro.config.js` or bundler configuration is not conflicting with Rsbuild.
-
-For Expo-specific globals, the plugin automatically defines:
-
-- `EXPO_OS` → `'web'`
-- `process.env.EXPO_OS` → `'web'`
-
-## Next Steps
-
-- **[React Native Web Documentation](https://necolas.github.io/react-native-web/)**: Learn about supported APIs
-- **[Writing Stories](https://storybook.js.org/docs/writing-stories)**: Learn the basics of Component Story Format (CSF)
-- **[Example Sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)**: See a working example
-
 ## Troubleshooting
 
-### "React is not defined" error
+### `"React is not defined"`
 
-Make sure you have `@rsbuild/plugin-react` installed and configured in `rsbuild.config.ts`. This plugin enables the automatic JSX runtime.
+Register `pluginReact()` from `@rsbuild/plugin-react` in `rsbuild.config.ts` or `rsbuildFinal`. Without it, project `src/` files do not receive the automatic JSX runtime.
 
-### Module not found errors for React Native packages
+### Untranspiled JSX or pnpm `Module not found`
 
-Add the problematic package to `modulesToTranspile` in your framework options.
+Add dependencies that publish untranspiled JSX or ESM/syntax errors in `node_modules` to `modulesToTranspile`. If pnpm fails with `Module not found` when a transpiled dependency imports a peer (such as `nativewind/jsx-runtime` or `react-native-web/dist/cjs/...`), add an explicit `resolve.alias` in `rsbuildFinal` or list that package in `pnpm-workspace.yaml`'s `hoistPattern`.
 
-### TypeScript errors for `react-native` imports
+### Flow syntax errors in third-party packages
 
-Install `@types/react-native` as a dev dependency, or create a `react-native.d.ts` file:
+`rsbuild-plugin-react-native-web` uses `builtin:swc-loader` (`syntax: 'ecmascript'`), which cannot parse Flow type annotations. Strip Flow in affected packages with `@rsbuild/plugin-babel` (`@babel/preset-flow` and `@babel/preset-react`) and a cross-platform `[\\/]` filter:
 
-```ts
-declare module 'react-native' {
-  export * from 'react-native-web'
-}
-```
-
-### Flow syntax errors in React Native packages
-
-Some older React Native packages may contain [Flow](https://flow.org/) type annotations that are not stripped before publishing. If you encounter syntax errors related to Flow types (e.g., `Unexpected token :` in type annotations), you can use Babel to strip Flow types.
-
-1. Install the required packages:
-
-```bash
-pnpm add -D @babel/core babel-loader @babel/preset-flow @babel/preset-react
-```
-
-2. Add a custom Rsbuild configuration in `.storybook/main.ts`:
-
-```ts
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
 import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginBabel } from '@rsbuild/plugin-babel'
+import type { StorybookConfig } from 'storybook-react-native-web-rsbuild'
 
 const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-react-native-web-rsbuild',
-    options: {},
-  },
-  rsbuildFinal: async (config) => {
-    return mergeRsbuildConfig(config, {
-      tools: {
-        bundlerChain: (chain) => {
-          // Add babel-loader for packages with Flow syntax
-          chain.module
-            .rule('flow')
-            .test(/\.jsx?$/)
-            .include.add(/node_modules\/(react-native|@react-native)/)
-            .end()
-            .use('babel')
-            .loader('babel-loader')
-            .options({
-              presets: ['@babel/preset-flow', '@babel/preset-react'],
-            })
-        },
-      },
-    })
-  },
+  framework: 'storybook-react-native-web-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [
+        // [!code highlight:6]
+        pluginBabel({
+          include: /[\\/]node_modules[\\/]some-flow-package[\\/]/,
+          babelLoaderOptions: {
+            presets: ['@babel/preset-flow', '@babel/preset-react'],
+          },
+        }),
+      ],
+    }),
 }
-```
 
-This configuration uses Babel to process React Native packages and strip Flow type annotations before they are handled by SWC.
+export default config
+```

@@ -5,14 +5,14 @@
     "activeMatch": "/guide/"
   },
   {
-    "text": "Configuration",
-    "link": "/guide/configuration",
-    "activeMatch": "/guide/configuration"
+    "text": "Frameworks",
+    "link": "/guide/framework/react",
+    "activeMatch": "/guide/framework/"
   },
   {
-    "text": "Examples",
-    "link": "/guide/examples",
-    "activeMatch": "/guide/examples"
+    "text": "Integrations",
+    "link": "/guide/integrations/rspack",
+    "activeMatch": "/guide/integrations/"
   },
   {
     "text": "Storybook",
@@ -28,6 +28,10 @@
       {
         "text": "Changelog",
         "link": "https://github.com/rstackjs/storybook-rsbuild/releases"
+      },
+      {
+        "text": "v3.x (Storybook 10)",
+        "link": "https://github.com/rstackjs/storybook-rsbuild/tree/v3"
       },
       {
         "text": "v2.x (Storybook 9)",

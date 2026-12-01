@@ -33,7 +33,15 @@ const vueDocgenEngine = {
     createVueComponentMetaChecker,
     collectComponentMetaSources: async () => [],
   }),
+  vueDocgenApi: async () => ({
+    parse: async () => ({ displayName: 'Button' }),
+  }),
 }
+
+const pluginNames = (config: { plugins?: unknown[] }) =>
+  (config.plugins as { name: string }[] | undefined)?.map(
+    (plugin) => plugin.name,
+  )
 
 const createOptions = (
   docgen?: FrameworkOptions['docgen'],
@@ -65,28 +73,28 @@ describe('rsbuildFinal', () => {
     rs.mocked(getTypeScriptForDocgenError).mockReturnValue(undefined)
   })
 
-  it('does not inject the Vue docgen loader or deprecate when docgen is false', async () => {
+  it('does not inject the Vue docgen plugin or deprecate when docgen is false', async () => {
     const config = await rsbuildFinal!({}, createOptions(false))
 
-    expect(config.tools?.rspack).toBeUndefined()
+    expect(config.plugins).toBeUndefined()
     expect(deprecate).not.toHaveBeenCalled()
   })
 
   it.each([undefined, true, 'vue-docgen-api'] as const)(
-    'injects the Vue docgen loader and deprecates builder docgen when docgen is %s and the main config sets docgenServer: false',
+    'injects the Vue docgen plugin and deprecates builder docgen when docgen is %s and the main config sets docgenServer: false',
     async (docgen) => {
       rs.mocked(isDocgenServerDisabledInMainConfig).mockResolvedValue(true)
       const config = await rsbuildFinal!({}, createOptions(docgen))
 
-      expect(config.tools?.rspack).toEqual(expect.any(Function))
+      expect(pluginNames(config)).toEqual(['storybook:vue-docgen-plugin'])
       expect(deprecate).toHaveBeenCalledWith(VUE_BUILDER_DOCGEN_DEPRECATION)
     },
   )
 
-  it('injects the Vue docgen loader without deprecating when the docgen server is off by default', async () => {
+  it('injects the Vue docgen plugin without deprecating when the docgen server is off by default', async () => {
     const config = await rsbuildFinal!({}, createOptions(undefined))
 
-    expect(config.tools?.rspack).toEqual(expect.any(Function))
+    expect(pluginNames(config)).toEqual(['storybook:vue-docgen-plugin'])
     expect(deprecate).not.toHaveBeenCalled()
   })
 
@@ -98,7 +106,7 @@ describe('rsbuildFinal', () => {
         createOptions(docgen, { docgenServer: true }),
       )
 
-      expect(config.tools?.rspack).toBeUndefined()
+      expect(config.plugins).toBeUndefined()
       expect(deprecate).not.toHaveBeenCalled()
     },
   )
@@ -112,7 +120,7 @@ describe('rsbuildFinal', () => {
       },
     )
 
-    expect(config.tools?.rspack).toBeUndefined()
+    expect(config.plugins).toBeUndefined()
     expect(deprecate).not.toHaveBeenCalled()
   })
 
@@ -125,18 +133,14 @@ describe('rsbuildFinal', () => {
       }),
     )
 
-    expect(
-      (config.plugins as { name: string }[] | undefined)?.map(
-        (plugin) => plugin.name,
-      ),
-    ).toEqual(['storybook:vue-component-meta-plugin'])
+    expect(pluginNames(config)).toEqual(['storybook:vue-component-meta-plugin'])
     expect(createVueComponentMetaChecker).toHaveBeenCalledWith(
       'tsconfig.app.json',
     )
     expect(deprecate).not.toHaveBeenCalled()
   })
 
-  it('falls back to the vue-docgen-api loader when vue-component-meta is selected but typescript is unusable', async () => {
+  it('falls back to the vue-docgen-api plugin when vue-component-meta is selected but typescript is unusable', async () => {
     rs.mocked(getTypeScriptForDocgenError).mockReturnValue(
       new Error('TypeScript 7 has no compiler API') as ReturnType<
         typeof getTypeScriptForDocgenError
@@ -152,8 +156,7 @@ describe('rsbuildFinal', () => {
       }),
     )
 
-    expect(config.plugins).toBeUndefined()
-    expect(config.tools?.rspack).toEqual(expect.any(Function))
+    expect(pluginNames(config)).toEqual(['storybook:vue-docgen-plugin'])
     expect(createVueComponentMetaChecker).not.toHaveBeenCalled()
   })
 

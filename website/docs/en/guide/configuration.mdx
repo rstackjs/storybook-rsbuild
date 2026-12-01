@@ -1,32 +1,34 @@
 # Configuration
 
-Storybook Rsbuild provides several ways to customize the build process and behavior. This guide covers the configuration options available in your `.storybook/main.ts`.
+Configure Storybook Rsbuild in `.storybook/main.ts`.
 
-:::tip Storybook Documentation
-This guide focuses on Rsbuild-specific configurations. For general Storybook configuration (stories, addons, refs, etc.), please refer to the [Storybook Configure](https://storybook.js.org/docs/configure) documentation.
-:::
+This page documents only Rsbuild-specific options and builder behavior. For standard `main.ts` fields (`stories`, `addons`, `staticDirs`, `refs`, `features`, `build.test`, `security`, etc.), see [Storybook Main Configuration](https://storybook.js.org/docs/api/main-config/main-config) and [Configure Storybook](https://storybook.js.org/docs/configure).
 
-## rsbuildFinal
+## Options
 
-The `rsbuildFinal` field gives you direct access to the Rsbuild configuration. You can use it to customize the build config, similar to [webpackFinal](https://storybook.js.org/docs/builders/webpack#extending-storybooks-webpack-config) in the Webpack builder.
+### rsbuildFinal
 
-This function receives the current Rsbuild config and an options object, and should return the modified config.
+- **Type:** `(config: RsbuildConfig, options: Options) => RsbuildConfig | Promise<RsbuildConfig>`
+- **Default:** `undefined`
 
-:::warning Use `mergeRsbuildConfig` for modifications
-Always use [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) from `@rsbuild/core` to modify the config in `rsbuildFinal`; returning a brand-new config is unsupported. Directly replacing properties like `config.tools.rspack = {...}` may also be silently ignored because internal configs can be arrays of functions and objects. Inside the function form of `tools.rspack`, modify and return the provided config or use the callback's `mergeConfig` utility; returning a brand-new object silently drops Storybook-injected wiring such as the `sb.mock` machinery.
+Customizes the final Rsbuild configuration for the Storybook preview build. `rsbuildFinal` runs after the builder, framework, and integration addon presets compose the Rsbuild config, and before `storybook-builder-rsbuild` appends `pluginStorybookMock` (which powers `sb.mock()`).
+
+:::warning Use mergeRsbuildConfig and preserve tools.rspack
+Always modify the configuration with [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) from `@rsbuild/core`. Assigning `config.tools.rspack = ...` overwrites the builder's `tools.rspack` hook (breaking preview wiring), while mutating `config.tools.rspack.*` fails or is ignored when internal presets store functions or arrays.
+
+Inside a function-form `tools.rspack(rspackConfig, { mergeConfig })`, mutate `rspackConfig` in place or return `mergeConfig(rspackConfig, ...)`. Returning a brand-new object drops builder-injected Rspack wiring, including `pluginStorybookMock`, `export-order-loader`, and virtual story modules.
 :::
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core' // [!code highlight]
 import type { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
 
 const config: StorybookConfig = {
   framework: 'storybook-react-rsbuild',
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: [],
+  // [!code highlight:17]
   async rsbuildFinal(config, { configType }) {
-    // Customize Rsbuild config here
     if (configType === 'PRODUCTION') {
       return mergeRsbuildConfig(config, {
         performance: {
@@ -35,7 +37,6 @@ const config: StorybookConfig = {
       })
     }
 
-    // Example: add resolve alias
     return mergeRsbuildConfig(config, {
       resolve: {
         alias: {
@@ -49,9 +50,12 @@ const config: StorybookConfig = {
 export default config
 ```
 
-## Builder Options
+### core.builder.options
 
-You can configure the underlying Rsbuild builder through the `core.builder` options.
+- **Type:** `BuilderOptions`
+- **Default:** `{}`
+
+Configures `storybook-builder-rsbuild`. Framework packages also accept the same object under `framework.options.builder` and forward it to `core.builder.options`.
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -59,24 +63,16 @@ import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
   framework: 'storybook-react-rsbuild',
-  stories: [],
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   core: {
     builder: {
       name: 'storybook-builder-rsbuild',
+      // [!code highlight:6]
       options: {
-        // Path to your existing rsbuild.config.ts
-        // Defaults to the root rsbuild.config.ts if found
         rsbuildConfigPath: './custom-rsbuild.config.ts',
-
-        // Enable filesystem cache for faster rebuilds
-        // Default: false
+        environment: 'web',
         fsCache: true,
-
-        // Lazy-compile entries as well as dynamic imports
-        // lazyCompilation: true,
-
-        // Specify Rsbuild environment to use (for multi-environment configs)
-        // environment: 'web',
+        lazyCompilation: { entries: false },
       },
     },
   },
@@ -84,200 +80,126 @@ const config: StorybookConfig = {
 
 export default config
 ```
+
+#### rsbuildConfigPath
+
+- **Type:** `string`
+- **Default:** `undefined` (auto-detects `rsbuild.config.*` in `cwd`)
+
+Path to an Rsbuild configuration file to load and merge into the preview build, passed to `@rsbuild/core`'s `loadConfig({ cwd, path })`.
+
+#### environment
+
+- **Type:** `string`
+- **Default:** `undefined`
+
+Selects an [Rsbuild environment](https://rsbuild.rs/config/environments) from the loaded Rsbuild config to merge over top-level settings.
+
+When omitted:
+
+- Zero environments: uses top-level config.
+- One environment: merges that environment automatically.
+- Multiple environments: throws until `environment` is set.
+
+Specifying a name that does not exist in `environments` throws an error.
+
+#### fsCache
+
+- **Type:** `boolean`
+- **Default:** `false`
+
+Sets Rsbuild's `performance.buildCache: true` when truthy to enable persistent filesystem caching across builds.
+
+#### lazyCompilation
+
+- **Type:** `boolean |` [`LazyCompilationOptions`](https://rspack.rs/config/lazy-compilation)
+- **Default:** `{ entries: false }` in `storybook dev` (`false` when MSW is detected); ignored in `storybook build`
+
+Passed to Rspack's `lazyCompilation` during development. The default `{ entries: false }` compiles entry chunks eagerly while lazily compiling dynamically imported story modules.
+
+If `mockServiceWorker.js` exists in any `staticDirs` directory and `lazyCompilation` is not explicitly set, the builder disables lazy compilation (`false`) with a startup warning. See [MSW Integration and Lazy Compilation](/guide/troubleshooting#msw-integration-and-lazy-compilation).
+
+### webpackAddons
+
+- **Type:** `StorybookConfigRaw['addons']`
+- **Default:** `undefined`
+
+Lists webpack-based Storybook addons whose `webpackFinal` hook should run against the composed Rspack configuration.
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: ['@storybook/addon-docs'],
+  webpackAddons: ['@storybook/addon-coverage'], // [!code highlight]
+}
+
+export default config
+```
+
+- **Execution boundary**: Only addons listed in `webpackAddons` have their `webpackFinal` hook executed. `webpackFinal` exported by entries in `addons` or defined in `.storybook/main.ts` does not run.
+- **Composed Rspack config**: Each `webpackFinal` hook runs on the fully composed Rspack configuration after builder defaults and the `webpack` preset (and before any `tools.rspack` hook added in user `rsbuildFinal`).
+- **Other preset hooks**: Only `webpackFinal` is read from `webpackAddons` entries; hooks such as `managerEntries` or `previewAnnotations` are ignored. List an addon in both `addons` and `webpackAddons` if it provides UI or runtime hooks as well.
+
+See the [`react-testing`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing) sandbox for a working setup with `@storybook/addon-coverage`.
+
+### typescript.checkOptions
+
+- **Type:** [`PluginTypeCheckerOptions`](https://github.com/rstackjs/rsbuild-plugin-type-check)
+- **Default:** `undefined`
+
+Unlike Storybook's webpack5 builder (`fork-ts-checker-webpack-plugin`), `storybook-builder-rsbuild` runs type checking through `@rsbuild/plugin-type-check` (`ts-checker-rspack-plugin`) when `typescript.check` is `true` and `typescript.skipCompiler` is `false`. Pass `ts-checker-rspack-plugin` options under `tsCheckerOptions`:
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  typescript: {
+    check: true,
+    // [!code highlight:7]
+    checkOptions: {
+      tsCheckerOptions: {
+        typescript: {
+          memoryLimit: 4096,
+        },
+      },
+    },
+  },
+}
+
+export default config
+```
+
+For standard TypeScript and docgen options (`typescript.check`, `typescript.skipCompiler`, `typescript.docgenSpecifier`, `features.docgenServer`), see [Storybook TypeScript Configuration](https://storybook.js.org/docs/api/main-config/main-config-typescript) and [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript).
+
+## Builder Behavior
 
 ### Inherited Rsbuild Configuration
 
-The config selected by `rsbuildConfigPath` is automatically merged into the Storybook preview build. Production-only settings can affect or break the preview, so the following fields are not inherited:
+Before merging a loaded Rsbuild config (via `rsbuildConfigPath`, default auto-detection, `storybook-addon-rslib`, `storybook-addon-rstack`, or `@modern-js/storybook-addon`) into the preview build, the builder strips 15 app-only paths that break preview bundling or HMR:
 
 - `source.entry`
-- `output.distPath`, `output.filename`, `output.cleanDistPath`, `output.externals`, and `output.assetPrefix`
+- `output.distPath`, `output.filename`, `output.cleanDistPath`, `output.externals`, `output.assetPrefix`
 - `server.publicDir`
-- `dev.progressBar`, `dev.assetPrefix`, `dev.writeToDisk`, and `dev.client`
+- `dev.progressBar`, `dev.assetPrefix`, `dev.writeToDisk`, `dev.client`
 - `tools.htmlPlugin`
-- `tools.rspack.output.library`, `tools.rspack.output.globalObject`, and `tools.rspack.output.umdNamedDefine`
+- `tools.rspack.output.library`, `tools.rspack.output.globalObject`, `tools.rspack.output.umdNamedDefine`
 
-This boundary also applies to configuration inherited by `storybook-addon-rslib`, `storybook-addon-rstack`, and `@modern-js/storybook-addon`. Function-form `tools.rspack` values are opaque and cannot be stripped. Prefer a dedicated [Rsbuild environment](https://rsbuild.rs/config/environments) selected with `environment` to isolate Storybook-safe settings. To restore a stripped field intentionally, add it explicitly in Storybook's `rsbuildFinal`; explicit configuration runs after inherited configuration is stripped.
+Function-form `tools.rspack` entries are opaque and cannot be inspected or stripped. Use a dedicated [Rsbuild environment](https://rsbuild.rs/config/environments) selected via [`environment`](#environment) to isolate Storybook-safe settings when your app uses function-form `tools.rspack`.
 
-Plugins remain inherited because they commonly provide transforms required by the preview build. The Storybook CLI sets `process.env.STORYBOOK` to `'true'` before loading project configuration, so use that condition to omit an app-only plugin that should not run in Storybook.
+Plugins from inherited configurations remain active so preview builds receive the same transforms. Storybook CLI sets `process.env.STORYBOOK` to `'true'` before loading project configurations, so guard app-only plugins with `process.env.STORYBOOK !== 'true'`.
 
-### Option Reference
+To intentionally restore a stripped field (such as `output.assetPrefix` for CDN hosting), set it in [`rsbuildFinal`](#rsbuildfinal), which runs after inherited stripping.
 
-| Option              | Type                                                                               | Default                                                  | Description                                                                                                            |
-| :------------------ | :--------------------------------------------------------------------------------- | :------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `rsbuildConfigPath` | `string`                                                                           | `cwd/rsbuild.config.ts`                                  | Path to an existing Rsbuild config file to merge.                                                                      |
-| `fsCache`           | `boolean`                                                                          | `false`                                                  | Enables Rspack's persistent filesystem cache.                                                                          |
-| `lazyCompilation`   | `boolean` \| [`LazyCompilationOptions`](https://rspack.rs/config/lazy-compilation) | `{ entries: false }` (development); `false` (production) | Configures Rspack's lazy compilation.                                                                                  |
-| `environment`       | `string`                                                                           | `undefined`                                              | Selects an [environment](https://rsbuild.rs/config/environments) from the Rsbuild config; an explicit name must exist. |
+### Preview Output
 
-When `environment` is omitted, zero environments uses top-level config, one is selected automatically, and multiple environments require a name.
-
-In development, the default `{ entries: false }` compiles entry chunks eagerly while lazily compiling dynamically imported story modules. In production, this builder option is not applied, so lazy compilation remains off by default; lower-level Rsbuild or Rspack configuration can override that behavior. In development, automatic MSW detection also changes the default to `false` unless you explicitly configure this option. This differs from the Storybook webpack builder, where lazy compilation is opt-in and remains off unless enabled.
-
-## Webpack Addons Compatibility
-
-Since Rspack is compatible with the webpack loader/plugin API, you can often use Storybook addons designed for Webpack. To run an addon's `webpackFinal`, list it in `webpackAddons`. This is the only place where `webpackFinal` runs: the `webpackFinal` of entries in `addons` is not run, and neither is `webpackFinal` in `.storybook/main.ts` (use `rsbuildFinal` instead).
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Addons that depend on Webpack loaders/plugins
-  webpackAddons: ['@storybook/addon-coverage'],
-}
-
-export default config
-```
-
-Each addon's `webpackFinal` runs on the fully composed Rspack config, after the builder's defaults and the `webpack` preset output, so it can read or replace existing rules, plugins, and `resolve` options. A `tools.rspack` hook added in `rsbuildFinal` still runs after it.
-
-For `webpackAddons` entries, only `webpackFinal` is applied. Other preset hooks they export, such as `managerEntries` or `previewAnnotations`, are ignored. If an addon also provides UI or other hooks, list it in both `addons` and `webpackAddons`.
-
-## Framework Options
-
-Framework-specific options allow you to tailor the behavior for React, Vue, etc.
-
-### React Options
-
-For `storybook-react-rsbuild`, you can configure `strictMode`.
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-react-rsbuild',
-    options: {
-      // Configure strict mode
-      strictMode: true,
-    },
-  },
-  stories: [],
-}
-
-export default config
-```
-
-### Vue Options
-
-For `storybook-vue3-rsbuild`, `framework.options.docgen` selects the builder docgen engine for component props, events, slots, and exposes.
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-vue3-rsbuild'
-
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-vue3-rsbuild',
-    options: {
-      docgen: {
-        plugin: 'vue-component-meta',
-        tsconfig: 'tsconfig.app.json',
-      },
-    },
-  },
-  stories: [],
-}
-
-export default config
-```
-
-- `false` disables builder docgen.
-- `'vue-docgen-api'` (the default) or `'vue-component-meta'` picks the engine.
-- `{ plugin: 'vue-component-meta', tsconfig }` passes a tsconfig path, resolved relative to the project root. It defaults to `'tsconfig.json'`; set it when your root tsconfig only contains references.
-
-These options are ignored while server-side docgen is on, which is the default.
-
-### Web Components Options
-
-For `storybook-web-components-rsbuild`, `framework.options.customElementsManifest` points at one or more Custom Elements Manifest files.
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-web-components-rsbuild'
-
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-web-components-rsbuild',
-    options: {
-      customElementsManifest: './custom-elements.json',
-    },
-  },
-  stories: [],
-}
-
-export default config
-```
-
-Paths resolve relative to the Storybook config directory. When the option is omitted, Storybook reads the `customElements` field from the nearest `package.json`. Tags that no manifest declares are generated from the project sources.
-
-### Component docgen
-
-Storybook 11 extracts component metadata on the Storybook server (`features.docgenServer`). It is on by default for React, Vue, and Web Components. React, Vue, and Web Components need the `typescript` package installed; it is a required peer dependency of their frameworks. Vanilla HTML has no docgen.
-
-For React, props come from TypeScript types. Default values are taken from inline destructuring defaults first, then `Component.defaultProps` / `static defaultProps`, then JSDoc `@default` / `@defaultValue`. `propTypes` is not read.
-
-:::warning Builder docgen is deprecated
-React's `typescript.reactDocgen` / `typescript.reactDocgenTypescriptOptions` and Vue's `framework.options.docgen` run only when `features.docgenServer` resolves to `false`. Leave the flag unset and React or Vue projects without `typescript` fall back to builder docgen automatically; set `features.docgenServer: true` explicitly and builder docgen is skipped even without `typescript`. Both options are deprecated and will be removed in Storybook 12.
-:::
-
-To keep builder docgen for now:
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  features: {
-    // Opt out of server-side docgen and keep builder docgen
-    docgenServer: false,
-  },
-  typescript: {
-    // 'react-docgen-typescript' | 'react-docgen' | false
-    reactDocgen: 'react-docgen-typescript',
-  },
-}
-
-export default config
-```
-
-## TypeScript Options
-
-Storybook Rsbuild uses `@rsbuild/plugin-type-check` for type checking. You can configure it via the `typescript` field.
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  typescript: {
-    // Enable/disable fork-ts-checker-webpack-plugin
-    check: true,
-
-    // Options passed to fork-ts-checker-webpack-plugin
-    checkOptions: {
-      typescript: {
-        memoryLimit: 4096,
-      },
-    },
-  },
-}
-
-export default config
-```
-
-See [Storybook TypeScript Docs](https://storybook.js.org/docs/configure/integration/typescript) for general TypeScript configuration.
-
-## Preview Output Layout
-
-`storybook build` emits the preview with a flat layout — bundled JS and CSS land directly in the output directory (`storybook-static` by default), the same as the official webpack5 builder:
+`storybook build` writes a flat output structure into `storybook-static/` (or `--output-dir`):
 
 ```text
 storybook-static/
@@ -285,8 +207,13 @@ storybook-static/
 ├── main.<hash>.iframe.bundle.js
 ├── <chunk-id>.<hash>.iframe.bundle.js
 ├── <entry>.<hash>.css
-├── <name>.<hash>.svg      # imported SVGs and WebAssembly also land at the root
-└── static/media/          # imported images, fonts, and media
+├── <name>.<hash>.svg
+└── static/media/
 ```
 
-Versions before v3.4.0 nested these files under `static/js/`, `static/js/async/`, and `static/css/`.
+Built-in preview behaviors:
+
+- **Relative `assetPrefix` and CDN hosting**: Defaults `output.assetPrefix` and `dev.assetPrefix` to `''` so relative URLs resolve on root and subpath deployments. To host static bundles on a CDN origin, set `output.assetPrefix` in [`rsbuildFinal`](#rsbuildfinal) (inherited `output.assetPrefix` is stripped) and configure CORS headers (`Access-Control-Allow-Origin`) on the CDN; the preview template preserves `https://`, `http://`, and `/` module URLs.
+- **Raw and Markdown imports**: `.md` files and `?raw` queries resolve with Rspack's `asset/source` rule out of the box.
+- **Production minification**: Preserves `keep_classnames: true` and `keep_fnames: true` for Docs titles and Show code unless an inherited Rsbuild config sets `output.minify: false` or supplies custom `js` / `jsOptions` minifier settings.
+- **Chromatic TurboSnap (`--stats-json`)**: `storybook build --stats-json` normalizes module paths, `reasons`, and concatenated modules through `withStatsJsonCompat` for Chromatic TurboSnap compatibility.

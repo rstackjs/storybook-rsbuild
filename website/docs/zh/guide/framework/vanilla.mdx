@@ -2,18 +2,22 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Vanilla JS / TS
 
-为原生 JavaScript 或 TypeScript 项目使用 Storybook，在保持 Rsbuild 流水线不变的同时预览 UI 组件。
+`storybook-html-rsbuild` 使用 Storybook 和 Rsbuild 构建纯 HTML、DOM 以及原生 JavaScript / TypeScript stories。完整示例可参考 [Vanilla TypeScript sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vanilla-ts)。
 
-## 环境要求
+## 环境要求 {#requirements}
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
-      <th>Version</th>
+      <th>要求</th>
+      <th>版本</th>
     </tr>
   </thead>
   <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
     <tr>
       <td>`@rsbuild/core`</td>
       <td>
@@ -29,43 +33,37 @@ import { PackageManagerTabs, PeerRange } from '@theme'
   </tbody>
 </table>
 
-## 快速开始
+与其他 frameworks 不同，`storybook-html-rsbuild` 不声明 `typescript` peer dependency，也不执行组件 docgen。如果启用了 `typescript.check` 进行类型检查，请参阅 [`typescript.checkOptions`](/guide/configuration#typescriptcheckoptions)。
 
-以下步骤假设你已经有一个不使用特定 framework 的 Rsbuild 项目。
+## 安装与配置 {#setup}
 
-### 安装
-
-安装 HTML framework 包和 `@rsbuild/core`。尽管 `storybook-html-rsbuild` 将 `@rsbuild/core` 声明为 peer，仍建议将其作为直接的 dev dependency 列出，以保证版本锁定和 lockfile 审计清晰无歧义。
+安装 `storybook-html-rsbuild` 和 `@rsbuild/core`：
 
 <PackageManagerTabs command="install @rsbuild/core storybook-html-rsbuild -D" />
 
-### 配置 `.storybook/main.ts`
+配置 `.storybook/main.ts`：
 
-```js
-import { StorybookConfig } from 'storybook-html-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-html-rsbuild'
 
 const config: StorybookConfig = {
-  framework: 'storybook-html-rsbuild',
+  framework: 'storybook-html-rsbuild', // [!code highlight]
   stories: ['../src/**/*.stories.@(js|mjs|ts)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
-  },
 }
 
 export default config
 ```
 
-大功告成！查看 [vanilla TypeScript sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vanilla-ts) 了解实际配置效果，并继续探索 [Storybook 文档](https://storybook.js.org/docs)。
+通用的 `main.ts` 配置和 CSF 用法请参阅 [Storybook Configure](https://storybook.js.org/docs/configure) 和 [Writing Stories](https://storybook.js.org/docs/writing-stories)。
 
-## 后续步骤
+## 配置 {#options}
 
-- **[编写 Stories](https://storybook.js.org/docs/writing-stories)**：了解如何为原生 JavaScript/TypeScript 编写 story。
-- **[测试](https://storybook.js.org/docs/writing-tests)**：了解如何测试你的 UI 组件。
+在 `.storybook/main.ts` 中配置 `framework.options`：
 
-## 选项
+### builder
 
-framework 专属的选项及其默认值，请参阅[配置指南](/guide/configuration#framework-options)。
+- **类型：** `BuilderOptions`
+- **默认值：** `{}`
+
+传递给 `storybook-builder-rsbuild` 的选项。请参阅 [`core.builder.options`](/guide/configuration#corebuilderoptions)。

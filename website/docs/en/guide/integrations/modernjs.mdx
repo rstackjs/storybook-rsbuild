@@ -1,59 +1,123 @@
-import { PackageManagerTabs } from '@theme'
+import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Modern.js
 
-Modern.js maintains `@modern-js/storybook-addon`. It uses the application’s configuration resolver to load the settings shared by your app and its Storybook preview.
+`@modern-js/storybook-addon` loads Rsbuild configuration and plugins from a Modern.js v3 application (`modern.config.ts`) into Storybook.
 
-## Getting started
+Examples: [modernjs-react](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react) and [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf).
 
-Explore the [Modern.js React example](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react) to see the integration in a real project.
+## Requirements
 
-### Installation
+<table style={{ maxWidth: '400px' }}>
+  <thead>
+    <tr>
+      <th>Package</th>
+      <th>Version</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+- Choose an addon release whose peer dependencies cover your builder and `@modern-js/app-tools`. Install the same version of `@rsbuild/core` that app-tools uses.
+- Pair the addon with a Storybook Rsbuild framework package such as `storybook-react-rsbuild` ([React](/guide/framework/react)).
+
+## Setup
+
+Install `@rsbuild/core`, `storybook-builder-rsbuild`, `storybook-react-rsbuild`, and `@modern-js/storybook-addon`:
 
 <PackageManagerTabs command="install @rsbuild/core storybook-builder-rsbuild storybook-react-rsbuild @modern-js/storybook-addon -D" />
 
-Install these packages in the Modern.js application workspace. Choose an addon release whose peer dependencies cover your builder and `@modern-js/app-tools`. The addon requires the public `resolveModernRsbuildConfig` export from app-tools. Match `@rsbuild/core` to the version used by app-tools.
-
-### Setup `.storybook/main.ts`
+Register `@modern-js/storybook-addon` in `.storybook/main.ts`:
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
 import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: ['@modern-js/storybook-addon'],
   framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: ['@modern-js/storybook-addon'], // [!code highlight]
 }
+
 export default config
 ```
 
-The addon merges shared settings with `environments.client` and applies the filtering described in [Builder Options](/guide/configuration#builder-options). To set a filtered field explicitly for Storybook, add it in `rsbuildFinal`.
+## Options
 
-## With Module Federation
+### configPath
 
-Review the [Module Federation example](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf) for a full walkthrough.
+- **Type:** `string`
+- **Default:** Modern.js discovers the application config in the working directory.
 
-### Installation
-
-If your Modern.js app uses Module Federation, install `@module-federation/storybook-addon`.
-
-<PackageManagerTabs command="install @module-federation/storybook-addon -D" />
-
-### Setup `.storybook/main.ts`
-
-Add the addon and pass the `remotes` option manually. Storybook cannot infer it automatically.
+Path to the Modern.js config file, resolved relative to `process.cwd()`.
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
 import type { StorybookConfig } from 'storybook-react-rsbuild'
-// import moduleFederationConfig from '../module-federation.config'
-const moduleFederationConfig = { remotes: {} }
 
 const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: [
+    {
+      name: '@modern-js/storybook-addon',
+      options: {
+        configPath: './modern.config.ts', // [!code highlight]
+      },
+    },
+  ],
+}
+
+export default config
+```
+
+## Inherited configuration and environments
+
+When resolving Modern.js v3 configuration:
+
+1. The addon calls `resolveModernRsbuildConfig` from `@modern-js/app-tools` with the `storybook` command to load the application configuration and its Rsbuild plugins.
+2. Only `environments.client` is merged over the top-level Rsbuild config; all other environments (such as `server`) are ignored.
+3. Incompatible build fields pass through the shared [Inherited Rsbuild Configuration](/guide/configuration#inherited-rsbuild-configuration) stripping boundary.
+4. The addon merges the filtered configuration into the Storybook preview.
+
+Use Storybook's [`rsbuildFinal`](/guide/configuration#rsbuildfinal) to customize the merged result or restore a stripped field intentionally.
+
+## Module Federation
+
+When a Modern.js v3 host consumes Module Federation remotes, pair `@modern-js/storybook-addon` with `@module-federation/storybook-addon` and disable `moduleFederationPlugin()` while Storybook is running (see [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf)).
+
+<PackageManagerTabs command="install @module-federation/storybook-addon -D" />
+
+Pass `remotes` explicitly in `.storybook/main.ts` (`@module-federation/storybook-addon` does not infer remotes from Modern.js):
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+import moduleFederationConfig from '../module-federation.config'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   addons: [
     '@modern-js/storybook-addon',
+    // [!code highlight:6]
     {
       name: '@module-federation/storybook-addon',
       options: {
@@ -61,65 +125,29 @@ const config: StorybookConfig = {
       },
     },
   ],
-  framework: 'storybook-react-rsbuild',
 }
+
 export default config
 ```
 
-### Setup `modern.config.ts`
-
-When using `@module-federation/storybook-addon`, disable `moduleFederationPlugin` in `modern.config.ts` while Storybook runs.
-
-One approach is to check an environment variable set by your Storybook scripts.
-
-```json title="package.json"
-{
-  "scripts": {
-    "storybook": "STORYBOOK=true storybook dev -p 6006"
-  }
-}
-```
+In `modern.config.ts`, guard `moduleFederationPlugin()` with `!process.env.STORYBOOK`. Storybook CLI sets `process.env.STORYBOOK` to `'true'` automatically before loading project config, so do not add `STORYBOOK=true` to `package.json` scripts.
 
 ```ts title="modern.config.ts"
 import { appTools, defineConfig } from '@modern-js/app-tools'
 import { moduleFederationPlugin } from '@module-federation/modern-js-v3'
 
-// https://modernjs.dev/en/configure/app/usage
+// https://modernjs.dev/configure/app/usage
 export default defineConfig({
   plugins: [
     appTools(),
-    ...(process.env.STORYBOOK === 'true' ? [] : [moduleFederationPlugin()]),
+    ...(process.env.STORYBOOK ? [] : [moduleFederationPlugin()]), // [!code highlight]
   ],
 })
 ```
 
 ## Limitations
 
-Modern.js has its own plugin system that transforms configuration before handing it to Rsbuild.
-
-Modern.js also processes user configuration internally, performing complex changes before Rsbuild sees the result.
-
-:::tip
-Therefore, the addon has some limitations in Modern.js.
-:::
-
-### 🎗 Supported Usages
-
-- Modern.js Configuration files
-- Modern.js plugins to modify the configuration
-- Rsbuild plugins
-
-### 😪 Unsupported Usages
-
-- Webpack cannot be used, only Rspack is supported.
-- SSR configuration will not work in Storybook
-- Runtime capabilities, such as `<Link>` navigation
-
-### ☎️ Contact Us
-
-We now support Storybook through a Storybook addon, not a Storybook framework. As a result, some features of Modern.js are unavailable in Storybook.
-
-If you have any questions or suggestions with Modern.js & Storybook, feel free to contact us.
-
-- [GitHub](https://github.com/web-infra-dev/modern.js)
-- [Modern.js Discord](https://discord.gg/qPCqYg38De)
+- **Isolated component rendering**: Storybook renders stories in its own preview iframe rather than the Modern.js runtime shell. Full-app runtime features—file-based routing, `<Link>` navigation, SSR, and data loaders—do not run in Storybook preview.
+- **CLI plugin hook scope**: Only `setup`, `config`, `modifyResolvedConfig`, and bundler hooks (`modifyBundlerChain`, `modifyRsbuildConfig`, `modifyRspackConfig`) execute during Storybook builds. Full-app CLI lifecycle hooks such as `onPrepare`, `addCommand`, and `onBeforeBuild` do not run.
+- **BFF endpoints**: Storybook does not serve Modern.js BFF routes (`bffPlugin`). Run `modern dev --api-only` (or `modern dev`) separately and configure `dev.server.proxy` in `modern.config.ts` if stories request BFF endpoints.
+- **Browser environment only**: Non-client environments in `environments` are ignored.

@@ -41,9 +41,10 @@ describe('vueComponentMeta', () => {
   it('attaches vue-component-meta docgen to the compiled SFC', async () => {
     const transform = await setupPlugin()
 
+    const componentPath = join(fixtures, 'Button.vue')
     const code = (await transform({
       code: compiledSfc,
-      resourcePath: join(fixtures, 'Button.vue'),
+      resourcePath: componentPath,
     } as Parameters<TransformHandler>[0])) as string
 
     const [, json] = code.match(
@@ -52,6 +53,9 @@ describe('vueComponentMeta', () => {
     const info = JSON.parse(json)
 
     expect(info.exportName).toBe('default')
+    expect(info.sourceFiles).toBe(
+      relative(process.cwd(), componentPath).replaceAll('\\', '/'),
+    )
     expect(info.props.map((prop: { name: string }) => prop.name)).toEqual(
       expect.arrayContaining(['label', 'size']),
     )

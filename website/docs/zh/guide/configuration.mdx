@@ -1,32 +1,34 @@
 # 配置
 
-Storybook Rsbuild 提供了多种自定义构建流程和行为的方式。本指南介绍可在 `.storybook/main.ts` 中使用的配置项。
+在 `.storybook/main.ts` 中配置 Storybook Rsbuild。
 
-:::tip Storybook 文档
-本指南聚焦于 Rsbuild 特有的配置。关于通用的 Storybook 配置（stories、addons、refs 等），请参阅 [Storybook Configure](https://storybook.js.org/docs/configure) 文档。
-:::
+本页仅介绍 Rsbuild 独有的配置项与 builder 行为。关于标准的 `main.ts` 字段（如 `stories`、`addons`、`staticDirs`、`refs`、`features`、`build.test`、`security` 等），请参阅 [Storybook Main Configuration](https://storybook.js.org/docs/api/main-config/main-config) 与 [Configure Storybook](https://storybook.js.org/docs/configure)。
 
-## rsbuildFinal
+## 配置项 {#options}
 
-`rsbuildFinal` 字段让你能够直接访问 Rsbuild 配置。你可以用它来自定义构建配置，类似于 Webpack builder 中的 [webpackFinal](https://storybook.js.org/docs/builders/webpack#extending-storybooks-webpack-config)。
+### rsbuildFinal
 
-该函数接收当前的 Rsbuild 配置和一个 options 对象，并应返回修改后的配置。
+- **类型：** `(config: RsbuildConfig, options: Options) => RsbuildConfig | Promise<RsbuildConfig>`
+- **默认值：** `undefined`
 
-:::warning 使用 `mergeRsbuildConfig` 进行修改
-在 `rsbuildFinal` 中应始终使用来自 `@rsbuild/core` 的 [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) 修改配置；不支持返回全新的配置对象。直接替换 `config.tools.rspack = {...}` 等属性也可能被静默忽略，因为内部配置可能是由函数和对象组成的数组。使用函数形式的 `tools.rspack` 时，请修改并返回传入的配置，或使用回调提供的 `mergeConfig`；返回全新对象会静默丢弃 Storybook 注入的配置，例如 `sb.mock` 机制。
+自定义 Storybook preview 构建最终使用的 Rsbuild 配置。`rsbuildFinal` 会在 builder、framework 与集成 addon 的 preset 组装完 Rsbuild 配置之后执行，并在 `storybook-builder-rsbuild` 追加 `pluginStorybookMock`（驱动 `sb.mock()` 的 plugin）之前运行。
+
+:::warning 使用 mergeRsbuildConfig 并保留 tools.rspack
+请始终使用 `@rsbuild/core` 提供的 [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) 来修改配置。直接赋值 `config.tools.rspack = ...` 会覆盖 builder 自身的 `tools.rspack` 钩子（破坏 preview wiring），而在内部 preset 将其存为函数或数组时，直接修改 `config.tools.rspack.*` 会失败或被静默忽略。
+
+在函数形式的 `tools.rspack(rspackConfig, { mergeConfig })` 中，请原地修改 `rspackConfig` 或返回 `mergeConfig(rspackConfig, ...)`。返回全新的对象会丢失 builder 注入的 Rspack wiring，包括 `pluginStorybookMock`、`export-order-loader` 以及 virtual story modules。
 :::
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core' // [!code highlight]
 import type { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
 
 const config: StorybookConfig = {
   framework: 'storybook-react-rsbuild',
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: [],
+  // [!code highlight:17]
   async rsbuildFinal(config, { configType }) {
-    // Customize Rsbuild config here
     if (configType === 'PRODUCTION') {
       return mergeRsbuildConfig(config, {
         performance: {
@@ -35,7 +37,6 @@ const config: StorybookConfig = {
       })
     }
 
-    // Example: add resolve alias
     return mergeRsbuildConfig(config, {
       resolve: {
         alias: {
@@ -49,9 +50,12 @@ const config: StorybookConfig = {
 export default config
 ```
 
-## Builder 选项
+### core.builder.options
 
-你可以通过 `core.builder` 选项配置底层的 Rsbuild builder。
+- **类型：** `BuilderOptions`
+- **默认值：** `{}`
+
+配置 `storybook-builder-rsbuild`。各 framework 包也支持通过 `framework.options.builder` 传入相同的对象，并将其透传至 `core.builder.options`。
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -59,24 +63,16 @@ import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
   framework: 'storybook-react-rsbuild',
-  stories: [],
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
   core: {
     builder: {
       name: 'storybook-builder-rsbuild',
+      // [!code highlight:6]
       options: {
-        // Path to your existing rsbuild.config.ts
-        // Defaults to the root rsbuild.config.ts if found
         rsbuildConfigPath: './custom-rsbuild.config.ts',
-
-        // Enable filesystem cache for faster rebuilds
-        // Default: false
+        environment: 'web',
         fsCache: true,
-
-        // Lazy-compile entries as well as dynamic imports
-        // lazyCompilation: true,
-
-        // Specify Rsbuild environment to use (for multi-environment configs)
-        // environment: 'web',
+        lazyCompilation: { entries: false },
       },
     },
   },
@@ -85,199 +81,125 @@ const config: StorybookConfig = {
 export default config
 ```
 
-### 继承的 Rsbuild 配置
+#### rsbuildConfigPath
 
-`rsbuildConfigPath` 选中的配置会自动合并到 Storybook preview 构建中。仅用于生产环境的设置可能影响或破坏 preview，因此不会继承以下字段：
+- **类型：** `string`
+- **默认值：** `undefined`（自动探测 `cwd` 中的 `rsbuild.config.*`）
+
+指定需要加载并合并到 preview 构建中的 Rsbuild 配置文件路径，传给 `@rsbuild/core` 的 `loadConfig({ cwd, path })`。
+
+#### environment
+
+- **类型：** `string`
+- **默认值：** `undefined`
+
+从加载的 Rsbuild 配置中选择一个 [Rsbuild environment](https://rsbuild.rs/config/environments) 并合并到顶层设置之上。
+
+省略该项时的行为：
+
+- 无 environment：使用顶层配置。
+- 仅有一个 environment：自动合并该 environment。
+- 存在多个 environment：抛出错误，直到显式指定 `environment`。
+
+指定 `environments` 中不存在的名称同样会报错。
+
+#### fsCache
+
+- **类型：** `boolean`
+- **默认值：** `false`
+
+为真时设置 Rsbuild 的 `performance.buildCache: true`，启用跨构建的持久化文件系统缓存。
+
+#### lazyCompilation
+
+- **类型：** `boolean |` [`LazyCompilationOptions`](https://rspack.rs/config/lazy-compilation)
+- **默认值：** `storybook dev` 下为 `{ entries: false }`（检测到 MSW 时为 `false`）；`storybook build` 中会被忽略
+
+在开发模式下传给 Rspack 的 `lazyCompilation`。默认值 `{ entries: false }` 会急切编译入口 chunk，并对动态导入的 story module 启用按需编译。
+
+若任意 `staticDirs` 目录中存在 `mockServiceWorker.js` 且未显式配置 `lazyCompilation`，builder 会自动禁用 lazy compilation（设为 `false`）并在启动时输出警告。请参阅 [MSW 集成与按需编译](/guide/troubleshooting#msw-integration-and-lazy-compilation)。
+
+### webpackAddons
+
+- **类型：** `StorybookConfigRaw['addons']`
+- **默认值：** `undefined`
+
+列出需要对组装后的 Rspack 配置执行 `webpackFinal` 钩子的 webpack 生态 Storybook addons。
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: ['@storybook/addon-docs'],
+  webpackAddons: ['@storybook/addon-coverage'], // [!code highlight]
+}
+
+export default config
+```
+
+- **执行边界**：只有列在 `webpackAddons` 中的 addon 才会执行其 `webpackFinal` 钩子。列在 `addons` 中的项或 `.storybook/main.ts` 中直接导出的 `webpackFinal` 均不会执行。
+- **完整的 Rspack 配置**：每个 `webpackFinal` 钩子会在 builder 默认配置与 `webpack` preset 组装完成后的 Rspack 配置上运行（且位于用户在 `rsbuildFinal` 中添加的 `tools.rspack` 钩子之前）。
+- **其他 preset 钩子**：对于 `webpackAddons` 中的条目，系统只会读取 `webpackFinal`；`managerEntries`、`previewAnnotations` 等其他钩子将被忽略。如果某个 addon 同时提供 UI 或运行时钩子，请将其同时添加到 `addons` 和 `webpackAddons` 中。
+
+参考 [`react-testing`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing) sandbox 查看配合 `@storybook/addon-coverage` 使用的完整示例。
+
+### typescript.checkOptions
+
+- **类型：** [`PluginTypeCheckerOptions`](https://github.com/rstackjs/rsbuild-plugin-type-check)
+- **默认值：** `undefined`
+
+与 Storybook 官方 webpack5 builder（使用 `fork-ts-checker-webpack-plugin`）不同，`storybook-builder-rsbuild` 在 `typescript.check` 为 `true` 且 `typescript.skipCompiler` 为 `false` 时，通过 `@rsbuild/plugin-type-check`（`ts-checker-rspack-plugin`）执行类型检查。请通过 `tsCheckerOptions` 传递 `ts-checker-rspack-plugin` 配置项：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  typescript: {
+    check: true,
+    // [!code highlight:7]
+    checkOptions: {
+      tsCheckerOptions: {
+        typescript: {
+          memoryLimit: 4096,
+        },
+      },
+    },
+  },
+}
+
+export default config
+```
+
+关于标准的 TypeScript 与 docgen 配置（`typescript.check`、`typescript.skipCompiler`、`typescript.docgenSpecifier`、`features.docgenServer`），请参阅 [Storybook TypeScript Configuration](https://storybook.js.org/docs/api/main-config/main-config-typescript) 与 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。
+
+## Builder 行为 {#builder-behavior}
+
+### 继承的 Rsbuild 配置 {#inherited-rsbuild-configuration}
+
+在将加载到的 Rsbuild 配置（来自 `rsbuildConfigPath`、默认自动探测、`storybook-addon-rslib`、`storybook-addon-rstack` 或 `@modern-js/storybook-addon`）合并进 preview 构建前，builder 会剥离以下 15 个仅适用于应用的配置路径，以防破坏 preview 打包或 HMR：
 
 - `source.entry`
-- `output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals` 和 `output.assetPrefix`
+- `output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals`、`output.assetPrefix`
 - `server.publicDir`
-- `dev.progressBar`、`dev.assetPrefix`、`dev.writeToDisk` 和 `dev.client`
+- `dev.progressBar`、`dev.assetPrefix`、`dev.writeToDisk`、`dev.client`
 - `tools.htmlPlugin`
-- `tools.rspack.output.library`、`tools.rspack.output.globalObject` 和 `tools.rspack.output.umdNamedDefine`
+- `tools.rspack.output.library`、`tools.rspack.output.globalObject`、`tools.rspack.output.umdNamedDefine`
 
-此边界也适用于从 `storybook-addon-rslib`、`storybook-addon-rstack` 和 `@modern-js/storybook-addon` 继承的配置。`tools.rspack` 如果使用函数形式，内部字段将无法被检查和剥离。建议通过 `environment` 选择专用于 Storybook 的 [Rsbuild environment](https://rsbuild.rs/config/environments)。如果确实需要恢复某个已剥离的字段，请在 Storybook 的 `rsbuildFinal` 中显式添加；显式配置会在继承配置被剥离后执行。
+函数形式的 `tools.rspack` 是不透明的，无法被检查或剥离。当应用使用了函数形式的 `tools.rspack` 时，建议在 Rsbuild 配置中定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 [`environment`](#environment) 选中它来隔离适合 Storybook 的配置。
 
-Plugin 会继续继承，因为它们通常提供 preview build 所需的 transform。Storybook CLI 会在加载项目配置前将 `process.env.STORYBOOK` 设置为 `'true'`，可以用这个条件排除不应在 Storybook 中运行、仅供应用使用的 plugin。
+继承配置中的 plugins 会保持启用状态，以确保 preview 构建拥有相同的代码转换能力。Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`，因此可以使用 `process.env.STORYBOOK !== 'true'` 来跳过仅限应用使用的 plugins。
 
-### 选项参考
+如果确实需要恢复某个被剥离的字段（例如用于 CDN 托管的 `output.assetPrefix`），请在 [`rsbuildFinal`](#rsbuildfinal) 中重新设置，它在剥离逻辑之后执行。
 
-| Option              | Type                                                                               | Default                                                    | Description                                                                                           |
-| :------------------ | :--------------------------------------------------------------------------------- | :--------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `rsbuildConfigPath` | `string`                                                                           | `cwd/rsbuild.config.ts`                                    | 待合并的已有 Rsbuild 配置文件路径。                                                                   |
-| `fsCache`           | `boolean`                                                                          | `false`                                                    | 启用 Rspack 的持久化文件系统缓存。                                                                    |
-| `lazyCompilation`   | `boolean` \| [`LazyCompilationOptions`](https://rspack.rs/config/lazy-compilation) | `{ entries: false }`（development）；`false`（production） | 配置 Rspack 的 lazy compilation。                                                                     |
-| `environment`       | `string`                                                                           | `undefined`                                                | 从 Rsbuild 配置中选择 [environment](https://rsbuild.rs/config/environments)；显式指定的名称必须存在。 |
+### 预览构建输出 {#preview-output}
 
-未指定 `environment` 时，没有 environment 则使用顶层配置，只有一个则自动选择，多个则必须指定名称。
-
-在 development 中，默认值 `{ entries: false }` 会立即编译 entry chunk，同时对 dynamically imported story module 使用 lazy compilation。在 production 中，此 builder option 不会应用，因此 lazy compilation 默认保持关闭；底层 Rsbuild 或 Rspack 配置仍可覆盖该行为。在 development 中，自动检测到 MSW 也会将默认值改为 `false`，除非你显式配置此选项。这与 Storybook webpack builder 不同，后者的 lazy compilation 是 opt-in，除非显式启用，否则保持关闭。
-
-## Webpack Addons 兼容性
-
-由于 Rspack 兼容 webpack 的 loader/plugin API，你通常可以使用为 Webpack 设计的 Storybook addon。如需运行某个 addon 的 `webpackFinal`，请把它写进 `webpackAddons`。只有这里的 `webpackFinal` 会运行：`addons` 中条目的 `webpackFinal` 不会运行，`.storybook/main.ts` 中的 `webpackFinal` 也不会运行（请改用 `rsbuildFinal`）。
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Addons that depend on Webpack loaders/plugins
-  webpackAddons: ['@storybook/addon-coverage'],
-}
-
-export default config
-```
-
-每个 addon 的 `webpackFinal` 都在组装完成的 Rspack 配置上运行，时机在 builder 默认配置和 `webpack` preset 输出之后，因此可以读取或替换已有的 rules、plugins 和 `resolve` 配置。在 `rsbuildFinal` 中添加的 `tools.rspack` 仍会在它之后运行。
-
-对于 `webpackAddons` 中的条目，只会应用 `webpackFinal`，它们导出的其他 preset 钩子（例如 `managerEntries`、`previewAnnotations`）都会被忽略。如果某个 addon 还提供 UI 或其他钩子，请同时写进 `addons` 和 `webpackAddons`。
-
-## Framework 选项
-
-framework 特有的选项让你能够为 React、Vue 等定制行为。
-
-### React 选项
-
-对于 `storybook-react-rsbuild`，你可以配置 `strictMode`。
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-react-rsbuild',
-    options: {
-      // Configure strict mode
-      strictMode: true,
-    },
-  },
-  stories: [],
-}
-
-export default config
-```
-
-### Vue 选项
-
-对于 `storybook-vue3-rsbuild`，`framework.options.docgen` 用于选择组件 props、events、slots 和 exposes 的 builder docgen 引擎。
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-vue3-rsbuild'
-
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-vue3-rsbuild',
-    options: {
-      docgen: {
-        plugin: 'vue-component-meta',
-        tsconfig: 'tsconfig.app.json',
-      },
-    },
-  },
-  stories: [],
-}
-
-export default config
-```
-
-- `false`：关闭 builder docgen。
-- `'vue-docgen-api'`（默认）或 `'vue-component-meta'`：指定引擎。
-- `{ plugin: 'vue-component-meta', tsconfig }`：传入 tsconfig 路径，相对项目根目录解析。默认为 `'tsconfig.json'`；当根 tsconfig 只包含 references 时需要显式设置。
-
-server 端 docgen 开启时（默认情况），这些选项会被忽略。
-
-### Web Components 选项
-
-对于 `storybook-web-components-rsbuild`，`framework.options.customElementsManifest` 指向一个或多个 Custom Elements Manifest 文件。
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-web-components-rsbuild'
-
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-web-components-rsbuild',
-    options: {
-      customElementsManifest: './custom-elements.json',
-    },
-  },
-  stories: [],
-}
-
-export default config
-```
-
-路径相对 Storybook 配置目录解析。未设置该选项时，Storybook 会读取最近 `package.json` 的 `customElements` 字段。manifest 未声明的 tag 会从项目源码中生成。
-
-### 组件 docgen
-
-Storybook 11 在 Storybook server 上提取组件元数据（`features.docgenServer`）。React、Vue 和 Web Components 默认开启。React、Vue 和 Web Components 需要安装 `typescript` 包；它是这些 framework 的必需 peer dependency。原生 HTML 没有 docgen。
-
-React 的 props 来自 TypeScript 类型。默认值依次取自解构默认值、`Component.defaultProps` / `static defaultProps`、JSDoc `@default` / `@defaultValue`。不读取 `propTypes`。
-
-:::warning Builder docgen 已废弃
-React 的 `typescript.reactDocgen` / `typescript.reactDocgenTypescriptOptions` 和 Vue 的 `framework.options.docgen` 只在 `features.docgenServer` 解析为 `false` 时运行。不设置该 flag 时，未安装 `typescript` 的 React 或 Vue 项目会自动回退到 builder docgen；显式设置 `features.docgenServer: true` 时，即使没有 `typescript`，builder docgen 也会被跳过。这两个选项已废弃，将在 Storybook 12 中移除。
-:::
-
-如果暂时需要保留 builder docgen：
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  features: {
-    // Opt out of server-side docgen and keep builder docgen
-    docgenServer: false,
-  },
-  typescript: {
-    // 'react-docgen-typescript' | 'react-docgen' | false
-    reactDocgen: 'react-docgen-typescript',
-  },
-}
-
-export default config
-```
-
-## TypeScript 选项
-
-Storybook Rsbuild 使用 `@rsbuild/plugin-type-check` 进行类型检查。你可以通过 `typescript` 字段对其进行配置。
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  typescript: {
-    // Enable/disable fork-ts-checker-webpack-plugin
-    check: true,
-
-    // Options passed to fork-ts-checker-webpack-plugin
-    checkOptions: {
-      typescript: {
-        memoryLimit: 4096,
-      },
-    },
-  },
-}
-
-export default config
-```
-
-通用的 TypeScript 配置请参阅 [Storybook TypeScript 文档](https://storybook.js.org/docs/configure/integration/typescript)。
-
-## Preview 产物目录结构
-
-`storybook build` 输出的 preview 产物采用扁平结构 —— 打包后的 JS 与 CSS 直接产出到输出目录（默认为 `storybook-static`），与官方 webpack5 builder 一致：
+`storybook build` 会将扁平结构的输出文件写入 `storybook-static/`（或 `--output-dir` 指定的目录）：
 
 ```text
 storybook-static/
@@ -285,8 +207,13 @@ storybook-static/
 ├── main.<hash>.iframe.bundle.js
 ├── <chunk-id>.<hash>.iframe.bundle.js
 ├── <entry>.<hash>.css
-├── <name>.<hash>.svg      # 被引入的 SVG 与 WebAssembly 同样位于根目录
-└── static/media/          # 被引入的图片、字体与媒体资源
+├── <name>.<hash>.svg
+└── static/media/
 ```
 
-v3.4.0 之前的版本会将这些文件嵌套在 `static/js/`、`static/js/async/` 和 `static/css/` 下。
+内置的 preview 构建行为：
+
+- **相对路径 `assetPrefix` 与 CDN 托管**：默认将 `output.assetPrefix` 和 `dev.assetPrefix` 设为 `''`，确保根路径与子路径部署均可直接解析。如需将静态资源托管到独立 CDN，请在 [`rsbuildFinal`](#rsbuildfinal) 中设置 `output.assetPrefix`（继承配置中的 `output.assetPrefix` 会被剥离），并在 CDN 返回 CORS 响应头（`Access-Control-Allow-Origin`）；preview 模板会保留 `https://`、`http://` 和 `/` 开头的模块 URL。
+- **Raw 与 Markdown 导入**：`.md` 文件和 `?raw` 查询开箱即用，通过 Rspack 的 `asset/source` 规则处理。
+- **生产环境压缩**：默认保留 `keep_classnames: true` 和 `keep_fnames: true` 以保证 Docs 标题和 Show code 正常显示，除非继承的 Rsbuild 配置设置了 `output.minify: false` 或提供了自定义的 `js` / `jsOptions` 压缩配置。
+- **Chromatic TurboSnap（`--stats-json`）**：`storybook build --stats-json` 会通过 `withStatsJsonCompat` 对模块路径、`reasons` 和 concatenated modules 进行归一化处理，以兼容 Chromatic TurboSnap。

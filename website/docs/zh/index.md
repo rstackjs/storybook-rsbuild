@@ -8,7 +8,7 @@ hero:
   actions:
     - theme: brand
       text: 快速开始
-      link: /guide/
+      link: /zh/guide/
     - theme: alt
       text: GitHub
       link: https://github.com/rstackjs/storybook-rsbuild
@@ -16,22 +16,22 @@ hero:
     src: /storybook-rsbuild.svg
     alt: Storybook Rsbuild Logo
 features:
-  - title: 一致的配置
-    details: 在应用和 Storybook 之间共享同一份 Rsbuild 配置，仅在需要时进行扩展。
+  - title: 共享构建配置
+    details: 自动复用项目的 rsbuild.config.*，同时保持 Storybook 预览构建的独立与干净。
     icon: 🧬
-  - title: 多 framework 支持
-    details: 开箱即用地支持 React、Vue、Lit 等主流 Web framework。
-    icon: 🌈
-  - title: 兼容 Rspack 与 webpack 5
-    details: 既可直接使用 Rsbuild，也可接入已有的 webpack 5 和 Rspack 项目。
-    icon: 🦀
-  - title: 兼容 webpack addon
-    details: 无需额外配置，继续使用你喜爱的 webpack 5 Storybook addon。
-    icon: 🧩
-  - title: 极速构建
-    details: 借助 Rspack 优化过的打包引擎，获得显著更快的构建速度。
+  - title: Rspack 极速构建
+    details: 由 Rspack 驱动，开发模式默认支持 lazy compilation，并可开启持久化文件缓存。
     icon: 🚀
-  - title: 现代开发体验
-    details: 内置 TypeScript、CSS Modules 与静态资源处理，带来顺畅的开发流程。
+  - title: 多框架支持
+    details: 提供 React、Vue 3、Web Components、React Native Web 与 HTML 的完整 framework 包。
+    icon: 🌈
+  - title: Rstack 生态集成
+    details: 通过专属集成 addon，直接复用 Rstack、Rslib 与 Modern.js 项目的配置。
+    icon: 🦀
+  - title: 兼容 Webpack Addon
+    details: 通过 webpackAddons 运行 webpack 生态 Storybook addon 的 webpackFinal 钩子。
+    icon: 🧩
+  - title: 兼容 Storybook 生态
+    details: 开箱支持服务端 docgen、sb.mock() 与 Chromatic TurboSnap。
     icon: 💎
 ---

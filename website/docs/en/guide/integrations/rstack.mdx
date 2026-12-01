@@ -1,20 +1,55 @@
-import { PackageManagerTabs } from '@theme'
+import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Rstack
 
-This addon loads an app or library definition from your Rstack configuration and reuses its Storybook-safe Rsbuild settings in the preview build.
+`storybook-addon-rstack` loads an app or library definition from `rstack.config.*` and merges its Storybook-safe Rsbuild settings into the preview build.
 
-See the [Rstack React app example](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react) and the [Rstack React component example](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react-component) for complete setups.
+Examples: [rstack-react](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react) (app) and [rstack-react-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react-component) (library).
 
-## Getting started
+## Requirements
 
-### Installation
+<table style={{ maxWidth: '400px' }}>
+  <thead>
+    <tr>
+      <th>Package</th>
+      <th>Version</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`rstack`</td>
+      <td>
+        <PeerRange name="rstack" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+Install a Storybook Rsbuild framework package alongside these dependencies, such as `storybook-react-rsbuild` ([React](/guide/framework/react)) or `storybook-vue3-rsbuild` ([Vue](/guide/framework/vue)).
+
+## Setup
+
+Install `@rsbuild/core`, `rstack`, and `storybook-addon-rstack` in your project:
 
 <PackageManagerTabs command="install @rsbuild/core rstack storybook-addon-rstack -D" />
 
-Use this alongside the framework package from your project's [framework guide](/guide/framework), such as `storybook-react-rsbuild`.
-
-### Setup `.storybook/main.ts`
+Register `storybook-addon-rstack` in `.storybook/main.ts`:
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -23,17 +58,15 @@ import type { StorybookConfig } from 'storybook-react-rsbuild'
 const config: StorybookConfig = {
   framework: 'storybook-react-rsbuild',
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: ['storybook-addon-rstack'],
+  addons: ['storybook-addon-rstack'], // [!code highlight]
 }
 
 export default config
 ```
 
-By default, the addon loads `rstack.config.*`, prefers `define.app()` when both app and lib definitions exist, and otherwise falls back to `define.lib()`. Only the selected definition is executed.
-
 ## Options
 
-Configure the addon when the defaults do not match your project:
+Configure the addon under `options.rstack` when the defaults do not match your project:
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -46,6 +79,7 @@ const config: StorybookConfig = {
     {
       name: 'storybook-addon-rstack',
       options: {
+        // [!code highlight:4]
         rstack: {
           configFilePath: './rstack.config.ts',
           stack: { type: 'lib', libIndex: 0 },
@@ -58,15 +92,26 @@ const config: StorybookConfig = {
 export default config
 ```
 
-- `configFilePath`: Optional `string`. Absolute path, or relative to the current working directory. Names the Rstack config file, which is loaded through Rstack's [`loadRstackConfig()`](https://github.com/rstackjs/rstack-cli/blob/main/packages/rstack/src/config.ts).
-- `stack`: Which definition to inherit. Omit it to prefer `define.app()` and fall back to `define.lib()`.
-  - `{ type: 'app', environment? }`: inherit `define.app()`. `environment` must name an existing environment; see the [builder's environment option](/guide/configuration#option-reference).
-  - `{ type: 'lib', libIndex? }`: inherit `define.lib()`. `libIndex` is a `number` or `false` (default `0`); `false` inherits only top-level library config.
+### configFilePath
 
-Setting `stack` requires that definition to exist; a missing definition is an error.
+- **Type:** `string`
+- **Default:** `undefined` (auto-discovers `rstack.config.*` in `cwd`)
 
-If the selected library config omits its `lib` array, index `0` is an implicit empty entry. An explicit empty array has no valid entry.
+Path to the Rstack config file, absolute or relative to the current working directory.
 
-## Inherited configuration boundary
+### stack
 
-Inherited configuration follows the same [Rsbuild configuration boundary](/guide/configuration#inherited-rsbuild-configuration).
+- **Type:** `{ type: 'app'; environment?: string } | { type: 'lib'; libIndex?: number | false }`
+- **Default:** `undefined` (prefers `define.app()`, otherwise falls back to `define.lib()`)
+
+Selects which definition in `rstack.config.*` to inherit into the preview build.
+
+- **Missing definitions**: Omitting `stack` throws if neither `define.app()` nor `define.lib()` exists. Setting `stack` requires that specific definition to exist and throws if it is missing.
+- **App stack (`{ type: 'app', environment? }`)**: Inherits `define.app()`. When multiple Rsbuild environments exist, `environment` is required and must match an existing environment name (see [`environment`](/guide/configuration#environment)).
+- **Lib stack (`{ type: 'lib', libIndex? }`)**: Inherits `define.lib()`. `libIndex` defaults to `0`; set `libIndex: false` to inherit only top-level library config (`lib` and `environments` are dropped). If `lib` is omitted, index `0` resolves to `{}`; an explicit empty `lib: []` throws because index `0` is missing.
+
+## Inherited configuration
+
+Only the selected `rstack.config.*` definition is executed; if it is a function, it receives `{ env, command, envMode }` (`env` and `envMode` from `process.env.NODE_ENV || ''`, `command` from `process.argv[2]`).
+
+Before merging into Storybook, the resolved Rstack config passes through the shared [Inherited Rsbuild Configuration](/guide/configuration#inherited-rsbuild-configuration) boundary. Unlike `storybook-addon-rslib`, `storybook-addon-rstack` provides no `modify*` hooks—use Storybook's [`rsbuildFinal`](/guide/configuration#rsbuildfinal) to adjust the merged Rsbuild config or restore stripped fields.

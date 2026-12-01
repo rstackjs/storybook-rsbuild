@@ -30,9 +30,7 @@
     "./preset": "./dist/preset.js",
     "./presets/preview-preset": "./dist/preview-preset.js",
     "./templates/preview.ejs": "./templates/preview.ejs",
-    "./templates/virtualModuleEntry.template.js": "./templates/virtualModuleEntry.template.js",
-    "./templates/virtualModuleModernEntry.js": "./templates/virtualModuleModernEntry.js",
-    "./templates/virtualModuleStory.template.js": "./templates/virtualModuleStory.template.js"
+    "./templates/virtualModuleModernEntry.js": "./templates/virtualModuleModernEntry.js"
   },
   "files": [
     "dist/**/*",
@@ -71,24 +69,19 @@
   "devDependencies": {
     "@microsoft/api-extractor": "^7.59.4",
     "@rsbuild/core": "^2.2.13",
-    "@storybook/core-webpack": "11.0.0-beta.3",
+    "@storybook/core-webpack": "11.0.0-rc.3",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^22.12.0",
     "@types/pretty-hrtime": "^1.0.3",
     "prebundle": "^1.6.5",
     "pretty-hrtime": "^1.0.3",
     "slash": "^5.1.0",
-    "storybook": "11.0.0-beta.3",
+    "storybook": "11.0.0-rc.3",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
     "@rsbuild/core": "^2.0.0",
-    "storybook": "^11.0.0-beta.3"
-  },
-  "peerDependenciesMeta": {
-    "typescript": {
-      "optional": true
-    }
+    "storybook": "^11.0.0-rc.3"
   },
   "engines": {
     "node": ">=22.12.0"

@@ -1,39 +1,55 @@
-import { PackageManagerTabs } from '@theme'
+import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Rslib
 
-This addon loads the reusable parts of the Rsbuild config from your Rslib configuration file while keeping library-only settings out of the Storybook preview build.
+`storybook-addon-rslib` loads Rsbuild configuration from `rslib.config.*` for a single library entry while stripping library-specific output fields from the Storybook preview build.
 
-It also lets you develop the `mf` [(Module Federation)](https://rslib.rs/guide/basic/output-format#mf) format inside Storybook.
+Examples: [rslib-react-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-component), [rslib-vue3-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-vue3-component), and [rslib-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf).
 
-See the [React component library example](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-component) for a full reference implementation.
+## Requirements
 
-## Getting started
+<table style={{ maxWidth: '400px' }}>
+  <thead>
+    <tr>
+      <th>Package</th>
+      <th>Version</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`@rslib/core`</td>
+      <td>
+        <PeerRange name="@rslib/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
 
-### Installation
+Install the matching Storybook Rsbuild framework package alongside these dependencies, such as `storybook-react-rsbuild` ([React](/guide/framework/react)) or `storybook-vue3-rsbuild` ([Vue](/guide/framework/vue)).
+
+## Setup
+
+Install `@rsbuild/core` and `storybook-addon-rslib`:
 
 <PackageManagerTabs command="install @rsbuild/core storybook-addon-rslib -D" />
 
-Install `@rsbuild/core` directly so the version that the addon and your framework package use is pinned in your own lockfile. Use this alongside the framework package from your project's [framework guide](/guide/framework) (e.g. `storybook-react-rsbuild`).
-
-### Setup `.storybook/main.ts`
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: ['storybook-addon-rslib'],
-}
-
-export default config
-```
-
-Before the selected Rslib config is merged into Storybook, it passes through the same inherited-config boundary documented in [Builder Options](/guide/configuration#builder-options). Plugins remain inherited; use the Storybook CLI's `process.env.STORYBOOK` flag to conditionally omit an app-only side-effect plugin. Use `modifyLibRsbuildConfig` to restore a stripped field explicitly for Storybook, or use Storybook's `rsbuildFinal` for final configuration. Both hooks run after inherited fields are stripped.
-
-Or configure the addon manually:
+Register `storybook-addon-rslib` in `.storybook/main.ts`. When customizing options, nest them under `options.rslib`:
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -46,7 +62,11 @@ const config: StorybookConfig = {
     {
       name: 'storybook-addon-rslib',
       options: {
-        // Check options section.
+        // [!code highlight:4]
+        rslib: {
+          configPath: './rslib.config.ts',
+          libIndex: 0,
+        },
       },
     },
   ],
@@ -55,47 +75,116 @@ const config: StorybookConfig = {
 export default config
 ```
 
-## Module Federation
-
-Review the [Rslib Module Federation documentation](https://rslib.rs/guide/advanced/module-federation) to prepare the `mf` output before loading it in Storybook.
+Pass `'storybook-addon-rslib'` as a plain string when the defaults (`libIndex: 0`, auto-detected `rslib.config.*` in `process.cwd()`) apply.
 
 ## Options
 
-```ts
-export interface AddonOptions {
-  rslib?: {
-    /**
-     * `cwd` passed to loadConfig of Rslib
-     * @default undefined
-     */
-    cwd?: string
-    /**
-     *  `path` passed to loadConfig of Rslib
-     * @default undefined
-     */
-    configPath?: string
-    /**
-     * The lib config index in `lib` field to use, will be merged with the other fields in the config.
-     * Set to a number to use the lib config at that index.
-     * Set to `false` to disable using the lib config.
-     * @default 0
-     */
-    libIndex?: number | false
-    /**
-     * Modify the Rslib lib config before transforming it to Rsbuild config which will be merged
-     * with Storybook. You can modify the configuration in the config parameters in place.
-     * @experimental subject to change at any time
-     * @default undefined
-     */
-    modifyLibConfig?: (config: LibConfig) => void
-    /**
-     * Modify the Rsbuild config transformed from lib config after inherited fields are stripped
-     * and before merging with Storybook config. You can modify the configuration in the config
-     * parameters in place, including explicitly restoring stripped fields.
-     * @experimental subject to change at any time
-     * @default undefined
-     */
-    modifyLibRsbuildConfig?: (config: RsbuildConfig) => void
-  }
+Configure the addon under `options.rslib`:
+
+### cwd
+
+- **Type:** `string`
+- **Default:** `undefined`
+
+Working directory passed to `@rslib/core`'s `loadConfig`.
+
+### configPath
+
+- **Type:** `string`
+- **Default:** `undefined`
+
+Config file path passed as `path` to `@rslib/core`'s `loadConfig`.
+
+### libIndex
+
+- **Type:** `number | false`
+- **Default:** `0`
+
+Index in `lib` merged over top-level config. Set `false` to inherit only top-level config.
+
+When `lib` is omitted or not an array, index `0` resolves to an implicit `{}`. An explicit empty array (`lib: []`) or out-of-range `libIndex` throws an error. Both `lib` and `environments` are dropped when converting to an Rsbuild config.
+
+### modifyLibConfig
+
+- **Type:** `(config: LibConfig) => void`
+- **Default:** `undefined`
+
+**Experimental:** Mutates the selected `LibConfig` in place before conversion to an Rsbuild config and before incompatible field stripping.
+
+### modifyLibRsbuildConfig
+
+- **Type:** `(config: RsbuildConfig) => void`
+- **Default:** `undefined`
+
+**Experimental:** Mutates the converted Rsbuild config in place after incompatible fields are stripped and before Storybook merges it, so you can restore stripped fields explicitly for Storybook.
+
+## Inherited configuration
+
+Before merging into Storybook, the converted config passes through the [Inherited Rsbuild Configuration](/guide/configuration#inherited-rsbuild-configuration) stripping boundary. You can also use [`rsbuildFinal`](/guide/configuration#rsbuildfinal) to adjust the merged config or check `process.env.STORYBOOK` in `rslib.config.ts` to skip library-only plugins.
+
+## Vue 3 with `unplugin-vue`
+
+`unplugin-vue` does not currently support HMR with Rspack. If your `rslib.config.ts` uses `rsbuild-plugin-unplugin-vue` (`pluginUnpluginVue()`), remove `plugin-unplugin-vue` and add `@rsbuild/plugin-vue` in `rsbuildFinal`:
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginVue } from '@rsbuild/plugin-vue'
+import type { StorybookConfig } from 'storybook-vue3-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-vue3-rsbuild',
+  stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: ['storybook-addon-rslib'],
+  rsbuildFinal: (config) => {
+    const filteredPlugins = (config.plugins ?? []).filter((plugin) => {
+      if (plugin && 'name' in plugin) {
+        return plugin.name !== 'plugin-unplugin-vue' // [!code highlight]
+      }
+      return true
+    })
+
+    return mergeRsbuildConfig(
+      { ...config, plugins: filteredPlugins },
+      {
+        plugins: [pluginVue()], // [!code highlight]
+      },
+    )
+  },
 }
+
+export default config
 ```
+
+## Module Federation
+
+`storybook-addon-rslib` loads a regular `lib` entry (such as `libIndex: 0`) for your local build transforms; it does not serve `format: 'mf'` outputs on its own. To consume an Rslib Module Federation entry in stories, run `rslib mf-dev` alongside Storybook and register `@module-federation/storybook-addon/preset` with `remotes`.
+
+See the [Rslib Module Federation documentation](https://rslib.rs/guide/advanced/module-federation) and the [rslib-react-mf example](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf).
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: [
+    'storybook-addon-rslib',
+    // [!code highlight:9]
+    {
+      name: '@module-federation/storybook-addon/preset',
+      options: {
+        remotes: {
+          'rslib-module':
+            'rslib-module@http://localhost:3001/mf/mf-manifest.json',
+        },
+      },
+    },
+  ],
+}
+
+export default config
+```
+
+Start `rslib mf-dev` before or alongside `storybook dev` so the remote manifest at `http://localhost:3001/mf/mf-manifest.json` is reachable.

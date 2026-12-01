@@ -26,7 +26,9 @@ const peerRange = (pkg: string, name: string): string => {
   const range = manifest.peerDependencies?.[name]
   if (!range)
     throw new Error(`"${name}" is not a peerDependency of packages/${pkg}`)
-  return range
+  // Strip prerelease identifiers (e.g. `^11.0.0-rc.1` -> `^11.0.0`) so docs
+  // display clean stable ranges while manifests are still on pre-release peers.
+  return range.replace(/(\d+\.\d+\.\d+)-[0-9A-Za-z.-]+/g, '$1')
 }
 
 // Injected as `__PEER_RANGES__` for the `<PeerRange />` theme component (see
@@ -36,11 +38,13 @@ const peerRange = (pkg: string, name: string): string => {
 const peerRanges: typeof __PEER_RANGES__ = {
   storybook: peerRange('framework-react', 'storybook'),
   '@rsbuild/core': peerRange('framework-react', '@rsbuild/core'),
+  typescript: peerRange('framework-react', 'typescript'),
   'react-native-web': peerRange(
     'framework-react-native-web',
     'react-native-web',
   ),
   '@rslib/core': peerRange('addon-rslib', '@rslib/core'),
+  rstack: peerRange('addon-rstack', 'rstack'),
 }
 define.doc({
   plugins: [

@@ -2,21 +2,25 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Web Components
 
-Storybook for Web Components & Rsbuild 专为 Lit 和 custom-element 项目打造，让你无需脱离 Rsbuild 工作流即可获得快速的组件预览。
+`storybook-web-components-rsbuild` 使用 Storybook 和 Rsbuild 构建 Lit 与标准 Custom Elements 的组件 stories。完整示例可参考 [Lit sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/lit)。
 
-## 环境要求
+## 环境要求 {#requirements}
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
-      <th>Version</th>
+      <th>要求</th>
+      <th>版本</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`lit`</td>
-      <td>≥ 2 (or ≥ 3)</td>
+      <td>^2.0.0 或 ^3.0.0</td>
     </tr>
     <tr>
       <td>`@rsbuild/core`</td>
@@ -30,46 +34,78 @@ Storybook for Web Components & Rsbuild 专为 Lit 和 custom-element 项目打�
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## 快速开始
+## 安装与配置 {#setup}
 
-在一个渲染 Web Components 的 Rsbuild 项目中完成以下步骤。
-
-### 安装
-
-安装 Web Components framework 包和 `@rsbuild/core`。尽管 `storybook-web-components-rsbuild` 将 `@rsbuild/core` 声明为 peer，仍建议将其作为直接的 dev dependency 列出，以保证版本锁定和 lockfile 审计清晰无歧义。
+安装 `storybook-web-components-rsbuild` 和 `@rsbuild/core`：
 
 <PackageManagerTabs command="install @rsbuild/core storybook-web-components-rsbuild -D" />
 
-### 配置 `.storybook/main.ts`
+配置 `.storybook/main.ts`：
 
-```js
-import { StorybookConfig } from 'storybook-web-components-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-web-components-rsbuild'
 
 const config: StorybookConfig = {
-  framework: 'storybook-web-components-rsbuild',
+  framework: 'storybook-web-components-rsbuild', // [!code highlight]
   stories: ['../src/**/*.stories.@(js|mjs|ts)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
-  },
 }
 
 export default config
 ```
 
-一切就绪！查看 [web components sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/lit) 获取完整参考，并浏览 [Storybook 文档](https://storybook.js.org/docs) 了解更深入的指引。
+通用的 `main.ts` 配置和 CSF 用法请参阅 [Storybook Configure](https://storybook.js.org/docs/configure) 和 [Writing Stories](https://storybook.js.org/docs/writing-stories)。
 
-## 后续步骤
+## 配置 {#options}
 
-- **[编写 Stories](https://storybook.js.org/docs/writing-stories)**：了解 Web Components 的 CSF 基础知识。
-- **[Lit 代码片段](https://storybook.js.org/docs/get-started/frameworks/web-components-vite)**：使用 Lit 和通用 Web Components 的示例。
+在 `.storybook/main.ts` 中配置 `framework.options`：
 
-## 选项
+### builder
 
-framework 专属的选项及其默认值，请参阅[配置指南](/guide/configuration#framework-options)。
+- **类型：** `BuilderOptions`
+- **默认值：** `{}`
+
+传递给 `storybook-builder-rsbuild` 的选项。请参阅 [`core.builder.options`](/guide/configuration#corebuilderoptions)。
+
+### customElementsManifest
+
+- **类型：** `string | string[]`
+- **默认值：** `undefined`
+
+Custom Elements Manifest 文件路径，相对于 `.storybook/` 解析。未设置时回退读取最近 `package.json` 中的 `customElements` 字段。
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-web-components-rsbuild'
+
+const config: StorybookConfig = {
+  framework: {
+    name: 'storybook-web-components-rsbuild',
+    options: {
+      customElementsManifest: '../custom-elements.json', // [!code highlight]
+    },
+  },
+  stories: ['../src/**/*.stories.@(js|mjs|ts)'],
+}
+
+export default config
+```
+
+## Framework 行为 {#framework-behavior}
+
+### Custom Elements Manifest 与 docgen {#custom-elements-manifest-and-docgen}
+
+只要 `customElementsManifest`（或 `package.json` 中的 `customElements`）成功解析出 manifest（即使未安装 TypeScript），或者项目安装了兼容的 TypeScript 版本，Storybook 就会默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，详见 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。未在 manifest 中声明的 custom elements 会直接从源码进行分析。`customElementsManifest` 取代了已废弃的运行时辅助函数 `setCustomElementsManifest`（将在 Storybook 12 中移除）。
+
+### 剥离继承的 HTML 配置 {#inherited-html-stripping}
+
+`storybook-web-components-rsbuild` 会在自身的 `rsbuildFinal` hook 中删除从 `rsbuild.config.ts` 继承的 `config.html`，以防止应用的 HTML 模板（如自定义 `html.template`）污染 Storybook 的 preview iframe。如有需要作用于 preview 的 `html` 自定义配置，请在随后执行的 `.storybook/main.ts` [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中设置。

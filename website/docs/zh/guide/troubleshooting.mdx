@@ -1,151 +1,90 @@
 # 故障排查
 
-## 部署 Storybook 到子目录或子路径
+面向 builder、Rsbuild 与 Rspack 的诊断方法与常见问题解决方案。
 
-> 自 v3.3.3 起。在 v3.3.2 及更早版本中，默认的 `assetPrefix` 为 `'/'`（绝对路径），子目录部署需要手动配置。
+## 检查解析后的 Rsbuild 与 Rspack 配置 {#inspecting-the-resolved-rsbuild-and-rspack-config}
 
-Rsbuild builder 默认使用相对资源路径 —— 与官方的 Vite（`base: './'`）和 webpack（`publicPath: ''`）builder 一致。Storybook 可以部署到任意子目录（例如 `https://example.com/storybook/`），无需额外配置。
+启用 Rsbuild 的 [CLI 调试模式](https://rsbuild.rs/guide/debug/debug-mode)，将解析后的 Rsbuild 与 Rspack 配置写入磁盘并输出文件路径：
 
-## 从 CDN 提供静态资源
+```bash
+DEBUG=rsbuild storybook dev
+DEBUG=rsbuild storybook build
+```
 
-> 自 v3.3.3 起。在 v3.3.2 及更早版本中不支持此功能。
+## MSW 集成与按需编译 {#msw-integration-and-lazy-compilation}
 
-若要从独立的 CDN 源（例如 `https://cdn.example.com/assets/`）提供 Storybook 的 JS/CSS 产物，请将 [`output.assetPrefix`](https://rsbuild.rs/config/output/asset-prefix) 设置为 CDN URL：
+当任意 `staticDirs` 目录中存在 `mockServiceWorker.js` 时，builder 会在 `storybook dev` 期间自动禁用 `lazyCompilation`（设为 `false`），并在启动时输出警告。
 
-```js
-import { mergeRsbuildConfig } from '@rsbuild/core'
+MSW 的 Service Worker 会拦截 preview iframe 发出的每一个 `fetch` 请求，包括 Rspack 的 lazy-compilation RPC（`POST /_rspack/lazy/trigger`）。通过 Service Worker 重新发起克隆后的请求会导致 dev server 中止连接，进而可能使冷加载的 story 页面停留在空白状态。
+
+如果项目中未显式配置 `lazyCompilation`，保持这一自动回退行为是最稳妥的做法。若你需要在启用 MSW 的同时重新开启 lazy compilation，请在 builder 选项中显式设置 `lazyCompilation`（显式配置会覆盖 MSW 的自动禁用逻辑）：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
-  // --snip--
-  rsbuildFinal: (config) => {
-    return mergeRsbuildConfig(config, {
-      output: {
-        assetPrefix: 'https://cdn.example.com/',
-      },
-    })
-  },
-  // --snip--
-}
-```
-
-preview 模板能够正确处理绝对 URL，因此 JS/CSS 产物会从 CDN 加载，而 `iframe.html` 仍可保留在源服务器上。注意，由于产物通过 ES module import 加载，CDN 必须提供合适的 [CORS 响应头](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)。
-
-> [!NOTE]
-> 相较于[官方 webpack5 builder](https://github.com/storybookjs/storybook/issues/23481)，这是一项改进 —— 后者因模板始终在 import 路径前加上 `./`，并不支持 CDN 资源托管。
-
-## `Template.toString()` 在 Docs 源码片段中显示编译后的代码
-
-当使用 CSF 2 的 `Template.bind({})` 模式，并通过 `Template.toString()` 在 Docs addon 中展示源码时，片段显示的是 bundler 编译后的输出，而非你的原始源码。
-
-这是符合预期的 —— `Function.prototype.toString()` 序列化的是**运行时**函数，而该函数已被 bundler 转换过。这并非 Rsbuild builder 特有的行为；webpack 和 Vite 也是如此。
-
-Storybook 推荐使用 [CSF 3 格式](https://storybook.js.org/docs/api/csf)配合自动源码片段功能，或通过 [docs source 参数](https://storybook.js.org/docs/api/doc-blocks/doc-block-source)手动提供源码。更多细节请参阅 [Storybook Docs 文档](https://storybook.js.org/docs/writing-docs/autodocs)。
-
-## 由意外文件引发的构建错误
-
-> [!NOTE]
-> 此问题主要影响较旧的 Rspack 版本。新版 Rspack 能正确处理 `webpackInclude`。
-
-如果你遇到 Rspack 打包了不该打包的文件（例如位于意外位置的 Markdown 文件），可以使用 `rspack.IgnorePlugin` 将其排除。
-
-```js
-// .storybook/main.js
-import path from 'path'
-import { mergeRsbuildConfig } from '@rsbuild/core'
-
-export default {
-  framework: 'storybook-react-rsbuild',
-  async rsbuildFinal(config) {
-    return mergeRsbuildConfig(config, {
-      tools: {
-        rspack: (config, { addRules, appendPlugins, rspack, mergeConfig }) => {
-          return mergeConfig(config, {
-            plugins: [
-              new rspack.IgnorePlugin({
-                checkResource: (resource, context) => {
-                  const absPathHasExt = path.extname(resource)
-                  if (absPathHasExt === '.md') {
-                    return true
-                  }
-
-                  return false
-                },
-              }),
-            ],
-          })
-        },
-      },
-    })
-  },
-}
-```
-
-## MSW 集成与 lazy compilation
-
-当 `mockServiceWorker.js` 出现在某个 `staticDirs` 条目中时 —— 这是 [`msw-storybook-addon`](https://github.com/mswjs/msw-storybook-addon) 以及任何手动搭建的 MSW 配置所采用的约定 —— builder 会自动禁用 lazy compilation，并在启动时输出一条警告。
-
-这样做是必要的，因为 MSW 的 Service Worker 会拦截 preview iframe 发出的每一个 `fetch`，包括 dev-server 的 lazy-compilation RPC（`POST /lazy-compilation-using-`）。SW 的 passthrough 会重新发起一个全新的 `fetch(clonedRequest)`，而 dev-server 会中止它，这可能导致 story 在冷加载时卡在空白 iframe 上。该问题的根源在于 lazy-compilation 运行时通过有状态的 RPC 通道与 dev-server 通信的方式 —— 并非 builder 本身的缺陷 —— 当手动启用 lazy compilation 时，官方的 `@storybook/builder-webpack5` 同样受其影响。上游 [mswjs/msw#834](https://github.com/mswjs/msw/issues/834) 讨论了一个相关的失败模式（SW 拦截 dev-server 的 HMR SSE）。
-
-保留这一自动禁用行为是最稳妥的选择。如果你从未显式设置 `lazyCompilation`，则无需做任何处理。
-
-如果你的项目需要在使用 MSW 的同时启用 lazy compilation，请在 builder 选项中显式设置 `lazyCompilation` —— 显式值始终优先于 MSW 的自动禁用：
-
-```ts
-// .storybook/main.ts
-export default {
   framework: {
+    name: 'storybook-react-rsbuild',
     options: {
       builder: {
-        // Opt back in — expect occasional blank iframes on cold loads.
-        lazyCompilation: { entries: false },
+        lazyCompilation: { entries: false }, // [!code highlight]
       },
     },
   },
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 }
+
+export default config
 ```
 
-重新启用后，请修补 `public/mockServiceWorker.js`，让 lazy-compilation RPC 绕过 MSW。在 `fetch` 事件监听器的顶部、MSW 自身逻辑运行之前，加入这段守卫代码：
+然后，在 `public/mockServiceWorker.js` 的 `fetch` 事件监听器顶部绕过 `/_rspack/lazy/trigger` 请求：
 
-```js
-// public/mockServiceWorker.js
+```js title="public/mockServiceWorker.js"
 self.addEventListener('fetch', function (event) {
-  // Let Rspack / webpack's lazy-compilation RPC bypass MSW so the
-  // dev-server sees the original client request, not a re-issued clone.
-  if (event.request.url.includes('/lazy-compilation-using-')) {
+  // [!code ++:3]
+  if (event.request.url.includes('/_rspack/lazy/trigger')) {
     return
   }
   // ...existing MSW handler logic
 })
 ```
 
-注意事项：
+运行 `msw init` 会覆盖 `mockServiceWorker.js`，因此在升级 MSW 后请重新应用或自动化补充这一守卫逻辑。
 
-- `msw init` 会重新生成 `mockServiceWorker.js` 并覆盖该补丁。升级 MSW 后请重新应用它，或通过一个 postinstall 脚本自动化处理 —— 在守卫代码缺失时将其追加进去。
-- 该绕过严格限定在 lazy-compilation 路径上；普通的 story 请求仍会经过 MSW，你的 handler 行为照旧。
-- 这段子串匹配同时覆盖了 Rspack 实现（同源的 `POST /lazy-compilation-using-`）和 webpack5 实现（专用随机端口上的 `GET /lazy-compilation-using-<module-path>`），因此即便你日后切换到启用了 lazy compilation 的官方 webpack5 builder，同一段守卫代码也依然有效。
+## 子路径部署与 CDN 静态资源托管 {#subpath-deployment-and-cdn-asset-hosting}
 
-## 为什么 sandboxes 使用 `getAbsolutePath` 来解析 framework？
+`storybook-builder-rsbuild` 默认将 `output.assetPrefix` 和 `dev.assetPrefix` 设为 `''`，从而确保相对资源 URL 在任意子路径（例如 `https://example.com/storybook/`）下均可正常解析。
 
-请参阅 [Storybook 的 FAQ](https://storybook.js.org/docs/faq#how-do-i-fix-module-resolution-in-special-environments) 了解原因。
+如果希望将 JS 和 CSS 产物托管在独立的 CDN 源上，同时将 `iframe.html` 保留在应用同源下，请在 `rsbuildFinal` 中设置 [`output.assetPrefix`](https://rsbuild.rs/config/output/asset-prefix)（注意继承配置中的 `output.assetPrefix` 在合并前会被剥离）：
 
-## 如何查看 Storybook 所使用的 Rsbuild 或 Rspack 配置？
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
-Rsbuild 提供了 [CLI 调试模式](https://rsbuild.rs/guide/debug/debug-mode)。在运行 Storybook 时启用它，即可输出所生成配置文件的路径。
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      output: {
+        assetPrefix: 'https://cdn.example.com/storybook/', // [!code highlight]
+      },
+    }),
+}
 
-开发环境：
-
-```bash
-DEBUG=rsbuild storybook dev
+export default config
 ```
 
-生产环境：
+`preview.ejs` 会保留以 `https://`、`http://` 和 `/` 开头的 module 导入路径。由于产物通过 ES module import 加载，请确保 CDN 返回正确的 [CORS 响应头](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)（`Access-Control-Allow-Origin`）。
 
-```bash
-DEBUG=rsbuild storybook build
-```
+## 仅限应用的 plugins 或被剥离的继承配置 {#app-only-plugins-or-stripped-inherited-config}
 
-查看 CLI 输出，即可知道 Rsbuild 和 Rspack 配置被写入到了何处。
+- **跳过仅限应用的 plugins**：Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`。请在 `rsbuild.config.ts` 中使用 `if (!process.env.STORYBOOK)` 包裹仅限应用的 plugins 或函数形式的 `tools.rspack` 逻辑。
+- **隔离适合 Storybook 的配置**：函数形式的 `tools.rspack` 无法被 `stripInheritedConfig` 检查。请定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 `core.builder.options.environment`（或 `framework.options.builder.environment`）选中它。
+- **恢复被剥离的字段**：从继承配置中剥离的字段（`source.entry`、`output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals`、`output.assetPrefix`、`server.publicDir`、`dev.*`、`tools.htmlPlugin`、`tools.rspack.output.*`）可以在 `rsbuildFinal` 中重新配置。请参阅[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)。
 
-## 我可以直接将这个 builder 与 Rspack 一起使用吗？
+## Monorepo 中的模块解析 {#module-resolution-in-monorepos}
 
-可以。Rsbuild 构建于 Rspack 之上，因此你可以将自己的 Rspack 配置传入 Rsbuild builder。请参阅 [Rspack 集成指南](/guide/integrations/rspack)了解具体做法。
+在 pnpm monorepo 中，某些包可能需要相对于 `.storybook/main.ts` 显式解析。请参阅 [Storybook 的模块解析 FAQ](https://storybook.js.org/docs/faq#how-do-i-fix-module-resolution-in-special-environments)。

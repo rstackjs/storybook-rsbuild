@@ -2,18 +2,22 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Vanilla JS / TS
 
-Use Storybook for vanilla JavaScript or TypeScript projects to preview UI components while keeping your Rsbuild pipeline intact.
+`storybook-html-rsbuild` builds plain HTML, DOM, and vanilla JavaScript or TypeScript stories with Storybook and Rsbuild. See the [vanilla TypeScript sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vanilla-ts) for a working setup.
 
 ## Requirements
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
+      <th>Requirement</th>
       <th>Version</th>
     </tr>
   </thead>
   <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
     <tr>
       <td>`@rsbuild/core`</td>
       <td>
@@ -29,43 +33,37 @@ Use Storybook for vanilla JavaScript or TypeScript projects to preview UI compon
   </tbody>
 </table>
 
-## Getting started
+Unlike the other frameworks, `storybook-html-rsbuild` does not declare a `typescript` peer dependency and performs no component docgen. See [`typescript.checkOptions`](/guide/configuration#typescriptcheckoptions) if you enable `typescript.check` for type checking.
 
-These steps assume you already have an Rsbuild project without a specific framework.
+## Setup
 
-### Installation
-
-Install the HTML framework package and `@rsbuild/core`. Even though `storybook-html-rsbuild` declares `@rsbuild/core` as a peer, list it as a direct dev dependency so version pins and lockfile audits remain unambiguous.
+Install `storybook-html-rsbuild` and `@rsbuild/core`:
 
 <PackageManagerTabs command="install @rsbuild/core storybook-html-rsbuild -D" />
 
-### Configure `.storybook/main.ts`
+Configure `.storybook/main.ts`:
 
-```js
-import { StorybookConfig } from 'storybook-html-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-html-rsbuild'
 
 const config: StorybookConfig = {
-  framework: 'storybook-html-rsbuild',
+  framework: 'storybook-html-rsbuild', // [!code highlight]
   stories: ['../src/**/*.stories.@(js|mjs|ts)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
-  },
 }
 
 export default config
 ```
 
-You're all set! Review the [vanilla TypeScript sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vanilla-ts) to see the setup in action, and continue exploring the [Storybook docs](https://storybook.js.org/docs).
-
-## Next Steps
-
-- **[Writing Stories](https://storybook.js.org/docs/writing-stories)**: Learn how to write stories for vanilla JavaScript/TypeScript.
-- **[Testing](https://storybook.js.org/docs/writing-tests)**: Learn how to test your UI components.
+See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing Stories](https://storybook.js.org/docs/writing-stories) for general `main.ts` and CSF usage.
 
 ## Options
 
-Please refer to the [Configuration Guide](/guide/configuration#framework-options) for framework-specific options and defaults.
+Configure `framework.options` in `.storybook/main.ts`:
+
+### builder
+
+- **Type:** `BuilderOptions`
+- **Default:** `{}`
+
+Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/guide/configuration#corebuilderoptions).

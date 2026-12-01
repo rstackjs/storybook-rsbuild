@@ -1,93 +1,129 @@
 import { PackageManagerTabs } from '@theme'
 
-# Rspack
+# Rspack/webpack
 
-Rsbuild 构建于 Rspack 之上，因此你在 Rsbuild 中应用的任何配置同样适用于原生 Rspack 项目。本指南将介绍如何将 Storybook Rsbuild 接入已有的 Rspack 配置。
+`storybook-builder-rsbuild` **不会**自动读取 `rspack.config.*` 或 `webpack.config.*`。由于 Rsbuild 已内置 JS/TS、CSS 与静态资源处理，Storybook 接管了 preview 入口与 HTML，只需按需复用项目特有的配置即可。
 
-完整的参考实现请查看 [Rspack React sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rspack-react-18)。
+示例：[rspack-react-18](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rspack-react-18)。从 `@storybook/builder-webpack5` 迁移请看[从 Webpack 5 迁移](/guide/migration#migrating-from-webpack-5)。
 
-## 配置
+## 安装与配置 {#setup}
 
-### 1. 安装依赖
+安装 `@rsbuild/core`、对应的 Rsbuild 框架 plugin 与 Storybook framework 包（以 React 为例，其他框架见 [React](/guide/framework/react) / [Vue](/guide/framework/vue)）：
 
-以一个 React 示例为起点，安装 `storybook-react-rsbuild`（参见 [React framework 指南](/guide/framework/react)），并添加 Rspack 支持所需的 Rsbuild 包。
+<PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-react storybook-react-rsbuild -D" />
 
-<PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-react -D" />
-
-请确保已安装以下包：
-
-- `storybook`
-- `@rsbuild/core`
-- `@rsbuild/plugin-react`
-- `storybook-react-rsbuild`
-
-### 2. 创建 `rsbuild.config.ts`
-
-Storybook Rsbuild 读取项目 Rsbuild config 的方式，与 [`@storybook/builder-webpack5` 支持自定义 webpack 配置](https://storybook.js.org/docs/builders/webpack#import-a-custom-webpack-configuration) 的方式相同。请在此处配置 Rspack 应用的基础设置。
-
-```ts title="rsbuild.config.ts"
-import { defineConfig } from '@rsbuild/core'
-import { pluginReact } from '@rsbuild/plugin-react'
-
-export default defineConfig({
-  plugins: [pluginReact()],
-})
-```
-
-### 3. 配置 `.storybook/main.ts`
-
-请参照 [React framework 指南](/guide/framework/react#configure-storybookmaints) 中的设置，使 Storybook 使用 Rsbuild builder。
+纯 Rspack/webpack 项目无需新建 `rsbuild.config.ts`，直接在 `.storybook/main.ts` 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中配置 [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) 即可（如需拆分，可放到 `.storybook/rsbuild.config.ts` 并设置 [`rsbuildConfigPath`](/guide/configuration#rsbuildconfigpath)，或放到根目录 `rsbuild.config.ts` 由 builder 自动加载）：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
-import { StorybookConfig } from 'storybook-react-rsbuild'
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginReact } from '@rsbuild/plugin-react'
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
   framework: 'storybook-react-rsbuild',
-  stories: [],
-  addons: [],
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [pluginReact()],
+      // [!code highlight:7]
+      tools: {
+        rspack(rspackConfig, { mergeConfig }) {
+          return mergeConfig(rspackConfig, {
+            // 传入自定义 Rspack / webpack rules 或 plugins
+          })
+        },
+      },
+    }),
 }
 
 export default config
 ```
 
-此时，`npx storybook dev` 应该会使用默认的 `@rsbuild/core` 和 `@rsbuild/plugin-react` 配置启动。如果你的项目已有自己的 `rspack.config`，请继续执行步骤 4 —— story 打包只会看到 `rsbuild.config.ts` 中定义的内容，因此任何未在此处镜像的自定义 rules、plugins 或 aliases 都会在你的 stories 中悄无声息地缺失。
+## 复用现有配置 {#reusing-config}
 
-### 4. 镜像已有的 `rspack.config`
+不要合并整份 `rspack.config.*` / `webpack.config.*`，按类别处理：
 
-如果你的项目为应用构建维护了一份自定义的 `rspack.config.ts` / `rspack.config.cjs`，请在 `rsbuild.config.ts` 中镜像其关键部分。Storybook 不会读取 `rspack.config`，它读取的是 `rsbuild.config.ts`，因此必须显式保持两者的一致性。
+- **不要复制**：`entry`、`output`、`devServer`、`HtmlRspackPlugin` / `HtmlWebpackPlugin`。
+- **通常无需迁移**：常规 JS/TS/JSX（`builtin:swc-loader`、`babel-loader`、`ts-loader`）、CSS（`css-loader`、`style-loader`、`mini-css-extract-plugin`、`postcss-loader`）与静态资源 loader——Rsbuild 与框架 plugin 已覆盖。
+- **改用 Rsbuild 官方 plugin**：Sass / Less / Stylus / SVGR（如 `@rsbuild/plugin-sass`、`@rsbuild/plugin-less`、`@rsbuild/plugin-svgr`）。
+- **映射到 Rsbuild 配置**：`resolve.alias`、`resolve.extensions`、`DefinePlugin`（→ `source.define`）。
+- **通过 [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) 传入**：自定义 loader / `module.rules`、自定义 plugin、`experiments`。
 
-在迁移已有的 Rspack 项目时，请逐一检查你的 `rspack.config`，并镜像以下每一项（如果它们被自定义过）：
+从共享模块或原配置中具名导出需要复用的部分，在 `rsbuildFinal` 中引入（避免依赖 `module.rules[n]` 下标）：
 
-- **`resolve.alias`** —— 直接在 `rsbuild.config.ts` 的 [`resolve.alias`](https://rsbuild.rs/config/resolve/alias) 下设置；或者如果你希望维持单一信息源，也可以通过 `tools.rspack` 合并。
-- **自定义 `module.rules`（loader）** —— 通过 [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) 合并。注意，Rsbuild 的内置 plugin（`pluginReact`、`pluginSass` 等）已经注册了最常见的 loader；只有项目特有的 rules（例如 `@svgr/webpack`、带自定义选项的 `less-loader`、内部代码生成 loader）才需要迁移。
-- **自定义 `plugins`** —— 通过 `tools.rspack` 合并。
-- **自定义 `externals`、`output.publicPath`、`experiments` 等** —— 通过 `tools.rspack` 合并。
+```js title="rspack.config.mjs"
+import { defineConfig } from '@rspack/cli'
+import path from 'node:path'
 
-下面的示例导入了一份已有的 Rspack 配置，并镜像了它的 `resolve.alias` 以及一条自定义的 `less-loader` rule：
+// [!code highlight:3]
+export const sharedAlias = {
+  '@app': path.resolve(import.meta.dirname, 'src'),
+}
 
-```ts title="rsbuild.config.ts" {3,8-10,12-15}
-import { defineConfig } from '@rsbuild/core'
-import { pluginReact } from '@rsbuild/plugin-react'
-// import rspackConfig from './rspack.config.cjs'
-const rspackConfig = {
-  resolve: { alias: { '@app': './src' } },
-  module: { rules: [{}, {}, { loader: 'less-loader' }] },
-} as any
+// [!code highlight:6]
+export const customRules = [
+  {
+    test: /\.graphql$/,
+    use: ['graphql-tag/loader'],
+  },
+]
+
+// [!code highlight:3]
+export const customPlugins = [
+  // 编译 stories 所需的项目自定义 plugins
+]
 
 export default defineConfig({
-  plugins: [pluginReact()],
-  resolve: {
-    alias: rspackConfig.resolve?.alias,
-  },
-  tools: {
-    rspack: (config) => {
-      const lessLoader = rspackConfig.module.rules[2]
-      config.module!.rules!.push(lessLoader)
-      return config
-    },
-  },
+  entry: './src/index.tsx',
+  resolve: { alias: sharedAlias },
+  module: { rules: [...customRules] },
+  plugins: [...customPlugins],
 })
 ```
 
-每一个自定义钩子都可参阅 [`tools.rspack`](https://rsbuild.rs/config/tools/rspack)。
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginLess } from '@rsbuild/plugin-less'
+import { pluginReact } from '@rsbuild/plugin-react'
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+import { customPlugins, customRules, sharedAlias } from '../rspack.config.mjs' // [!code highlight]
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [pluginReact(), pluginLess()],
+      // [!code highlight:3]
+      resolve: {
+        alias: sharedAlias,
+      },
+      // [!code highlight:10]
+      tools: {
+        rspack(rspackConfig, { mergeConfig }) {
+          return mergeConfig(rspackConfig, {
+            module: {
+              rules: customRules,
+            },
+            plugins: customPlugins,
+          })
+        },
+      },
+    }),
+}
+
+export default config
+```
+
+如果原配置导出函数 `(env, argv) => config`，可在 `rsbuildFinal` 中调用后按条件挑选所需的 rules 或 plugins。
+
+## 注意事项 {#caveats}
+
+- **webpack 内置 plugins**：不要把 `webpack.DefinePlugin`、`webpack.ProvidePlugin`、`webpack.IgnorePlugin`、`MiniCssExtractPlugin` 直接传给 `tools.rspack`，改用 Rsbuild 配置或 `@rspack/core` 对应内置 plugin（见 [Rspack 从 webpack 迁移指南](https://rspack.rs/guide/migration/webpack)）。
+- **社区 webpack plugins**：兼容情况与替代方案见 [Rspack 社区插件兼容性](https://rspack.rs/plugins/community-plugin-compatibility)；`unplugin` 插件优先使用 `/rspack` 入口。
+- **Webpack Storybook addons**：如 `@storybook/addon-coverage`，配置在 [`webpackAddons`](/guide/configuration#webpackaddons) 中。
+- **保留 builder 配置**：在函数形式的 `tools.rspack` 中请就地修改或返回 `mergeConfig(rspackConfig, ...)`，返回全新对象会丢失 preview loaders 与 `sb.mock()` 支持（详见 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)）。
+- **避免覆盖 `output.publicPath` / `output.library`**：函数形式的 `tools.rspack` 不会经过[继承配置剥离](/guide/configuration#inherited-rsbuild-configuration)；CDN 前缀请在 `rsbuildFinal` 中设置 `output.assetPrefix`。
+- **Rspack 版本**：复用的自定义 Rspack plugin / loader 需与当前 `@rsbuild/core` 内置的 `@rspack/core` 主版本兼容。
