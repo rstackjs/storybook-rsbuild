@@ -30,6 +30,13 @@ const parsePath = (path: string) => {
   return { pathname: path, query: '', hash: '' }
 }
 
+const hasFileExtension = (pathname: string) => {
+  const trimmed = removeTrailingSlash(pathname)
+  const lastSegment = trimmed.slice(trimmed.lastIndexOf('/') + 1)
+  const dotIndex = lastSegment.indexOf('.')
+  return dotIndex !== -1 && dotIndex < lastSegment.length - 1
+}
+
 const normalizePathTrailingSlash = (path: string) => {
   if (!path.startsWith('/') || process.env.__NEXT_MANUAL_TRAILING_SLASH) {
     return path
@@ -38,13 +45,48 @@ const normalizePathTrailingSlash = (path: string) => {
   const { pathname, query, hash } = parsePath(path)
 
   if (process.env.__NEXT_TRAILING_SLASH) {
-    if (/\.[^/]+\/?$/.test(pathname)) {
+    if (hasFileExtension(pathname)) {
       return `${removeTrailingSlash(pathname)}${query}${hash}`
     }
     return `${pathname.endsWith('/') ? pathname : `${pathname}/`}${query}${hash}`
   }
 
   return `${removeTrailingSlash(pathname)}${query}${hash}`
+}
+
+/* Mirrors next/dist/shared/lib/router/utils/querystring.ts (urlQueryToSearchParams). */
+const stringifyUrlQueryParam = (param: unknown): string => {
+  if (typeof param === 'string') {
+    return param
+  }
+  if (
+    (typeof param === 'number' && !Number.isNaN(param)) ||
+    typeof param === 'boolean'
+  ) {
+    return String(param)
+  }
+  return ''
+}
+
+const formatQuery = (query: unknown): string => {
+  if (typeof query === 'string') {
+    return query ? (query.startsWith('?') ? query : `?${query}`) : ''
+  }
+  if (!query || typeof query !== 'object') {
+    return ''
+  }
+  const searchParams = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        searchParams.append(key, stringifyUrlQueryParam(item))
+      }
+    } else {
+      searchParams.set(key, stringifyUrlQueryParam(value))
+    }
+  }
+  const serialized = searchParams.toString()
+  return serialized ? `?${serialized}` : ''
 }
 
 /* Mirrors the hash rule in next/dist/shared/lib/router/utils/format-url. */
@@ -71,7 +113,7 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
   const resolvedHref = as ?? href
   const rawHref =
     typeof resolvedHref === 'object' && resolvedHref !== null
-      ? `${resolvedHref.pathname || ''}${resolvedHref.query ? `?${new URLSearchParams(resolvedHref.query).toString()}` : ''}${formatHash(resolvedHref.hash)}`
+      ? `${resolvedHref.pathname || ''}${formatQuery(resolvedHref.query)}${formatHash(resolvedHref.hash)}`
       : resolvedHref
   const hrefString =
     typeof rawHref === 'string' ? normalizePathTrailingSlash(rawHref) : rawHref
