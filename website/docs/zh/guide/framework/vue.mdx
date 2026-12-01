@@ -2,21 +2,25 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Vue
 
-Storybook for Vue & Rsbuild 帮助你使用与应用相同的 Rsbuild 配置来预览和迭代 Vue 组件。
+`storybook-vue3-rsbuild` 使用 Storybook 和 Rsbuild 构建 Vue 3 组件 stories。完整示例可参考 [Vue 3 sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vue3)。
 
-## 环境要求
+## 环境要求 {#requirements}
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
-      <th>Version</th>
+      <th>要求</th>
+      <th>版本</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`vue`</td>
-      <td>≥ 3</td>
+      <td>`^3.0.0`</td>
     </tr>
     <tr>
       <td>`@rsbuild/core`</td>
@@ -30,48 +34,89 @@ Storybook for Vue & Rsbuild 帮助你使用与应用相同的 Rsbuild 配置来�
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## 快速开始
+## 安装与配置 {#setup}
 
-在一个已有的、基于 Rsbuild 的 Vue 项目中执行以下步骤。
-
-### 安装
-
-安装 Vue framework 包和 `@rsbuild/core`。尽管 `storybook-vue3-rsbuild` 已将 `@rsbuild/core` 声明为 peer dependency，但仍建议将其作为直接的 dev dependency 列出，以便版本锁定与 lockfile 审计保持清晰明确。
+安装 `storybook-vue3-rsbuild` 和 `@rsbuild/core`：
 
 <PackageManagerTabs command="install @rsbuild/core storybook-vue3-rsbuild -D" />
 
-### 配置 `.storybook/main.ts`
+`storybook-vue3-rsbuild` 不会自动注册 `@rsbuild/plugin-vue`。请确保在项目的 `rsbuild.config.ts` 或 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中注册了 `pluginVue()`。（如果是在使用 `unplugin-vue` 的 Rslib 项目中，请参阅 [Rslib 集成](/guide/integrations/rslib)。）
 
-```js
-import { StorybookConfig } from 'storybook-vue3-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+配置 `.storybook/main.ts`：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-vue3-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-vue3-rsbuild', // [!code highlight]
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+}
+
+export default config
+```
+
+通用的 `main.ts` 配置和 CSF 用法请参阅 [Storybook Configure](https://storybook.js.org/docs/configure) 和 [Writing Stories](https://storybook.js.org/docs/writing-stories)。
+
+## 配置 {#options}
+
+在 `.storybook/main.ts` 中配置 `framework.options`：
+
+### builder
+
+- **类型：** `BuilderOptions`
+- **默认值：** `{}`
+
+传递给 `storybook-builder-rsbuild` 的选项。请参阅 [`core.builder.options`](/guide/configuration#corebuilderoptions)。
+
+### docgen
+
+- **类型：** ``boolean | 'vue-docgen-api' | 'vue-component-meta' | { plugin: 'vue-component-meta'; tsconfig: `${string}/tsconfig${string}.json` | `tsconfig${string}.json` }``
+- **默认值：** `'vue-docgen-api'`
+
+**已废弃：** builder 侧 docgen 将在 Storybook 12 中移除。仅在 `features.docgenServer` 未启用时生效（显式设为 `false`，或缺少兼容的 TypeScript 版本导致自动禁用），详见[组件 docgen](#component-docgen)。
+
+## Framework 行为 {#framework-behavior}
+
+### 运行时模板 alias {#runtime-template-alias}
+
+`storybook-vue3-rsbuild` 会将 `vue$` alias 到 `vue/dist/vue.esm-bundler.js`，以确保依赖运行时模板编译的组件或 stories 在 preview 构建中正常工作。
+
+### 对 `.vue` SFC 进行类型检查 {#type-checking-vue-sfcs}
+
+`storybook-vue3-rsbuild` 默认将 `typescript.skipCompiler` 设为 `true`，使通用的 `@rsbuild/plugin-type-check`（`ts-checker-rspack-plugin`）跳过 `.vue` 单文件组件。如需在 Storybook 构建期间对 `.vue` 文件进行类型检查，请安装 `@esctn/vue-tsc-api` 并在 `.storybook/main.ts` 中覆盖 `typescript` 配置：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-vue3-rsbuild'
 
 const config: StorybookConfig = {
   framework: 'storybook-vue3-rsbuild',
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
+  // [!code highlight:9]
+  typescript: {
+    check: true,
+    skipCompiler: false,
+    checkOptions: {
+      tsCheckerOptions: {
+        typescript: { typescriptPath: '@esctn/vue-tsc-api' },
+      },
+    },
   },
 }
 
 export default config
 ```
 
-准备就绪！可以查看 [Vue 3 sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vue3) 获取完整参考，并浏览 [Storybook 文档](https://storybook.js.org/docs)了解各项功能指南。
+### 组件 docgen {#component-docgen}
 
-## 后续步骤
-
-现在 Storybook 已经运行起来，接下来探索如何为你的 Vue 组件创建 story：
-
-- **[编写 Stories](https://storybook.js.org/docs/writing-stories)**：了解 Component Story Format（CSF）。
-- **[Vue Essentials](https://storybook.js.org/docs/get-started/frameworks/vue3-vite)**：面向 Storybook 中 Vue 开发的专门指南。
-
-## 选项
-
-framework 特定的选项及其默认值，请参阅[配置指南](/guide/configuration#framework-options)。
+当安装了兼容的 TypeScript 版本时，Storybook 会默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，详见 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。已废弃的 `framework.options.docgen` 配置仅在 `features.docgenServer` 未启用时生效（显式设为 `false` 或缺少兼容的 TypeScript 版本）；其中的 `tsconfig` 相对于项目根目录解析（默认为 `'tsconfig.json'`），且当 compiler API 不可用时 `'vue-component-meta'` 会回退到 `'vue-docgen-api'`。

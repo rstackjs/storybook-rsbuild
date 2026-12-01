@@ -1,9 +1,9 @@
 # storybook-addon-modernjs
 
-This is a Storybook addon for Modern.js, only support bundler `rspack`.
+Storybook addon for reusing Modern.js configuration with Rsbuild.
 
-Check out [rstackjs/storybook-rsbuild](https://github.com/rstackjs/storybook-rsbuild) for documentation.
+Read the documentation at [storybook.rsbuild.rs](https://storybook.rsbuild.rs/guide/integrations/modernjs).
 
-## 🤖 Agent Skills
+## Agent Skills
 
-Using an AI coding agent? Install the agent skills for guided setup: `npx skills add rstackjs/agent-skills --skill storybook-rsbuild`
+Install the Storybook Rsbuild skill for AI coding agents: `npx skills add rstackjs/agent-skills --skill storybook-rsbuild`

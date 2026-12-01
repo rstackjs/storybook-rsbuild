@@ -1,39 +1,55 @@
-import { PackageManagerTabs } from '@theme'
+import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Rslib
 
-该 addon 会从你的 Rslib 配置文件中加载 Rsbuild config 的可复用部分，同时避免仅用于 library build 的设置进入 Storybook preview build。
+`storybook-addon-rslib` 从 `rslib.config.*` 加载单个 library 入口的 Rsbuild 配置，同时从 Storybook preview 构建中剥离仅用于产物输出的 library 字段。
 
-它还允许你在 Storybook 内开发 `mf` [(Module Federation)](https://rslib.rs/guide/basic/output-format#mf) 格式。
+示例：[rslib-react-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-component)、[rslib-vue3-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-vue3-component) 和 [rslib-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf)。
 
-完整的参考实现请查看 [React 组件库示例](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-component)。
+## 环境要求 {#requirements}
 
-## 快速开始
+<table style={{ maxWidth: '400px' }}>
+  <thead>
+    <tr>
+      <th>依赖</th>
+      <th>版本</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`@rslib/core`</td>
+      <td>
+        <PeerRange name="@rslib/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
 
-### 安装
+请同时安装配套的 Storybook Rsbuild framework 包，例如 `storybook-react-rsbuild`（[React](/guide/framework/react)）或 `storybook-vue3-rsbuild`（[Vue](/guide/framework/vue)）。
+
+## 安装与配置 {#setup}
+
+安装 `@rsbuild/core` 和 `storybook-addon-rslib`：
 
 <PackageManagerTabs command="install @rsbuild/core storybook-addon-rslib -D" />
 
-请直接安装 `@rsbuild/core`，这样 addon 与你的 framework 包所使用的版本就会固定在你自己的 lockfile 中。请将其与你在项目 [framework 指南](/guide/framework) 中所选的 framework 包（例如 `storybook-react-rsbuild`）配合使用。
-
-### 配置 `.storybook/main.ts`
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  addons: ['storybook-addon-rslib'],
-}
-
-export default config
-```
-
-选中的 Rslib 配置在合并到 Storybook 之前，会经过 [Builder 选项](/guide/configuration#builder-选项) 中记录的同一 inherited-config 边界。Plugin 会继续继承；可以使用 Storybook CLI 的 `process.env.STORYBOOK` 标志，有条件地排除仅供应用使用的 side-effect plugin。可以使用 `modifyLibRsbuildConfig` 为 Storybook 显式恢复已剥离的字段，也可以使用 Storybook 的 `rsbuildFinal` 进行最终配置。这两个 hook 都在继承字段被剥离后执行。
-
-或者手动配置该 addon：
+在 `.storybook/main.ts` 中注册 `storybook-addon-rslib`。需要自定义选项时，请将配置嵌套在 `options.rslib` 下：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -46,7 +62,11 @@ const config: StorybookConfig = {
     {
       name: 'storybook-addon-rslib',
       options: {
-        // Check options section.
+        // [!code highlight:4]
+        rslib: {
+          configPath: './rslib.config.ts',
+          libIndex: 0,
+        },
       },
     },
   ],
@@ -55,47 +75,116 @@ const config: StorybookConfig = {
 export default config
 ```
 
+如果使用默认行为（`libIndex: 0`，并在 `process.cwd()` 中自动查找 `rslib.config.*`），直接传入字符串 `'storybook-addon-rslib'` 即可。
+
+## 配置 {#options}
+
+在 `options.rslib` 下配置该 addon：
+
+### cwd
+
+- **类型：** `string`
+- **默认值：** `undefined`
+
+传递给 `@rslib/core` `loadConfig` 的工作目录。
+
+### configPath
+
+- **类型：** `string`
+- **默认值：** `undefined`
+
+传递给 `@rslib/core` `loadConfig` `path` 参数的配置文件路径。
+
+### libIndex
+
+- **类型：** `number | false`
+- **默认值：** `0`
+
+要合并到顶层配置中的 `lib` 数组索引。设为 `false` 时仅继承顶层配置。
+
+当省略 `lib` 或 `lib` 不是数组时，索引 `0` 解析为隐式的 `{}`。显式配置空数组（`lib: []`）或 `libIndex` 越界时会抛出错误。转换为 Rsbuild 配置时，`lib` 和 `environments` 均会被移除。
+
+### modifyLibConfig
+
+- **类型：** `(config: LibConfig) => void`
+- **默认值：** `undefined`
+
+**实验性：** 在转换为 Rsbuild 配置及剥离不兼容字段之前，就地修改选中的 `LibConfig`。
+
+### modifyLibRsbuildConfig
+
+- **类型：** `(config: RsbuildConfig) => void`
+- **默认值：** `undefined`
+
+**实验性：** 在剥离不兼容字段之后、合并到 Storybook 之前，就地修改转换后的 Rsbuild 配置，可用于为 Storybook 显式恢复被剥离的字段。
+
+## 继承的配置 {#inherited-configuration}
+
+转换后的配置在合并进 Storybook 之前，会经过[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)剥离边界。你也可以使用 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 调整合并后的配置，或在 `rslib.config.ts` 中判断 `process.env.STORYBOOK` 来跳过仅用于 library 构建的 plugins。
+
+## 在 Vue 3 中使用 `unplugin-vue` {#vue-3-with-unplugin-vue}
+
+`unplugin-vue` 目前不支持 Rspack 的 HMR。如果你的 `rslib.config.ts` 使用了 `rsbuild-plugin-unplugin-vue`（`pluginUnpluginVue()`），请在 `rsbuildFinal` 中移除 `plugin-unplugin-vue` 并添加 `@rsbuild/plugin-vue`：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginVue } from '@rsbuild/plugin-vue'
+import type { StorybookConfig } from 'storybook-vue3-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-vue3-rsbuild',
+  stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: ['storybook-addon-rslib'],
+  rsbuildFinal: (config) => {
+    const filteredPlugins = (config.plugins ?? []).filter((plugin) => {
+      if (plugin && 'name' in plugin) {
+        return plugin.name !== 'plugin-unplugin-vue' // [!code highlight]
+      }
+      return true
+    })
+
+    return mergeRsbuildConfig(
+      { ...config, plugins: filteredPlugins },
+      {
+        plugins: [pluginVue()], // [!code highlight]
+      },
+    )
+  },
+}
+
+export default config
+```
+
 ## Module Federation
 
-请参阅 [Rslib Module Federation 文档](https://rslib.rs/guide/advanced/module-federation)，以便在 Storybook 中加载 `mf` 产物前先做好准备。
+`storybook-addon-rslib` 仅加载常规的 `lib` 入口（如 `libIndex: 0`）用于本地构建转换，本身不会提供 `format: 'mf'` 产物的服务。如需在 stories 中消费 Rslib Module Federation 入口，请与 Storybook 并行启动 `rslib mf-dev`，并注册 `@module-federation/storybook-addon/preset` 且配置 `remotes`。
 
-## 选项
+请参阅 [Rslib Module Federation 文档](https://rslib.rs/guide/advanced/module-federation)和 [rslib-react-mf 示例](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf)。
 
-```ts
-export interface AddonOptions {
-  rslib?: {
-    /**
-     * `cwd` passed to loadConfig of Rslib
-     * @default undefined
-     */
-    cwd?: string
-    /**
-     *  `path` passed to loadConfig of Rslib
-     * @default undefined
-     */
-    configPath?: string
-    /**
-     * The lib config index in `lib` field to use, will be merged with the other fields in the config.
-     * Set to a number to use the lib config at that index.
-     * Set to `false` to disable using the lib config.
-     * @default 0
-     */
-    libIndex?: number | false
-    /**
-     * Modify the Rslib lib config before transforming it to Rsbuild config which will be merged
-     * with Storybook. You can modify the configuration in the config parameters in place.
-     * @experimental subject to change at any time
-     * @default undefined
-     */
-    modifyLibConfig?: (config: LibConfig) => void
-    /**
-     * Modify the Rsbuild config transformed from lib config after inherited fields are stripped
-     * and before merging with Storybook config. You can modify the configuration in the config
-     * parameters in place, including explicitly restoring stripped fields.
-     * @experimental subject to change at any time
-     * @default undefined
-     */
-    modifyLibRsbuildConfig?: (config: RsbuildConfig) => void
-  }
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  addons: [
+    'storybook-addon-rslib',
+    // [!code highlight:9]
+    {
+      name: '@module-federation/storybook-addon/preset',
+      options: {
+        remotes: {
+          'rslib-module':
+            'rslib-module@http://localhost:3001/mf/mf-manifest.json',
+        },
+      },
+    },
+  ],
 }
+
+export default config
 ```
+
+请在 `storybook dev` 启动前或同时运行 `rslib mf-dev`，确保 `http://localhost:3001/mf/mf-manifest.json` 的远程 manifest 地址可访问。

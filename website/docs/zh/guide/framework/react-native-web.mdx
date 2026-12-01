@@ -2,23 +2,29 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # React Native Web
 
-Storybook for React Native Web & Rsbuild 让你能够开发并记录借助 [react-native-web](https://necolas.github.io/react-native-web/) 在 Web 上运行的 React Native 组件。
+`storybook-react-native-web-rsbuild` 基于 `storybook-react-rsbuild` 并结合 [`rsbuild-plugin-react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/rsbuild-plugin-react-native-web)，使用 Storybook 和 Rsbuild 构建 React Native Web 组件 stories。包含 NativeWind 和 Reanimated 的完整配置示例可参考 [React Native Web sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)。
 
-该 framework 扩展了 `storybook-react-rsbuild`，提供完整的 React Native Web 兼容能力，包括 alias 解析、Web 专属扩展名以及对 React Native 包的转译。
+## 环境要求 {#requirements}
 
-## 环境要求
-
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
-      <th>Version</th>
+      <th>要求</th>
+      <th>版本</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`react`</td>
-      <td>≥ 18</td>
+      <td>^18.0.0 或 ^19.0.0</td>
+    </tr>
+    <tr>
+      <td>`react-dom`</td>
+      <td>^18.0.0 或 ^19.0.0</td>
     </tr>
     <tr>
       <td>`react-native-web`</td>
@@ -33,378 +39,207 @@ Storybook for React Native Web & Rsbuild 让你能够开发并记录借助 [reac
       </td>
     </tr>
     <tr>
-      <td>`@rsbuild/plugin-react`</td>
-      <td>≥ 1.0.0</td>
-    </tr>
-    <tr>
       <td>`storybook`</td>
       <td>
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## 快速开始
+## 安装与配置 {#setup}
 
-### 安装
-
-安装 framework 包及其 peer dependency。`@rsbuild/core` 与 `@rsbuild/plugin-react` 都直接列出，以保证版本锁定和 lockfile 审计清晰无歧义。
+安装 framework 包以及 `@rsbuild/core`、`@rsbuild/plugin-react`（`^2.0.0`）和 `react-native-web`：
 
 <PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-react storybook-react-native-web-rsbuild react-native-web -D" />
 
-### 配置 `rsbuild.config.ts`
+`storybook-react-native-web-rsbuild` 和 `rsbuild-plugin-react-native-web` 都不会自动注册 `@rsbuild/plugin-react`，且该 plugin 内部的 SWC JSX 规则仅作用于需要转译的 `node_modules`，不会处理项目自身的 `src/` 文件。请在 `rsbuild.config.ts`（或在 `.storybook/main.ts` 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)）中注册 `pluginReact()`：
 
-创建或更新你的 Rsbuild 配置，引入 React plugin：
-
-```ts
+```ts title="rsbuild.config.ts"
 import { defineConfig } from '@rsbuild/core'
 import { pluginReact } from '@rsbuild/plugin-react'
 
 export default defineConfig({
-  plugins: [pluginReact()],
+  plugins: [pluginReact()], // [!code highlight]
 })
 ```
 
-### 配置 `.storybook/main.ts`
+配置 `.storybook/main.ts`：
 
-```ts
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
 import type { StorybookConfig } from 'storybook-react-native-web-rsbuild'
 
 const config: StorybookConfig = {
-  stories: ['../src/**/*.stories.@(js|jsx|ts|tsx)'],
-  framework: {
-    name: 'storybook-react-native-web-rsbuild',
-    options: {},
-  },
+  framework: 'storybook-react-native-web-rsbuild', // [!code highlight]
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 }
 
 export default config
 ```
 
-## 特性
+通用的 `main.ts` 配置和 CSF 用法请参阅 [Storybook Configure](https://storybook.js.org/docs/configure) 和 [Writing Stories](https://storybook.js.org/docs/writing-stories)。
 
-该 framework 会自动处理：
+## Framework 默认配置 {#what-the-framework-configures}
 
-- **Alias 解析**：`react-native` → `react-native-web`
-- **Web 扩展名**：优先解析 `.web.tsx`、`.web.ts`、`.web.js` 文件
-- **全局变量定义**：设置 `__DEV__`、`EXPO_OS` 等 React Native 全局变量
-- **包转译**：转译 `react-native`、`@react-native`、`expo` 和 `@expo` 等包
-- **React docgen**：通过 server-side docgen（`features.docgenServer`）生成 props 文档
+- **`react-native` alias**：`storybook-react-native-web-rsbuild` 会从 `.storybook/` 目录解析 `react-native-web/package.json`，并将 `resolve.alias['react-native']` 指向该目录。单独使用 `rsbuild-plugin-react-native-web` 时不会配置此 alias，需要自行设置。
+- **`.web.*` 扩展名优先级**：配置 `resolve.extensions`，将 `.web.mjs`、`.web.js`、`.web.jsx`、`.web.ts` 和 `.web.tsx` 置于 `.mjs`、`.js`、`.jsx`、`.ts`、`.tsx` 和 `.json` 之前（builder 会随后追加 `.cjs`）。
+- **`node_modules` 的 SWC JSX 转译**：在 `source.include`、Rsbuild 的 `js` 规则以及针对 `.js`、`.mjs` 和 `.jsx` 文件的 SWC `react-native-jsx` 规则中，纳入匹配 `DEFAULT_MODULES_TO_TRANSPILE`（`['react-native', '@react-native', 'expo', '@expo']`，按 `node_modules/` 后的路径前缀匹配）的 `node_modules` 包。
+- **全局变量定义**：注入 `__DEV__`、`process.env.NODE_ENV`、`EXPO_OS`（`"web"`）、`process.env.EXPO_OS`（`"web"`）、`_WORKLET`（`false`）、`_frameTimestamp`（`undefined`）、`global.Error`（`Error`）和 `global.__x`（`{}`）。
+- **Side-effect 保护**：为 `['react-native-css-interop', 'react-native-css', 'expo-modules-core']`（以及 `noTreeshakeModules` 中指定的包）标记 `sideEffects: true`，确保 Rspack 保留具有副作用的包入口文件。
+- **继承 React framework 能力**：扩展自 `storybook-react-rsbuild`，包含 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) 及 React docgen 配置。
 
-## Framework 选项
+## 配置 {#options}
 
-```ts
-interface FrameworkOptions {
-  /**
-   * Additional node_modules that need to be transpiled.
-   * Packages starting with `react-native`, `@react-native`, `expo`, and `@expo`
-   * are included by default.
-   */
-  modulesToTranspile?: string[]
+在 `.storybook/main.ts` 中配置 `framework.options`：
 
-  /**
-   * Options passed to the underlying rsbuild-plugin-react-native-web plugin.
-   */
-  pluginOptions?: PluginReactNativeWebOptions
-}
+### builder
 
-interface PluginReactNativeWebOptions {
-  /**
-   * Additional node_modules that need to be transpiled.
-   * @example ['my-react-native-library']
-   */
-  modulesToTranspile?: string[]
+- **类型：** `BuilderOptions`
+- **默认值：** `{}`
 
-  /**
-   * The JSX runtime to use.
-   * @default 'automatic'
-   */
-  jsxRuntime?: 'automatic' | 'classic'
+传递给 `storybook-builder-rsbuild` 的选项。请参阅 [`core.builder.options`](/guide/configuration#corebuilderoptions)。
 
-  /**
-   * The source for JSX imports when using the automatic runtime.
-   * @default 'react'
-   * @example 'nativewind' for NativeWind v4+
-   */
-  jsxImportSource?: string
+### modulesToTranspile
 
-  /**
-   * Modules that should not be tree-shaken.
-   * @default ['react-native-css-interop', 'expo-modules-core']
-   */
-  noTreeshakeModules?: string[]
-}
-```
+- **类型：** `string[]`
+- **默认值：** `undefined`
 
-### 示例：转译额外的包
+需额外转译的 `node_modules` 包名前缀，与 `DEFAULT_MODULES_TO_TRANSPILE`（`['react-native', '@react-native', 'expo', '@expo']`）合并。
 
-部分 React Native 库发布的是未经转译的代码。将它们加入 `modulesToTranspile`：
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-native-web-rsbuild'
 
-```ts
 const config: StorybookConfig = {
   framework: {
     name: 'storybook-react-native-web-rsbuild',
     options: {
-      modulesToTranspile: [
-        'react-native-reanimated',
-        '@react-navigation/native',
-      ],
+      modulesToTranspile: ['nativewind', '@react-navigation/native'], // [!code highlight]
     },
   },
-}
-```
-
-## 编写 Stories
-
-使用标准的 React Native 组件来编写 story：
-
-```tsx
-// Button.stories.tsx
-import type { Meta, StoryObj } from '@storybook/react'
-import { Button } from './Button'
-
-const meta: Meta<typeof Button> = {
-  title: 'Components/Button',
-  component: Button,
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 }
 
-export default meta
-type Story = StoryObj<typeof Button>
-
-export const Primary: Story = {
-  args: {
-    label: 'Press me',
-    variant: 'primary',
-  },
-}
+export default config
 ```
 
-```tsx
-// Button.tsx
-import { Text, TouchableOpacity, StyleSheet } from 'react-native'
+### pluginOptions
 
-export function Button({ label, onPress, variant = 'primary' }) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={[styles.button, styles[variant]]}
-    >
-      <Text style={styles.text}>{label}</Text>
-    </TouchableOpacity>
-  )
-}
+- **类型：** `PluginReactNativeWebOptions`
+- **默认值：** `undefined`
 
-const styles = StyleSheet.create({
-  button: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-  },
-  primary: {
-    backgroundColor: '#007AFF',
-  },
-  text: {
-    color: 'white',
-    fontWeight: 'bold',
-  },
-})
-```
+透传给 `rsbuild-plugin-react-native-web` 的选项。
 
-## NativeWind 支持
+`framework.options.pluginOptions` 会在 `modulesToTranspile`、`dev` 和 `reactNativeWebPath` 之后展开合并。因此设置 `pluginOptions.modulesToTranspile` 时会直接覆盖顶层的 `framework.options.modulesToTranspile`，而非合并两者。
 
-该 framework 支持 [NativeWind](https://www.nativewind.dev/)，可在 React Native 组件中使用 Tailwind CSS。
+#### pluginOptions.dev
 
-### 安装
+- **类型：** `boolean`
+- **默认值：** 宿主 `NODE_ENV !== 'production'`
 
-<PackageManagerTabs command="install nativewind react-native-css-interop react-native-safe-area-context tailwindcss postcss autoprefixer -D" />
+设置 `__DEV__` 和 `process.env.NODE_ENV` 定义（当开启 `features.developmentModeForBuild` 时，framework 在 production 构建中传入 `true`）。
 
-:::tip
-建议安装 `react-native-safe-area-context`，以避免 `react-native-css-interop` 产生构建警告。
-:::
+#### pluginOptions.modulesToTranspile
 
-### 配置
+- **类型：** `string[]`
+- **默认值：** `undefined`
 
-1. **配置 Tailwind CSS** —— 创建 `tailwind.config.js`：
+需额外转译的 `node_modules` 前缀，会合并到 `DEFAULT_MODULES_TO_TRANSPILE`（`['react-native', '@react-native', 'expo', '@expo']`）。
 
-```js
-/** @type {import('tailwindcss').Config} */
-module.exports = {
-  content: ['./src/**/*.{js,jsx,ts,tsx}'],
-  presets: [require('nativewind/preset')],
-  theme: {
-    extend: {},
-  },
-  plugins: [],
-}
-```
+#### pluginOptions.jsxRuntime
 
-2. **创建全局 CSS** —— 创建 `src/global.css`：
+- **类型：** `'automatic' | 'classic'`
+- **默认值：** `'automatic'`
 
-```css
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-```
+应用于被转译 `node_modules` 的 JSX 转换模式。
 
-3. **在 preview 中引入 CSS** —— 更新 `.storybook/preview.tsx`：
+#### pluginOptions.jsxImportSource
 
-```tsx
-import '../src/global.css'
+- **类型：** `string`
+- **默认值：** `'react'`
 
-const preview = {
-  // your preview config
-}
+当 `jsxRuntime` 为 `'automatic'` 时的 JSX import source（仅作用于被转译的 `node_modules`，不作用于项目 `src/`）。
 
-export default preview
-```
+#### pluginOptions.noTreeshakeModules
 
-4. **配置 JSX import source** —— 更新 `.storybook/main.ts`：
+- **类型：** `string[]`
+- **默认值：** `undefined`
 
-```ts
-const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-react-native-web-rsbuild',
-    options: {
-      pluginOptions: {
-        jsxImportSource: 'nativewind',
-      },
-    },
-  },
-}
-```
+需合并到 `['react-native-css-interop', 'react-native-css', 'expo-modules-core']` 中的额外 `node_modules` 前缀，强制标记 `sideEffects: true`。
 
-### 用法
+#### pluginOptions.reactNativeWebPath
 
-```tsx
-import { View, Text } from 'react-native'
+- **类型：** `string`
+- **默认值：** 由 framework 自动解析
 
-export function Card({ title, children }) {
-  return (
-    <View className="p-4 bg-white rounded-lg shadow-md">
-      <Text className="text-xl font-bold text-gray-800">{title}</Text>
-      {children}
-    </View>
-  )
-}
-```
+`react-native-web` 的绝对路径，用于在 monorepo 中重写 Reanimated 3.x 的 `webUtils` 导入。
 
-## React Native Reanimated
+## 生态集成 {#ecosystem-integrations}
 
-该 framework 为 Web 上的 [React Native Reanimated](https://docs.swmansion.com/react-native-reanimated/) 提供内置支持。
+### NativeWind
 
-### 安装
+- 将 `'nativewind'` 添加到 `modulesToTranspile`，并设置 `pluginOptions: { jsxImportSource: 'nativewind' }`。
+- 由于 `pluginOptions.jsxImportSource` 仅影响被转译的 `node_modules`，还需为项目自身的 `src/` 文件配置 JSX 转换——可通过 `@rsbuild/plugin-babel` 配合 `nativewind/babel` 并限定 `include: /[\\/]src[\\/]/`，或配置 `pluginReact({ swcReactOptions: { importSource: 'nativewind' } })`。
+- 在 pnpm workspaces 中，需在 `rsbuildFinal` 中将 `resolve.alias['nativewind']` 指向解析后的 `nativewind` 目录，以便 `.pnpm/` 中被转译的包能够解析 `nativewind/jsx-runtime`。
+- `rsbuild-plugin-react-native-web` 会自动将 `react-native-css-interop/dist/doctor.js` 重写为 `return true;`，并保护 `react-native-css-interop` 和 `react-native-css` 不被 tree-shaking 移除。
+- 在启用了 `"type": "module"` 且 Node `>= 22.12.0` 的环境下，请在 `tailwind.config.js` 中使用 ESM 语法（`import nativewindPreset from 'nativewind/preset'` 和 `export default`）。
 
-<PackageManagerTabs command="install react-native-reanimated react-native-worklets" />
+完整的 `.storybook/main.ts`、`tailwind.config.js` 和 `postcss.config.js` 配置可参考 [React Native Web sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)。
 
-:::info pnpm hoisting
-使用 pnpm 默认的 hoisting 配置（`hoistPattern: ['*']`）时无需额外操作。如果你的项目在 `pnpm-workspace.yaml` 中设置了 `hoist: false` 或受限的 `hoistPattern`，请将 `react-native-web` 加入 `hoistPattern`：`react-native-reanimated` 4 在未声明 `react-native-web` 依赖的情况下直接导入其内部模块（如 `react-native-web/dist/cjs/...`），若不做 hoisting，这些导入在 pnpm 的隔离 `node_modules` 中将无法解析。
+### React Native Reanimated
 
-```yaml
-# pnpm-workspace.yaml
+- 全局变量 `_WORKLET`（`false`）和 `_frameTimestamp`（`undefined`）会自动定义，且 `DEFAULT_MODULES_TO_TRANSPILE` 中的 `'react-native'` 已能匹配 `react-native-reanimated` 和 `react-native-worklets`。
+- **v3 与 v4 的差异**：对于 Reanimated 3.x，plugin 会使用 `reactNativeWebPath` 将 `ReanimatedModule/js-reanimated/webUtils` 中的 `export let` + `try { require(...) }` 重写为静态 ESM 导入。Reanimated 4（`react-native-worklets`）原生提供静态 ESM 导出，因此不会触发该转换。
+- **pnpm hoisting**：如果 `pnpm-workspace.yaml` 设置了 `hoist: false` 或受限的 `hoistPattern`，请加入 `react-native-web`，确保 Reanimated 4 对 `react-native-web/dist/cjs/...` 的未声明导入可以正常解析：
+
+```yaml title="pnpm-workspace.yaml"
 hoistPattern:
   - react-native-web
 ```
 
-:::
+## 故障排查 {#troubleshooting}
 
-### Framework 会处理的内容
+### `"React is not defined"`
 
-该 framework 会自动：
+请在 `rsbuild.config.ts` 或 `rsbuildFinal` 中注册来自 `@rsbuild/plugin-react` 的 `pluginReact()`。未注册时，项目 `src/` 下的文件不会启用自动 JSX runtime。
 
-- 定义 Reanimated 所需的 `_WORKLET` 和 `_frameTimestamp` 全局变量
-- 转换 Reanimated 的 webUtils 以兼容 ESM
-- 处理 pnpm/monorepo 环境下的模块解析
+### 未转译的 JSX 或 pnpm `Module not found` {#untranspiled-jsx-or-pnpm-module-not-found}
 
-### 用法
+对于在 `node_modules` 中发布未转译 JSX 或引发 ESM / 语法错误的依赖，请将其添加到 `modulesToTranspile`。如果在 pnpm 下，被转译的依赖导入 peer 包（如 `nativewind/jsx-runtime` 或 `react-native-web/dist/cjs/...`）时出现 `Module not found` 错误，请在 `rsbuildFinal` 中添加显式 `resolve.alias`，或将该包加入 `pnpm-workspace.yaml` 的 `hoistPattern`。
 
-```tsx
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
+### 第三方包中的 Flow 语法错误 {#flow-syntax-errors-in-third-party-packages}
 
-export function FadeInView({ children }) {
-  return (
-    <Animated.View entering={FadeIn.duration(500)} exiting={FadeOut}>
-      {children}
-    </Animated.View>
-  )
-}
-```
+`rsbuild-plugin-react-native-web` 使用 `builtin:swc-loader`（`syntax: 'ecmascript'`），无法解析 Flow 类型注解。对于受影响的第三方包，可使用 `@rsbuild/plugin-babel`（配合 `@babel/preset-flow` 和 `@babel/preset-react`）及跨平台的 `[\\/]` 路径过滤规则来剥离 Flow 语法：
 
-## Expo 支持
-
-该 framework 可与 Expo 项目配合使用。请确保你的 `metro.config.js` 或打包器配置不会与 Rsbuild 冲突。
-
-对于 Expo 专属的全局变量，plugin 会自动定义：
-
-- `EXPO_OS` → `'web'`
-- `process.env.EXPO_OS` → `'web'`
-
-## 后续步骤
-
-- **[React Native Web 文档](https://necolas.github.io/react-native-web/)**：了解所支持的 API
-- **[编写 Stories](https://storybook.js.org/docs/writing-stories)**：了解 Component Story Format（CSF）的基础知识
-- **[示例 Sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)**：查看一个可运行的示例
-
-## 故障排查
-
-### "React is not defined" 错误
-
-请确保已安装 `@rsbuild/plugin-react` 并在 `rsbuild.config.ts` 中完成配置。该 plugin 会启用自动 JSX runtime。
-
-### React Native 包的 Module not found 错误
-
-将出问题的包加入 framework 选项中的 `modulesToTranspile`。
-
-### `react-native` 导入的 TypeScript 错误
-
-将 `@types/react-native` 安装为 dev dependency，或创建一个 `react-native.d.ts` 文件：
-
-```ts
-declare module 'react-native' {
-  export * from 'react-native-web'
-}
-```
-
-### React Native 包中的 Flow 语法错误
-
-部分较旧的 React Native 包在发布前可能未剥离 [Flow](https://flow.org/) 类型注解。如果你遇到与 Flow 类型相关的语法错误（例如类型注解中出现 `Unexpected token :`），可以使用 Babel 来剥离 Flow 类型。
-
-1. 安装所需的包：
-
-```bash
-pnpm add -D @babel/core babel-loader @babel/preset-flow @babel/preset-react
-```
-
-2. 在 `.storybook/main.ts` 中添加自定义 Rsbuild 配置：
-
-```ts
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
 import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginBabel } from '@rsbuild/plugin-babel'
+import type { StorybookConfig } from 'storybook-react-native-web-rsbuild'
 
 const config: StorybookConfig = {
-  framework: {
-    name: 'storybook-react-native-web-rsbuild',
-    options: {},
-  },
-  rsbuildFinal: async (config) => {
-    return mergeRsbuildConfig(config, {
-      tools: {
-        bundlerChain: (chain) => {
-          // Add babel-loader for packages with Flow syntax
-          chain.module
-            .rule('flow')
-            .test(/\.jsx?$/)
-            .include.add(/node_modules\/(react-native|@react-native)/)
-            .end()
-            .use('babel')
-            .loader('babel-loader')
-            .options({
-              presets: ['@babel/preset-flow', '@babel/preset-react'],
-            })
-        },
-      },
-    })
-  },
+  framework: 'storybook-react-native-web-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [
+        // [!code highlight:6]
+        pluginBabel({
+          include: /[\\/]node_modules[\\/]some-flow-package[\\/]/,
+          babelLoaderOptions: {
+            presets: ['@babel/preset-flow', '@babel/preset-react'],
+          },
+        }),
+      ],
+    }),
 }
-```
 
-该配置使用 Babel 处理 React Native 包，在它们交由 SWC 处理之前剥离 Flow 类型注解。
+export default config
+```

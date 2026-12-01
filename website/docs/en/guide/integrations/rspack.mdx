@@ -1,93 +1,129 @@
 import { PackageManagerTabs } from '@theme'
 
-# Rspack
+# Rspack/webpack
 
-Rsbuild is built on Rspack, so any configuration you apply in Rsbuild can work with raw Rspack projects too. This guide shows how to connect Storybook Rsbuild to an existing Rspack setup.
+`storybook-builder-rsbuild` does **not** load `rspack.config.*` or `webpack.config.*` automatically. Because Rsbuild already covers JS/TS, CSS, and assets—and Storybook manages the preview entry and HTML—reuse only your project-specific settings.
 
-Explore the [Rspack React sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rspack-react-18) for a complete reference implementation.
+Example: [rspack-react-18](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rspack-react-18). Migrating from `@storybook/builder-webpack5`? See [Migrating from Webpack 5](/guide/migration#migrating-from-webpack-5).
 
 ## Setup
 
-### 1. Install dependencies
+Install `@rsbuild/core`, the Rsbuild framework plugin, and the Storybook framework package (using React below; see [React](/guide/framework/react) or [Vue](/guide/framework/vue)):
 
-Starting from a React example, install `storybook-react-rsbuild` (see the [React framework guide](/guide/framework/react)) and add the Rsbuild packages required for Rspack support.
+<PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-react storybook-react-rsbuild -D" />
 
-<PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-react -D" />
-
-Ensure the following packages are present:
-
-- `storybook`
-- `@rsbuild/core`
-- `@rsbuild/plugin-react`
-- `storybook-react-rsbuild`
-
-### 2. Create `rsbuild.config.ts`
-
-Storybook Rsbuild reads the project's Rsbuild config in the same way that [`@storybook/builder-webpack5` allows custom webpack configs](https://storybook.js.org/docs/builders/webpack#import-a-custom-webpack-configuration). Configure the basics for your Rspack app here.
-
-```ts title="rsbuild.config.ts"
-import { defineConfig } from '@rsbuild/core'
-import { pluginReact } from '@rsbuild/plugin-react'
-
-export default defineConfig({
-  plugins: [pluginReact()],
-})
-```
-
-### 3. Configure `.storybook/main.ts`
-
-Match the setup from the [React framework guide](/guide/framework/react#configure-storybookmaints) so Storybook uses the Rsbuild builder.
+You do not need an `rsbuild.config.ts` at the project root—configure [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) directly inside `.storybook/main.ts`'s [`rsbuildFinal`](/guide/configuration#rsbuildfinal) (to keep it in a separate file, place it at `.storybook/rsbuild.config.ts` with [`rsbuildConfigPath`](/guide/configuration#rsbuildconfigpath), or at the root as `rsbuild.config.ts` to auto-load):
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
-import { StorybookConfig } from 'storybook-react-rsbuild'
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginReact } from '@rsbuild/plugin-react'
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
   framework: 'storybook-react-rsbuild',
-  stories: [],
-  addons: [],
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [pluginReact()],
+      // [!code highlight:7]
+      tools: {
+        rspack(rspackConfig, { mergeConfig }) {
+          return mergeConfig(rspackConfig, {
+            // Custom Rspack / webpack rules or plugins
+          })
+        },
+      },
+    }),
 }
 
 export default config
 ```
 
-At this point `npx storybook dev` should launch using the default `@rsbuild/core` and `@rsbuild/plugin-react` configuration. If your project already has its own `rspack.config`, continue with step 4 — story bundles only see what's defined in `rsbuild.config.ts`, so any custom rules, plugins, or aliases that are not mirrored here will silently be missing from your stories.
+## Reusing existing config {#reusing-config}
 
-### 4. Mirror an existing `rspack.config`
+Do not merge the full `rspack.config.*` / `webpack.config.*`. Handle settings by category:
 
-If your project maintains a custom `rspack.config.ts` / `rspack.config.cjs` for the application build, mirror its essential pieces in `rsbuild.config.ts`. Storybook does not read `rspack.config` — it reads `rsbuild.config.ts`, so parity has to be explicit.
+- **Do not copy**: `entry`, `output`, `devServer`, `HtmlRspackPlugin` / `HtmlWebpackPlugin`.
+- **Usually unnecessary**: standard JS/TS/JSX (`builtin:swc-loader`, `babel-loader`, `ts-loader`), CSS (`css-loader`, `style-loader`, `mini-css-extract-plugin`, `postcss-loader`), and asset loaders—covered by Rsbuild and framework plugins.
+- **Use official Rsbuild plugins**: Sass / Less / Stylus / SVGR (`@rsbuild/plugin-sass`, `@rsbuild/plugin-less`, `@rsbuild/plugin-svgr`).
+- **Map to Rsbuild config**: `resolve.alias`, `resolve.extensions`, `DefinePlugin` (→ `source.define`).
+- **Pass via [`tools.rspack`](https://rsbuild.rs/config/tools/rspack)**: custom loaders / `module.rules`, custom plugins, `experiments`.
 
-When porting an existing Rspack project, walk through your `rspack.config` and mirror each of the following if it has been customized:
+Export the reusable pieces from a shared module or your existing config and import them in `rsbuildFinal` (avoid `module.rules[n]` index lookups):
 
-- **`resolve.alias`** — set on `rsbuild.config.ts` directly under [`resolve.alias`](https://rsbuild.rs/config/resolve/alias), or merge via `tools.rspack` if you prefer to keep a single source of truth.
-- **Custom `module.rules` (loaders)** — merge via [`tools.rspack`](https://rsbuild.rs/config/tools/rspack). Note that Rsbuild's built-in plugins (`pluginReact`, `pluginSass`, etc.) already register the most common loaders; only project-specific rules (e.g. `@svgr/webpack`, `less-loader` with custom options, internal codegen loaders) need to be ported.
-- **Custom `plugins`** — merge via `tools.rspack`.
-- **Custom `externals`, `output.publicPath`, `experiments`, etc.** — merge via `tools.rspack`.
+```js title="rspack.config.mjs"
+import { defineConfig } from '@rspack/cli'
+import path from 'node:path'
 
-The example below imports an existing Rspack config and mirrors its `resolve.alias` plus a custom `less-loader` rule:
+// [!code highlight:3]
+export const sharedAlias = {
+  '@app': path.resolve(import.meta.dirname, 'src'),
+}
 
-```ts title="rsbuild.config.ts" {3,8-10,12-15}
-import { defineConfig } from '@rsbuild/core'
-import { pluginReact } from '@rsbuild/plugin-react'
-// import rspackConfig from './rspack.config.cjs'
-const rspackConfig = {
-  resolve: { alias: { '@app': './src' } },
-  module: { rules: [{}, {}, { loader: 'less-loader' }] },
-} as any
+// [!code highlight:6]
+export const customRules = [
+  {
+    test: /\.graphql$/,
+    use: ['graphql-tag/loader'],
+  },
+]
+
+// [!code highlight:3]
+export const customPlugins = [
+  // Project-specific plugins needed to compile stories
+]
 
 export default defineConfig({
-  plugins: [pluginReact()],
-  resolve: {
-    alias: rspackConfig.resolve?.alias,
-  },
-  tools: {
-    rspack: (config) => {
-      const lessLoader = rspackConfig.module.rules[2]
-      config.module!.rules!.push(lessLoader)
-      return config
-    },
-  },
+  entry: './src/index.tsx',
+  resolve: { alias: sharedAlias },
+  module: { rules: [...customRules] },
+  plugins: [...customPlugins],
 })
 ```
 
-Refer to [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) for every customization hook.
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginLess } from '@rsbuild/plugin-less'
+import { pluginReact } from '@rsbuild/plugin-react'
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+import { customPlugins, customRules, sharedAlias } from '../rspack.config.mjs' // [!code highlight]
+
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [pluginReact(), pluginLess()],
+      // [!code highlight:3]
+      resolve: {
+        alias: sharedAlias,
+      },
+      // [!code highlight:10]
+      tools: {
+        rspack(rspackConfig, { mergeConfig }) {
+          return mergeConfig(rspackConfig, {
+            module: {
+              rules: customRules,
+            },
+            plugins: customPlugins,
+          })
+        },
+      },
+    }),
+}
+
+export default config
+```
+
+If your config exports a function `(env, argv) => config`, invoke it in `rsbuildFinal` and pick only the needed rules or plugins by predicate.
+
+## Caveats
+
+- **Built-in webpack plugins**: Do not pass `webpack.DefinePlugin`, `webpack.ProvidePlugin`, `webpack.IgnorePlugin`, or `MiniCssExtractPlugin` into `tools.rspack`—use Rsbuild config or `@rspack/core` equivalents ([Rspack webpack migration](https://rspack.rs/guide/migration/webpack)).
+- **Community webpack plugins**: Check [Rspack Plugin Compatibility](https://rspack.rs/plugins/community-plugin-compatibility); prefer `/rspack` entries for `unplugin` plugins.
+- **Webpack Storybook addons**: List addons like `@storybook/addon-coverage` under [`webpackAddons`](/guide/configuration#webpackaddons).
+- **Preserve builder wiring**: In function-form `tools.rspack`, mutate `rspackConfig` in place or return `mergeConfig(rspackConfig, ...)`—returning a new object drops preview loaders and `sb.mock()` ([`rsbuildFinal`](/guide/configuration#rsbuildfinal)).
+- **Avoid `output.publicPath` / `output.library`**: Function-form `tools.rspack` bypasses [inherited config stripping](/guide/configuration#inherited-rsbuild-configuration). Set `output.assetPrefix` in `rsbuildFinal` for CDN hosting.
+- **Rspack version**: Reused Rspack plugins and loaders must match the `@rspack/core` major version bundled by `@rsbuild/core`.

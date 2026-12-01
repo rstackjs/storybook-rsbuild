@@ -2,142 +2,141 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # 迁移
 
-本指南介绍如何将现有的 Storybook 项目从 **webpack5** 或 **Vite** framework 迁移到 **Storybook Rsbuild**（例如 `storybook-react-rsbuild`）。
+本指南介绍如何将 `storybook-rsbuild` 从 v3 升级到 v4，或将现有的 Storybook 项目从 Webpack 5 或 Vite 迁移到 Storybook Rsbuild。
 
-:::tip Using an AI coding agent?
-你的 agent 可以自动完成此次迁移。安装 agent skills 并让它迁移你的项目：
+## 从 v3 升级到 v4 {#upgrading-from-v3-to-v4}
 
-<PackageManagerTabs
-  command="skills add rstackjs/agent-skills --skill storybook-rsbuild"
-  dlx
-/>
+在将 `storybook-rsbuild` 升级到 v4 前，请先阅读 Storybook 官方的 [v10 到 v11 迁移指南](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100)。
 
-:::
+### 提高的依赖版本下限 {#raised-support-floors}
 
-:::info Storybook versions
+<table>
+  <thead>
+    <tr>
+      <th>依赖</th>
+      <th>v4 要求</th>
+      <th>旧版本 / 说明</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+      <td>`>= 18.0.0`</td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+      <td>`^10.6.9`</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+      <td>不再支持 Rsbuild 1.x 与 Rspack 1.x</td>
+    </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+      <td>React、Vue 3、Web Components 与 RNW 必需</td>
+    </tr>
+    <tr>
+      <td>react / react-dom</td>
+      <td>^18.0.0 或 ^19.0.0</td>
+      <td>不再支持 React 16 与 17</td>
+    </tr>
+    <tr>
+      <td>`react-native-web`</td>
+      <td>
+        <PeerRange name="react-native-web" cell />
+      </td>
+      <td>`0.19.0`</td>
+    </tr>
+    <tr>
+      <td>`@modern-js/app-tools`</td>
+      <td>
+        <PeerRange name="@modern-js/app-tools" cell />
+      </td>
+      <td>仅支持 Modern.js v3，移除 v2 支持</td>
+    </tr>
+    <tr>
+      <td>`@rslib/core`</td>
+      <td>
+        <PeerRange name="@rslib/core" cell />
+      </td>
+      <td>0.20 和 0.21 使用了 Rsbuild 2 预发布版</td>
+    </tr>
+  </tbody>
+</table>
 
-请将你的 Storybook 版本与对应的 storybook-rsbuild 版本匹配：
+`typescript` 现已成为 `storybook-react-rsbuild`、`storybook-vue3-rsbuild`、`storybook-web-components-rsbuild` 和 `storybook-react-native-web-rsbuild` 的必需 peer dependency，同时已从 `storybook-html-rsbuild` 移除（并清理了 `storybook-builder-rsbuild` 中残留的 `peerDependenciesMeta.typescript`）。TypeScript `7.0` 不提供 docgen API；React 原生支持 `7.1+`（当 `typescript` 保持在 `6.x`/`7.0` 时也可通过 `typescript.docgenSpecifier` 指定），而 Vue 3 和 Web Components 需要 `5.9` 或 `6.x`（Web Components 在使用 Custom Elements Manifest 时也可不安装 TypeScript）。`@modern-js/plugin-v2` 不再是 `storybook-addon-modernjs` 的 peer dependency。
 
-| Storybook | Storybook Rsbuild |
-| --------- | ----------------- |
-| v11       | `^4`              |
-| v10       | `^3`              |
-| v9        | `^2`              |
-| v8        | `^1`              |
+### 已移除的选项与导出 {#removed-options-and-exports}
 
-:::
+- **`framework.options.legacyRootApi`**：随着 React legacy root 支持一并移除。
+- **`htmlLang` main 配置项**：已移除；preview 的 `<html>` 固定渲染为 `lang="en"`。请改用 [`parameters.htmlLang`](https://storybook.js.org/docs/api/parameters#htmllang)（在 story 视图中设置 `#storybook-root` 的 `lang`，在 docs 视图中设置 story 容器的 `lang`）和 [`parameters.docs.lang`](https://storybook.js.org/docs/api/parameters#docslang)。
+- **`core.builder.options.addonDocs` / `framework.options.builder.addonDocs`**：已从 `BuilderOptions` 中移除。
+- **`previewUrl` / `PREVIEW_URL`**：preset 选项与 preview 全局变量均已移除。
+- **`--no-open`**：已在 Storybook 11 中移除（`storybook dev` [默认不再自动打开浏览器](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default)）。
+- **`@storybook/global` alias**：已移除；virtual preview entry 现直接使用 `globalThis`。
+- **`excludeNodeModulesFromStoryContext`**：已从 `storybook-builder-rsbuild` 中移除导出；Rspack `>= 2.1.0` 已原生处理 `node_modules` 上下文排除。
+- **遗留模板导出**：已从 `storybook-builder-rsbuild` 中移除无效导出 `virtualModuleEntry.template.js` 和 `virtualModuleStory.template.js`。
 
-:::info React 18+
-Storybook 11 移除了 React legacy root API。请从 `framework.options` 中删除 `legacyRootApi`，并使用 React 18 或 19。
-:::
+### 行为变更 {#behavioral-changes}
 
-:::info 不再支持的 peer 版本
-v4 不再支持旧版 peer。升级到 v4 之前请先完成升级。
+- **服务端 docgen 与可选 peer 依赖**：Storybook 11 默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，builder docgen 已废弃（计划在 Storybook 12 中移除）。`react-docgen` 和 `react-docgen-typescript` 现为 `storybook-react-rsbuild` 与 `storybook-react-native-web-rsbuild` 的可选 peer dependencies。使用服务端 docgen 的项目无需安装它们；显式设置 `features.docgenServer: false` 的项目则必须将 `react-docgen` 或 `react-docgen-typescript` 添加到 `devDependencies` 中以匹配 `typescript.reactDocgen`。若缺少 TypeScript compiler API，`react-docgen-typescript` 会回退到 `react-docgen`（而 React 的 `docgenServer` 可支持 TypeScript `7.1+`）。
+- **Modern.js v3 仅合并 `environments.client`**：`storybook-addon-modernjs` 不再支持 Modern.js v2（`@modern-js/plugin-v2` 与 `environments.web`），仅将 `environments.client` 合并到顶层配置之上。
+- **从继承配置中剥离 `dev.client`**：`stripInheritedConfig` 现会连同 `dev.progressBar`、`dev.assetPrefix` 和 `dev.writeToDisk` 一起移除 `dev.client`，防止应用的 HMR socket 设置与 preview server 产生冲突。
+- **`webpackAddons` 执行顺序调整**：`webpackAddons` 中的 `webpackFinal` 钩子现会在完整组装后的 Rspack 配置上运行（位于 builder 默认配置与 `webpack` preset 之后）。
 
-`@rsbuild/core` 必须解析到 <PeerRange name="@rsbuild/core" />。不再支持 Rsbuild 1.x 和 Rspack 1.x；仍需要这些版本的项目请继续使用 Storybook Rsbuild `^3`。
+## 从 Webpack 5 迁移 {#migrating-from-webpack-5}
 
-使用 React Native Web framework 时，`react-native-web` 必须解析到 <PeerRange name="react-native-web" />，此前的最低版本是 `0.19.0`。
+关于上游 webpack 的相关行为，请参阅 Storybook 的 [Webpack builder 文档](https://storybook.js.org/docs/builders/webpack#override-the-default-configuration)与 [`webpackFinal` 参考](https://storybook.js.org/docs/api/main-config/main-config-webpack-final)。
 
-使用 Modern.js addon 时，`@modern-js/app-tools` 必须解析到 <PeerRange name="@modern-js/app-tools" />。不再支持 Modern.js 2，也不再声明 `@modern-js/plugin-v2` peer。
+### 1. 替换包 {#1-replace-packages}
 
-使用 Rslib addon 时，`@rslib/core` 必须解析到 <PeerRange name="@rslib/core" />；0.20 和 0.21 基于 Rsbuild 2 的预发布版本构建。
-
-:::
-
-:::info React builder docgen 相关包变为可选 peer
-`react-docgen` 和 `react-docgen-typescript` 现在是 `storybook-react-rsbuild` 与 `storybook-react-native-web-rsbuild` 的可选 peer dependency，因此使用 server-side docgen 的项目不再安装它们，也不会安装 `react-docgen` 带来的 Babel 工具链。`typescript` 现在是 React、Vue 3、React Native Web 和 Web Components 这几个 framework 的必需 peer dependency。
-
-只有在 `.storybook/main.ts` 中设置了 `features.docgenServer: false` 的项目会受到影响。Builder docgen 只在运行时才会加载这些包；缺少任何一个包时，`storybook dev` 和 `storybook build` 会失败，并给出对应包管理器的安装命令。请按 `typescript.reactDocgen` 的模式，把需要的包加入 `devDependencies`：
-
-| `typescript.reactDocgen`    | 需要加入 devDependencies  |
-| --------------------------- | ------------------------- |
-| `'react-docgen'`（默认）    | `react-docgen`            |
-| `'react-docgen-typescript'` | `react-docgen-typescript` |
-
-`react-docgen-typescript` 模式不需要额外安装 plugin 包：`storybook-react-rsbuild` 自带该 plugin。此模式下 `react-docgen` 是可选的，只用于解析 JavaScript 文件；缺少它时 JavaScript 组件不会有 props，且 Storybook 不会给出警告。当 `typescript` 不可用（未安装，或是没有 compiler API 的 TypeScript 7）时，`react-docgen-typescript` 会回退到 `react-docgen`。
-
-可以设置 `typescript.reactDocgen: false` 来关闭 docgen；更推荐的做法是移除 `docgenServer: false`，改用 server-side docgen。升级时 Storybook 不会自动添加这些包。
-:::
-
-:::info `htmlLang` main 配置项已移除
-为与上游 Storybook 保持一致，`htmlLang` 不再是 main 配置项，preview 的 `<html>` 元素固定为 `lang="en"`。如需设置语言，请使用 `htmlLang` story parameter（`parameters.htmlLang`）：它设置的是 story 根元素（story 视图）或内嵌 story canvas（docs 视图）的 `lang`，而不是 iframe `<html>` 的 `lang`。docs 正文（如描述）的语言请使用 `parameters.docs.lang`；Storybook 自身的界面仍为英文。这两个 parameter 自 Storybook 10.5 起提供（[storybook#35321](https://redirect.github.com/storybookjs/storybook/pull/35321)）。
-:::
-
-## 从 Storybook Webpack5 Framework 迁移
-
-如果你的 `.storybook/main.ts` 使用了 webpack5 framework 包（例如 `@storybook/react-webpack5`、`@storybook/vue3-webpack5`），请按照本节操作。
-
-### 1. 替换包
-
-卸载旧的 webpack5 framework 包，并安装对应的 Rsbuild 版本以及 `@rsbuild/core`。
-
-例如，迁移一个 React 项目：
-
-<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
-
-然后移除旧的包：
-
-<PackageManagerTabs command="remove @storybook/builder-webpack5 @storybook/react-webpack5" />
-
-framework 包（例如 `storybook-react-rsbuild`）已将 `storybook-builder-rsbuild` 作为依赖项包含在内——你**无需**单独安装 builder。
-
-#### 包映射关系
-
-| 旧（webpack5）                       | 新（Rsbuild）                      |
+| Webpack 5 Framework                  | Rsbuild Framework                  |
 | ------------------------------------ | ---------------------------------- |
 | `@storybook/react-webpack5`          | `storybook-react-rsbuild`          |
 | `@storybook/vue3-webpack5`           | `storybook-vue3-rsbuild`           |
 | `@storybook/html-webpack5`           | `storybook-html-rsbuild`           |
 | `@storybook/web-components-webpack5` | `storybook-web-components-rsbuild` |
 
-### 2. 更新 `.storybook/main.ts`
+移除 `@storybook/builder-webpack5` 与旧的 framework 包，然后安装 `@rsbuild/core` 以及对应的 Rsbuild framework 包（已内置 `storybook-builder-rsbuild`）：
+
+<PackageManagerTabs command="remove @storybook/builder-webpack5 @storybook/react-webpack5" />
+
+<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
+
+### 2. 更新 `.storybook/main.ts` {#2-update-storybookmaints}
+
+替换 framework 包，使用 [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) 将 `webpackFinal` 中的自定义 webpack 逻辑迁移到 `rsbuildFinal`，并将依赖 webpack 的 addon 移至 `webpackAddons`：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
-// Before
-// import type { StorybookConfig } from '@storybook/react-webpack5'
-// After
-import type { StorybookConfig } from 'storybook-react-rsbuild'
+import { mergeRsbuildConfig } from '@rsbuild/core' // [!code ++]
+import type { StorybookConfig } from '@storybook/react-webpack5' // [!code --]
+import type { StorybookConfig } from 'storybook-react-rsbuild' // [!code ++]
 
 const config: StorybookConfig = {
-  // Before: framework: '@storybook/react-webpack5',
-  framework: 'storybook-react-rsbuild',
+  framework: '@storybook/react-webpack5', // [!code --]
+  framework: 'storybook-react-rsbuild', // [!code ++]
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-}
-
-export default config
-```
-
-### 3. 将 `webpackFinal` 转换为 `rsbuildFinal`
-
-:::warning Use `mergeRsbuildConfig` for modifications
-请始终使用来自 `@rsbuild/core` 的 [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) 来修改配置。直接修改 `config.tools.rspack = {...}` 这类属性可能不会生效，因为内部配置可能是由函数/对象组成的数组，直接赋值可能会被静默忽略。
-:::
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Before:
-  // webpackFinal: async (config) => {
-  //   config.resolve.alias['@components'] = path.resolve(__dirname, '../src/components')
-  //   config.module.rules.push({ test: /\.svg$/, use: ['@svgr/webpack'] })
-  //   return config
-  // },
-
-  // After:
-  rsbuildFinal: async (config) => {
+  addons: ['@storybook/addon-docs'],
+  webpackAddons: ['@storybook/addon-coverage'], // [!code ++]
+  // [!code ++:9]
+  async rsbuildFinal(config) {
     return mergeRsbuildConfig(config, {
       resolve: {
         alias: {
           '@components': './src/components',
         },
       },
-      // For SVG, use @rsbuild/plugin-svgr
     })
   },
 }
@@ -145,123 +144,60 @@ const config: StorybookConfig = {
 export default config
 ```
 
-:::tip Use relative paths in `resolve.alias`
-Rsbuild 会相对于项目根目录解析 alias 值。请使用 `'./src/components'`，而不是 `path.resolve(__dirname, '../src/components')`。相对路径写法更简洁，并且能避免 ESM 配置中 `__dirname` 带来的问题。
-:::
+Rsbuild 会相对于项目根目录解析 `resolve.alias` 路径，因此可以直接用 `'./src/components'` 替代 `path.resolve(__dirname, '../src/components')`。
 
-### 4. 处理依赖 webpack 的 addon
+### 3. Webpack 到 Rsbuild 的模式映射 {#3-webpack-to-rsbuild-pattern-mapping}
 
-部分 Storybook addon 在内部使用了 `webpackFinal`。请把它们写进 `webpackAddons`；如果某个 addon 还提供 UI 或其他 preset 钩子，`addons` 中也要保留它：
+| Webpack 模式                       | Rsbuild 等价方案                                                                                                                              |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.resolve.alias`             | `rsbuildFinal` 中的 `resolve.alias`                                                                                                           |
+| `config.resolve.extensions`        | `rsbuildFinal` 中的 `resolve.extensions`                                                                                                      |
+| `config.module.rules` (loaders)    | `tools.rspack` 或 Rsbuild plugin                                                                                                              |
+| `config.plugins` (webpack plugins) | `tools.rspack`（请在 [Rspack 社区插件兼容性](https://rspack.rs/plugins/community-plugin-compatibility)中确认兼容性）                          |
+| `DefinePlugin`                     | `source.define`                                                                                                                               |
+| `css-loader` / `style-loader`      | 内置支持（需要自定义时使用 `tools.cssLoader`）                                                                                                |
+| `sass-loader` / `less-loader`      | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) / [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less) |
+| `file-loader` / `url-loader`       | 内置 Rspack asset modules                                                                                                                     |
+| `@svgr/webpack`                    | [`@rsbuild/plugin-svgr`](https://rsbuild.rs/plugins/list/plugin-svgr)                                                                         |
 
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
+对于 `@storybook/addon-coverage` 或 `@storybook/addon-styling-webpack` 等基于 webpack 的 addon，请将其列入 `webpackAddons`（如果它同时注册了 UI 或 preset 钩子，也请保留在 `addons` 中）。请参阅 [`webpackAddons`](/guide/configuration#webpackaddons)。
 
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Regular addons (framework-agnostic)
-  addons: ['@storybook/addon-docs', '@storybook/addon-onboarding'],
-  // Addons that depend on webpack loaders/plugins
-  webpackAddons: ['@storybook/addon-coverage'],
-}
+## 从 Vite 迁移 {#migrating-from-vite}
 
-export default config
-```
+关于上游 Vite 的相关行为，请参阅 Storybook 的 [Vite builder 文档](https://storybook.js.org/docs/builders/vite)与 [`viteFinal` 参考](https://storybook.js.org/docs/api/main-config/main-config-vite-final)。
 
-只有写进 `webpackAddons` 的 addon 才会运行 `webpackFinal`，并且只会应用这一个钩子。返回的配置会原样合并进 Rspack 配置，这依赖于 Rspack 对 webpack loader/plugin API 的兼容。
+### 1. 替换包 {#1-replace-packages-1}
 
-:::tip Common addons that need `webpackAddons`
-有一些 addon 在内部挂载了 `webpackFinal`，必须写进 `webpackAddons`（或替换为 Rsbuild 原生等价方案）：
+| Vite Framework                     | Rsbuild Framework                    |
+| ---------------------------------- | ------------------------------------ |
+| `@storybook/react-vite`            | `storybook-react-rsbuild`            |
+| `@storybook/vue3-vite`             | `storybook-vue3-rsbuild`             |
+| `@storybook/html-vite`             | `storybook-html-rsbuild`             |
+| `@storybook/web-components-vite`   | `storybook-web-components-rsbuild`   |
+| `@storybook/react-native-web-vite` | `storybook-react-native-web-rsbuild` |
 
-- `@storybook/addon-styling-webpack` —— 全局 CSS / PostCSS / Sass / Less。可通过 `webpackAddons` 接入，或替换为 [`@rsbuild/plugin-postcss`](https://rsbuild.rs/plugins/list/plugin-postcss)、[`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) 或 [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)。
-- `@storybook/addon-coverage` —— 收集测试覆盖率；通过 `webpackAddons` 接入。
-
-如果某个 addon 的名称以 `-webpack` 结尾，或其文档提到了 `webpackFinal`，则可以认为它需要这样处理。即使 `storybook build` 仍然通过，静默丢弃一个仅支持 webpack 的 addon 也是一种功能退化。
-:::
-
-### 5. 转换常见的 webpack 模式
-
-| webpack 模式                        | Rsbuild 等价方案                                                      |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `config.resolve.alias`              | `rsbuildFinal` 中的 `resolve.alias`                                   |
-| `config.resolve.extensions`         | `resolve.extensions`（Rsbuild 已有合理的默认值）                      |
-| `config.module.rules`（loaders）    | `tools.rspack` 或 Rsbuild plugins                                     |
-| `config.plugins`（webpack plugins） | 对于 Rspack plugins 使用 `tools.rspack`                               |
-| `DefinePlugin`                      | `source.define`                                                       |
-| `css-loader` / `style-loader`       | 内置支持，如需自定义可使用 `tools.cssLoader`                          |
-| `sass-loader`                       | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) |
-| `less-loader`                       | [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less) |
-| `file-loader` / `url-loader`        | 内置 asset modules                                                    |
-| SVGR                                | [`@rsbuild/plugin-svgr`](https://rsbuild.rs/plugins/list/plugin-svgr) |
-
-:::tip Rspack plugin compatibility
-并非所有 webpack plugin 都与 Rspack 兼容。详情请查阅 [Rspack 兼容性指南](https://rspack.rs/guide/compatibility/plugin)。
-:::
-
----
-
-## 从 Storybook Vite Framework 迁移
-
-如果你的 `.storybook/main.ts` 使用了 Vite framework 包（例如 `@storybook/react-vite`、`@storybook/vue3-vite`），请按照本节操作。
-
-### 1. 替换包
-
-卸载旧的 Vite framework 包，并安装对应的 Rsbuild 版本以及 `@rsbuild/core`。
-
-例如，迁移一个 React 项目：
-
-<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
-
-然后移除旧的包：
+移除 `@storybook/builder-vite` 与 Vite framework 包，然后安装 `@rsbuild/core` 以及对应的 Rsbuild framework 包：
 
 <PackageManagerTabs command="remove @storybook/builder-vite @storybook/react-vite" />
 
-#### 包映射关系
+<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
 
-| 旧（Vite）                       | 新（Rsbuild）                      |
-| -------------------------------- | ---------------------------------- |
-| `@storybook/react-vite`          | `storybook-react-rsbuild`          |
-| `@storybook/vue3-vite`           | `storybook-vue3-rsbuild`           |
-| `@storybook/html-vite`           | `storybook-html-rsbuild`           |
-| `@storybook/web-components-vite` | `storybook-web-components-rsbuild` |
+### 2. 更新 `.storybook/main.ts` {#2-update-storybookmaints-1}
 
-### 2. 更新 `.storybook/main.ts`
+替换 framework 包，并将 `viteFinal` 转换为 `rsbuildFinal`：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
-// Before
-// import type { StorybookConfig } from '@storybook/react-vite'
-// After
-import type { StorybookConfig } from 'storybook-react-rsbuild'
+import { mergeRsbuildConfig } from '@rsbuild/core' // [!code ++]
+import type { StorybookConfig } from '@storybook/react-vite' // [!code --]
+import type { StorybookConfig } from 'storybook-react-rsbuild' // [!code ++]
 
 const config: StorybookConfig = {
-  // Before: framework: '@storybook/react-vite',
-  framework: 'storybook-react-rsbuild',
+  framework: '@storybook/react-vite', // [!code --]
+  framework: 'storybook-react-rsbuild', // [!code ++]
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-}
-
-export default config
-```
-
-### 3. 将 `viteFinal` 转换为 `rsbuildFinal`
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Before:
-  // viteFinal: async (config) => {
-  //   config.resolve.alias['@'] = path.resolve(__dirname, '../src')
-  //   return config
-  // },
-
-  // After:
-  rsbuildFinal: async (config) => {
+  // [!code ++:9]
+  async rsbuildFinal(config) {
     return mergeRsbuildConfig(config, {
       resolve: {
         alias: {
@@ -275,43 +211,22 @@ const config: StorybookConfig = {
 export default config
 ```
 
-:::tip Use relative paths in `resolve.alias`
-Rsbuild 会相对于项目根目录解析 alias 值。请使用 `'./src'`，而不是 `path.resolve(__dirname, '../src')`。相对路径写法更简洁，并且能避免 ESM 配置中 `__dirname` 带来的问题。
-:::
+### 3. Vite 到 Rsbuild 的模式映射 {#3-vite-to-rsbuild-pattern-mapping}
 
-### 4. 转换常见的 Vite 模式
+| Vite 模式                 | Rsbuild 等价方案                                                                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve.alias`           | `rsbuildFinal` 中的 `resolve.alias`                                                                                                                                        |
+| Vite `plugins`            | 等价的 [Rsbuild plugins](https://rsbuild.rs/plugins/list/)（Vite plugins 不兼容；React/RNW 项目需在 `rsbuild.config.ts` 或 `rsbuildFinal` 中配置 `@rsbuild/plugin-react`） |
+| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) 或 [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                             |
+| `define`                  | `source.define`                                                                                                                                                            |
+| `server.proxy`            | `server.proxy`                                                                                                                                                             |
+| `build.target`            | `output.target`                                                                                                                                                            |
 
-| Vite 模式                 | Rsbuild 等价方案                                 |
-| ------------------------- | ------------------------------------------------ |
-| `resolve.alias`           | `rsbuildFinal` 中的 `resolve.alias`              |
-| `plugins: [react()]`      | 由 framework 包自动配置                          |
-| `css.preprocessorOptions` | `@rsbuild/plugin-sass` 或 `@rsbuild/plugin-less` |
-| `define`                  | `source.define`                                  |
-| `server.proxy`            | `server.proxy`                                   |
-| `build.target`            | `output.target`                                  |
+## 版本历史 {#version-history}
 
-:::tip Vite plugins are not compatible
-Vite plugin 无法与 Rsbuild 一起使用。请在 [Rsbuild plugin 列表](https://rsbuild.rs/plugins/list/) 中查找等价的 Rsbuild plugin。
-:::
-
----
-
-## 验证
-
-迁移完成后，请验证：
-
-1. `npx storybook dev` 能够无错误启动
-2. 所有 stories 都能正确渲染
-3. HMR 正常工作（编辑某个组件，能看到它更新）
-4. `npx storybook build` 能够成功完成
-5. addon 功能正常（尤其是 docs、controls、actions）
-
-## 调试
-
-启用 Rsbuild 调试模式以检查生成的配置：
-
-```bash
-DEBUG=rsbuild storybook dev
-```
-
-查看 CLI 输出，确认 Rsbuild 和 Rspack 配置文件被写入的位置。
+| 版本 | Storybook | Rsbuild | Node.js      | 文档 / 分支                                                                                                                                               |
+| ---- | --------- | ------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v4` | `v11`     | `2`     | `>= 22.12.0` | 当前版本（`main`）                                                                                                                                        |
+| `v3` | `v10`     | `1.5–2` | `>= 18`      | [`v3` 分支](https://github.com/rstackjs/storybook-rsbuild/tree/v3)                                                                                        |
+| `v2` | `v9`      | `1`     | `>= 18`      | [v2 文档](https://storybook-v2.rsbuild.rs/) / [`v2` 分支](https://github.com/rstackjs/storybook-rsbuild/tree/v2)                                          |
+| `v1` | `v8`      | `1`     | `>= 18`      | [v1 文档](https://github.com/rstackjs/storybook-rsbuild/blob/v1/website/docs/guide/) / [`v1` 分支](https://github.com/rstackjs/storybook-rsbuild/tree/v1) |

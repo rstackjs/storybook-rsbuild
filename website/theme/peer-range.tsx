@@ -1,8 +1,8 @@
 /**
- * Renders a peer dependency range exactly as declared in the package manifests
- * under `packages/`. The ranges are read at config time in `rstack.config.ts`
- * and injected via Rsbuild `source.define`, so docs never drift from what is
- * published.
+ * Renders a peer dependency range derived from the package manifests under
+ * `packages/` (with prerelease suffixes such as `-rc.1` stripped). The ranges
+ * are read at config time in `rstack.config.ts` and injected via Rsbuild
+ * `source.define`, so docs never drift from what is published.
  *
  * Set `cell` when rendering inside a table cell: GFM splits cells on `|` even
  * inside code spans, so the `.md` / llms.txt build (Rspress sets `__SSR_MD__`

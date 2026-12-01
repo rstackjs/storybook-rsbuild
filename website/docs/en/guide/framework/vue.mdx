@@ -2,21 +2,25 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Vue
 
-Storybook for Vue & Rsbuild helps you preview and iterate on Vue components with the same Rsbuild configuration you use for your application.
+`storybook-vue3-rsbuild` builds Vue 3 component stories with Storybook and Rsbuild. See the [Vue 3 sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vue3) for a working setup.
 
 ## Requirements
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
+      <th>Requirement</th>
       <th>Version</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`vue`</td>
-      <td>≥ 3</td>
+      <td>`^3.0.0`</td>
     </tr>
     <tr>
       <td>`@rsbuild/core`</td>
@@ -30,48 +34,89 @@ Storybook for Vue & Rsbuild helps you preview and iterate on Vue components with
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## Getting started
+## Setup
 
-Use the steps below in an existing Rsbuild-based Vue project.
-
-### Installation
-
-Install the Vue framework package and `@rsbuild/core`. Even though `storybook-vue3-rsbuild` declares `@rsbuild/core` as a peer, list it as a direct dev dependency so version pins and lockfile audits remain unambiguous.
+Install `storybook-vue3-rsbuild` and `@rsbuild/core`:
 
 <PackageManagerTabs command="install @rsbuild/core storybook-vue3-rsbuild -D" />
 
-### Configure `.storybook/main.ts`
+`storybook-vue3-rsbuild` does not register `@rsbuild/plugin-vue` automatically. Ensure `pluginVue()` is registered in your project's `rsbuild.config.ts` or via [`rsbuildFinal`](/guide/configuration#rsbuildfinal). (For Rslib projects using `unplugin-vue`, see [Rslib Integration](/guide/integrations/rslib).)
 
-```js
-import { StorybookConfig } from 'storybook-vue3-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+Configure `.storybook/main.ts`:
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-vue3-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-vue3-rsbuild', // [!code highlight]
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+}
+
+export default config
+```
+
+See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing Stories](https://storybook.js.org/docs/writing-stories) for general `main.ts` and CSF usage.
+
+## Options
+
+Configure `framework.options` in `.storybook/main.ts`:
+
+### builder
+
+- **Type:** `BuilderOptions`
+- **Default:** `{}`
+
+Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/guide/configuration#corebuilderoptions).
+
+### docgen
+
+- **Type:** ``boolean | 'vue-docgen-api' | 'vue-component-meta' | { plugin: 'vue-component-meta'; tsconfig: `${string}/tsconfig${string}.json` | `tsconfig${string}.json` }``
+- **Default:** `'vue-docgen-api'`
+
+**Deprecated:** Builder-side docgen is removed in Storybook 12. Runs only when `features.docgenServer` is inactive (explicitly set to `false`, or automatically disabled when a compatible TypeScript version is unavailable). See [Component Docgen](#component-docgen).
+
+## Framework Behavior
+
+### Runtime Template Alias
+
+`storybook-vue3-rsbuild` aliases `vue$` to `vue/dist/vue.esm-bundler.js` so components or stories relying on runtime template compilation work in the preview build.
+
+### Type Checking `.vue` SFCs
+
+`storybook-vue3-rsbuild` sets `typescript.skipCompiler: true` by default so generic `@rsbuild/plugin-type-check` (`ts-checker-rspack-plugin`) skips `.vue` single-file components. To type-check `.vue` files during Storybook builds, install `@esctn/vue-tsc-api` and override `typescript` in `.storybook/main.ts`:
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-vue3-rsbuild'
 
 const config: StorybookConfig = {
   framework: 'storybook-vue3-rsbuild',
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
+  // [!code highlight:9]
+  typescript: {
+    check: true,
+    skipCompiler: false,
+    checkOptions: {
+      tsCheckerOptions: {
+        typescript: { typescriptPath: '@esctn/vue-tsc-api' },
+      },
+    },
   },
 }
 
 export default config
 ```
 
-You're ready to go! Check the [Vue 3 sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vue3) for a complete reference, and explore the [Storybook docs](https://storybook.js.org/docs) for feature guides.
+### Component Docgen
 
-## Next Steps
-
-Now that Storybook is running, explore how to create stories for your Vue components:
-
-- **[Writing Stories](https://storybook.js.org/docs/writing-stories)**: Learn the Component Story Format (CSF).
-- **[Vue Essentials](https://storybook.js.org/docs/get-started/frameworks/vue3-vite)**: Specific guides for Vue development in Storybook.
-
-## Options
-
-Please refer to the [Configuration Guide](/guide/configuration#framework-options) for framework-specific options and defaults.
+Storybook enables [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) by default when a compatible TypeScript version is installed; see [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript). The deprecated `framework.options.docgen` setting runs only when `features.docgenServer` is inactive (set to `false` or disabled due to missing/incompatible TypeScript); `tsconfig` resolves relative to the project root (default `'tsconfig.json'`), and `'vue-component-meta'` falls back to `'vue-docgen-api'` if the compiler API is unavailable.

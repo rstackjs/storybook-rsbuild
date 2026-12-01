@@ -1,7 +1,9 @@
 # storybook-builder-rsbuild
 
-Check out [rstackjs/storybook-rsbuild](https://github.com/rstackjs/storybook-rsbuild) for documentation.
+Rsbuild builder for Storybook.
 
-## 🤖 Agent Skills
+Read the documentation at [storybook.rsbuild.rs](https://storybook.rsbuild.rs/guide/configuration).
 
-Using an AI coding agent? Install the agent skills for guided setup: `npx skills add rstackjs/agent-skills --skill storybook-rsbuild`
+## Agent Skills
+
+Install the Storybook Rsbuild skill for AI coding agents: `npx skills add rstackjs/agent-skills --skill storybook-rsbuild`
