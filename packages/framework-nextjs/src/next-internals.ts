@@ -31,4 +31,5 @@ export {
   SearchParamsContext,
 } from 'next/dist/shared/lib/hooks-client-context.shared-runtime.js'
 export { RouterContext } from 'next/dist/shared/lib/router-context.shared-runtime.js'
+export { formatUrl } from 'next/dist/shared/lib/router/utils/format-url.js'
 export { PAGE_SEGMENT_KEY } from 'next/dist/shared/lib/segment.js'

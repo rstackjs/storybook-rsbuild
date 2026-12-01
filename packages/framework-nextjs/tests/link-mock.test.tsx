@@ -118,6 +118,53 @@ describe('next/link mock', () => {
     )
   })
 
+  it('preserves search, protocol, hostname, port, host, auth, and URL instances via Next.js formatUrl', () => {
+    expect(
+      renderHref({
+        href: { pathname: '/search', search: '?q=test' },
+      }),
+    ).toBe('/search?q=test')
+    expect(
+      renderHref({
+        href: { pathname: '/search', search: 'q=test', query: { ignored: 1 } },
+      }),
+    ).toBe('/search?q=test')
+    expect(
+      renderHref({
+        href: {
+          protocol: 'https:',
+          hostname: 'example.com',
+          port: '8443',
+          pathname: '/docs',
+          search: '?v=1',
+          hash: '#top',
+        },
+      }),
+    ).toBe('https://example.com:8443/docs?v=1#top')
+    expect(
+      renderHref({
+        href: {
+          protocol: 'http',
+          auth: 'user:pass',
+          host: 'example.com:8080',
+          pathname: 'api',
+          query: { a: '1' },
+        },
+      }),
+    ).toBe('http://user:pass@example.com:8080/api?a=1')
+    expect(
+      renderHref({
+        href: new URL('https://example.com:8443/docs?q=1#top'),
+      }),
+    ).toBe('https://example.com:8443/docs?q=1#top')
+    expect(
+      renderHref({
+        href: '/users/[id]',
+        as: { pathname: '/users/123', search: '?tab=profile', hash: 'bio' },
+      }),
+    ).toBe('/users/123?tab=profile#bio')
+  })
+
   it('calls onClick before preventing default', () => {
     let defaultPreventedWhenHandlerRan: boolean | undefined
     const onClick = rs.fn((e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -232,6 +279,15 @@ describe('next/link mock', () => {
       expect(renderHref({ href: 'https://example.com/about' })).toBe(
         'https://example.com/about',
       )
+      expect(
+        renderHref({
+          href: {
+            protocol: 'https:',
+            hostname: 'example.com',
+            pathname: '/about',
+          },
+        }),
+      ).toBe('https://example.com/about')
       expect(renderHref({ href: '#section' })).toBe('#section')
     })
   })
