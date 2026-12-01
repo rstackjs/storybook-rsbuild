@@ -91,8 +91,19 @@ async function getGoogleFontFaceDeclarations(options, loadNextDep) {
       throw new Error(`Failed to fetch \`${fontFamily}\` from Google Fonts.`)
     }
 
+    const fontFaceId = loaderUtils.getHashDigest(url, 'md5', 'hex', 6)
+    const classNamesId = variable
+      ? loaderUtils.getHashDigest(
+          Buffer.from(JSON.stringify({ url, variable })),
+          'md5',
+          'hex',
+          6,
+        )
+      : fontFaceId
+
     return {
-      id: loaderUtils.getHashDigest(url, 'md5', 'hex', 6),
+      id: fontFaceId,
+      classNamesId,
       fontFamily,
       fontFaceCSS,
       weights,
@@ -290,26 +301,35 @@ function getCSSMeta(options) {
   }
 }
 
-function setFontDeclarationsInHead({ id, fontFaceCSS, classNamesCSS }) {
+function setFontDeclarationsInHead({
+  id,
+  classNamesId = id,
+  fontFaceCSS,
+  classNamesCSS,
+}) {
   const styleId = JSON.stringify(`font-face-${id}`)
-  const classNamesStyleId = JSON.stringify(`classnames-${id}`)
+  const classNamesStyleId = JSON.stringify(`classnames-${classNamesId}`)
   const fontFaceExpr = fontFaceCSS.includes(FONT_BASE_PLACEHOLDER)
     ? `${JSON.stringify(fontFaceCSS)}.replaceAll(${JSON.stringify(FONT_BASE_PLACEHOLDER)}, (typeof __webpack_public_path__ === 'string' && __webpack_public_path__) || './')`
     : JSON.stringify(fontFaceCSS)
 
   return `
-    if (typeof document !== 'undefined' && !document.getElementById(${styleId})) {
-      const fontDeclarations = ${fontFaceExpr};
-      const style = document.createElement('style');
-      style.setAttribute('id', ${styleId});
-      style.innerHTML = fontDeclarations;
-      document.head.appendChild(style);
+    if (typeof document !== 'undefined') {
+      if (!document.getElementById(${styleId})) {
+        const fontDeclarations = ${fontFaceExpr};
+        const style = document.createElement('style');
+        style.setAttribute('id', ${styleId});
+        style.innerHTML = fontDeclarations;
+        document.head.appendChild(style);
+      }
 
-      const classNamesCSS = ${JSON.stringify(classNamesCSS)};
-      const classNamesStyle = document.createElement('style');
-      classNamesStyle.setAttribute('id', ${classNamesStyleId});
-      classNamesStyle.innerHTML = classNamesCSS;
-      document.head.appendChild(classNamesStyle);
+      if (!document.getElementById(${classNamesStyleId})) {
+        const classNamesCSS = ${JSON.stringify(classNamesCSS)};
+        const classNamesStyle = document.createElement('style');
+        classNamesStyle.setAttribute('id', ${classNamesStyleId});
+        classNamesStyle.innerHTML = classNamesCSS;
+        document.head.appendChild(classNamesStyle);
+      }
     }
   `
 }
@@ -357,6 +377,7 @@ module.exports = async function storybookNextjsFontLoader() {
     ${setFontDeclarationsInHead({
       fontFaceCSS: cssMeta.fontFaceCSS,
       id: fontFaceDeclaration.id,
+      classNamesId: fontFaceDeclaration.classNamesId,
       classNamesCSS: cssMeta.classNamesCSS,
     })}
 

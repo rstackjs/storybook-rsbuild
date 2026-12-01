@@ -286,4 +286,115 @@ describe('storybook-nextjs-font-loader', () => {
       delete (globalThis as any).__SB_TEST_FETCH_GFONT
     }
   })
+
+  it('deduplicates Google font-face CSS while injecting distinct variable declarations', async () => {
+    const projectDir = makeTempDir()
+    const fetchSpy = rs.fn(
+      async () =>
+        `@font-face { font-family: 'Inter'; font-display: swap; src: url(https://fonts.gstatic.com/inter-vars.woff2); }`,
+    )
+    const googleDir = join(
+      projectDir,
+      'node_modules/next/dist/compiled/@next/font/dist/google',
+    )
+    const utilsDir = join(
+      projectDir,
+      'node_modules/next/dist/compiled/loader-utils3',
+    )
+    mkdirSync(googleDir, { recursive: true })
+    mkdirSync(utilsDir, { recursive: true })
+    writeFileSync(join(projectDir, 'package.json'), '{"name":"gfont-vars"}\n')
+    writeFileSync(
+      join(googleDir, 'validate-google-font-function-call.js'),
+      `exports.validateGoogleFontFunctionCall = (_family, props) => ({
+        fontFamily: 'Inter',
+        weights: ['400'],
+        styles: ['normal'],
+        selectedVariableAxes: undefined,
+        display: 'swap',
+        variable: props.variable,
+      })\n`,
+    )
+    writeFileSync(
+      join(googleDir, 'get-font-axes.js'),
+      `exports.getFontAxes = () => ({ wght: ['400'], ital: ['0'] })\n`,
+    )
+    writeFileSync(
+      join(googleDir, 'get-google-fonts-url.js'),
+      `exports.getGoogleFontsUrl = () => 'https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap&vars=1'\n`,
+    )
+    ;(globalThis as any).__SB_TEST_FETCH_GFONT_VARS = fetchSpy
+    writeFileSync(
+      join(googleDir, 'fetch-css-from-google-fonts.js'),
+      `exports.fetchCSSFromGoogleFonts = (...args) => globalThis.__SB_TEST_FETCH_GFONT_VARS(...args)\n`,
+    )
+    writeFileSync(
+      join(utilsDir, 'index.js'),
+      `const crypto = require('node:crypto')
+      exports.getHashDigest = (input, alg, enc, len) =>
+        crypto.createHash(alg).update(input).digest(enc).slice(0, len)\n`,
+    )
+
+    try {
+      const makeCtx = (variable: string) =>
+        makeLoaderContext({
+          query: {
+            path: 'app/layout.tsx',
+            import: 'Inter',
+            arguments: [{ subsets: ['latin'], variable }],
+          },
+          context: '/project/node_modules/next/font/google',
+          rootContext: projectDir,
+          projectDir,
+        })
+
+      const outA = await loader.call(makeCtx('--font-sans'))
+      const outB = await loader.call(makeCtx('--font-body'))
+
+      // Simulate loading both modules into the same preview document
+      const styles = new Map<string, { id: string; innerHTML: string }>()
+      const fakeDocument = {
+        getElementById: (id: string) => styles.get(id) ?? null,
+        createElement: () => {
+          const el = {
+            id: '',
+            innerHTML: '',
+            setAttribute(k: string, v: string) {
+              if (k === 'id') el.id = v
+            },
+          }
+          return el
+        },
+        head: {
+          appendChild(el: { id: string; innerHTML: string }) {
+            styles.set(el.id, el)
+          },
+        },
+      }
+
+      runInNewContext(outA, {
+        module: { exports: {} },
+        exports: {},
+        document: fakeDocument,
+      })
+      runInNewContext(outB, {
+        module: { exports: {} },
+        exports: {},
+        document: fakeDocument,
+      })
+
+      const allIds = [...styles.keys()]
+      expect(allIds.filter((id) => id.startsWith('font-face-'))).toHaveLength(1)
+      expect(allIds.filter((id) => id.startsWith('classnames-'))).toHaveLength(
+        2,
+      )
+      const combinedCSS = [...styles.values()]
+        .map((s) => s.innerHTML)
+        .join('\n')
+      expect(combinedCSS).toContain("--font-sans: 'Inter';")
+      expect(combinedCSS).toContain("--font-body: 'Inter';")
+    } finally {
+      delete (globalThis as any).__SB_TEST_FETCH_GFONT_VARS
+    }
+  })
 })
