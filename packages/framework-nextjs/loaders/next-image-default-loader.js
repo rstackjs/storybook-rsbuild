@@ -33,3 +33,25 @@ export function makeDefaultLoader(componentName) {
     return url.toString()
   }
 }
+
+/**
+ * Use the project's configured `images.loaderFile` when one is aliased onto
+ * `next/dist/shared/lib/image-loader`, falling back to Storybook's passthrough
+ * loader when Next.js's built-in optimizer (`__next_img_default`) is active.
+ */
+export function resolveFallbackLoader(
+  configuredImageLoaderModule,
+  componentName,
+) {
+  const configuredLoader =
+    configuredImageLoaderModule?.default?.default ??
+    configuredImageLoaderModule?.default ??
+    configuredImageLoaderModule
+  if (
+    typeof configuredLoader === 'function' &&
+    !('__next_img_default' in configuredLoader)
+  ) {
+    return configuredLoader
+  }
+  return makeDefaultLoader(componentName)
+}

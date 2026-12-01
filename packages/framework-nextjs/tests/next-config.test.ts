@@ -328,6 +328,9 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
       expect(devData.alias['next/dist/shared/lib/image-loader']).toBe(
         join(fixtureDir, 'custom-image-loader.js'),
       )
+      expect(devData.alias['next/dist/shared/lib/image-loader.js']).toBe(
+        join(fixtureDir, 'custom-image-loader.js'),
+      )
       expect(
         Object.keys(devData.alias).some((k) =>
           k.endsWith('server-async-storage.js$'),
