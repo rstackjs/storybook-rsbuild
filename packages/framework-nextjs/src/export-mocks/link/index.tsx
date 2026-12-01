@@ -67,6 +67,8 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
     legacyBehavior,
     locale,
     onClick,
+    onNavigate,
+    transitionTypes: _transitionTypes,
     children,
     ...rest
   },
@@ -85,6 +87,17 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
       return
     }
     e.preventDefault()
+    if (typeof onNavigate === 'function') {
+      let isDefaultPrevented = false
+      onNavigate({
+        preventDefault: () => {
+          isDefaultPrevented = true
+        },
+      })
+      if (isDefaultPrevented) {
+        return
+      }
+    }
     linkAction(hrefString, { replace, scroll, shallow, prefetch, locale })
   }
 

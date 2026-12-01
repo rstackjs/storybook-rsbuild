@@ -17,7 +17,12 @@ export function makeDefaultLoader(componentName) {
       )
     }
 
-    const url = new URL(src, globalThis.location?.href)
+    const base =
+      globalThis.location?.href &&
+      /^https?:\/\//i.test(globalThis.location.href)
+        ? globalThis.location.href
+        : 'http://localhost'
+    const url = new URL(src, base)
     if (!url.searchParams.has('w') && !url.searchParams.has('q')) {
       url.searchParams.set('w', width.toString())
       url.searchParams.set('q', quality.toString())
