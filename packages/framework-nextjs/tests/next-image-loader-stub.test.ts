@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'rstack/test'
 
 const PACKAGE_DIR = resolve(__dirname, '..')
@@ -14,12 +15,26 @@ const TINY_PNG = Buffer.from(
   'base64',
 )
 
+function evalDefaultExport(
+  esmCode: string,
+  publicPath?: string,
+): Record<string, unknown> | string {
+  const cjsCode = esmCode.replace('export default ', 'module.exports = ')
+  const mod = { exports: undefined as any }
+  const sandbox: Record<string, unknown> = { module: mod, exports: {} }
+  if (publicPath !== undefined) {
+    sandbox.__webpack_public_path__ = publicPath
+  }
+  runInNewContext(cjsCode, sandbox)
+  return mod.exports
+}
+
 describe('next-image-loader-stub', () => {
   it('exports raw = true', () => {
     expect(stubLoader.raw).toBe(true)
   })
 
-  it('emits image and returns StaticImageData with probed dimensions', () => {
+  it('emits image and returns StaticImageData with probed dimensions and public path support', () => {
     const emitted: Array<{ filename: string; content: Buffer }> = []
     const ctx = {
       rootContext: PACKAGE_DIR,
@@ -39,17 +54,28 @@ describe('next-image-loader-stub', () => {
     expect(emitted[0].filename).toBe('static/media/src/assets/logo.png')
     expect(emitted[0].content).toBe(TINY_PNG)
 
-    expect(code).toBe(
-      `export default ${JSON.stringify({
-        src: 'static/media/src/assets/logo.png',
-        height: 1,
-        width: 1,
-        blurDataURL: 'static/media/src/assets/logo.png',
-      })};`,
-    )
+    expect(evalDefaultExport(code)).toEqual({
+      src: 'static/media/src/assets/logo.png',
+      height: 1,
+      width: 1,
+      blurDataURL: 'static/media/src/assets/logo.png',
+    })
+    expect(evalDefaultExport(code, '')).toEqual({
+      src: 'static/media/src/assets/logo.png',
+      height: 1,
+      width: 1,
+      blurDataURL: 'static/media/src/assets/logo.png',
+    })
+    expect(evalDefaultExport(code, 'https://cdn.example.com/sb/')).toEqual({
+      src: 'https://cdn.example.com/sb/static/media/src/assets/logo.png',
+      height: 1,
+      width: 1,
+      blurDataURL:
+        'https://cdn.example.com/sb/static/media/src/assets/logo.png',
+    })
   })
 
-  it('returns a JSON-escaped bare string export when disableStaticImages is true', () => {
+  it('returns a JSON-escaped bare string export prefixed with public path when disableStaticImages is true', () => {
     const emitted: Array<{ filename: string; content: Buffer }> = []
     const ctx = {
       rootContext: PACKAGE_DIR,
@@ -70,8 +96,11 @@ describe('next-image-loader-stub', () => {
       "static/media/src/assets/user's-banner.png",
     )
     // Must be JSON.stringify'd so single quotes in filenames never break JS syntax
-    expect(code).toBe(
-      `const src = ${JSON.stringify("static/media/src/assets/user's-banner.png")}; export default src;`,
+    expect(evalDefaultExport(code)).toBe(
+      "static/media/src/assets/user's-banner.png",
+    )
+    expect(evalDefaultExport(code, 'https://cdn.example.com/sb/')).toBe(
+      "https://cdn.example.com/sb/static/media/src/assets/user's-banner.png",
     )
   })
 })
