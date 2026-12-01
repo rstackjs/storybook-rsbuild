@@ -1,6 +1,7 @@
 // Port: @storybook/nextjs-vite/src/export-mocks/headers/headers.ts
 import { fn } from 'storybook/test'
 import { HeadersAdapter } from '../../next-internals'
+import { createFulfilledAdapterPromise } from './thenable'
 
 class HeadersAdapterMock extends HeadersAdapter {
   constructor() {
@@ -36,13 +37,20 @@ class HeadersAdapterMock extends HeadersAdapter {
   )
 }
 
-let headersAdapterMock: HeadersAdapterMock
+let headersAdapterMock: HeadersAdapterMock | undefined
+let headersAdapterPromise:
+  (Promise<HeadersAdapterMock> & HeadersAdapterMock) | undefined
+
+function resetHeadersAdapter(): void {
+  headersAdapterMock = new HeadersAdapterMock()
+  headersAdapterPromise = createFulfilledAdapterPromise(headersAdapterMock)
+}
 
 export const headers = fn(() => {
-  if (!headersAdapterMock) {
-    headersAdapterMock = new HeadersAdapterMock()
+  if (headersAdapterPromise === undefined) {
+    resetHeadersAdapter()
   }
-  return headersAdapterMock
+  return headersAdapterPromise!
 }).mockName('next/headers::headers()')
 
 const originalRestore = headers.mockRestore.bind(headers)
@@ -50,6 +58,6 @@ const originalRestore = headers.mockRestore.bind(headers)
 // This fn is called by ./cookies to restore the headers in the right order
 headers.mockRestore = () => {
   originalRestore()
-  headersAdapterMock = new HeadersAdapterMock()
+  resetHeadersAdapter()
   return headers
 }
