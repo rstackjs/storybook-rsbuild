@@ -1,151 +1,90 @@
 # Troubleshooting
 
-## Deploy Storybook to a subdirectory or subpath
+Builder, Rsbuild, and Rspack-specific diagnostics and workarounds.
 
-> Since v3.3.3. In v3.3.2 and earlier, the default `assetPrefix` was `'/'` (absolute), which required manual configuration for subdirectory deployment.
+## Inspecting the Resolved Rsbuild and Rspack Config
 
-The Rsbuild builder uses relative asset paths by default — the same as the official Vite (`base: './'`) and webpack (`publicPath: ''`) builders. Storybook can be deployed to any subdirectory (e.g., `https://example.com/storybook/`) without extra configuration.
+Enable Rsbuild's [CLI debug mode](https://rsbuild.rs/guide/debug/debug-mode) to write the resolved Rsbuild and Rspack configurations to disk and print their file paths:
 
-## Serving static assets from a CDN
+```bash
+DEBUG=rsbuild storybook dev
+DEBUG=rsbuild storybook build
+```
 
-> Since v3.3.3. In v3.3.2 and earlier, this was not supported.
+## MSW Integration and Lazy Compilation
 
-To serve Storybook's JS/CSS bundles from a separate CDN origin (e.g., `https://cdn.example.com/assets/`), set [`output.assetPrefix`](https://rsbuild.rs/config/output/asset-prefix) to the CDN URL:
+When `mockServiceWorker.js` exists in any `staticDirs` entry, the builder disables `lazyCompilation` (`false`) during `storybook dev` and logs a startup warning.
 
-```js
-import { mergeRsbuildConfig } from '@rsbuild/core'
+MSW's Service Worker intercepts every `fetch` from the preview iframe, including Rspack's lazy-compilation RPC (`POST /_rspack/lazy/trigger`). Re-issuing a cloned request through the Service Worker causes the dev server to abort the connection, which can leave cold story loads blank.
+
+If you do not explicitly set `lazyCompilation`, keeping the automatic fallback is safest. To re-enable lazy compilation alongside MSW, set `lazyCompilation` explicitly in builder options (explicit configuration overrides MSW auto-disable):
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
-  // --snip--
-  rsbuildFinal: (config) => {
-    return mergeRsbuildConfig(config, {
-      output: {
-        assetPrefix: 'https://cdn.example.com/',
-      },
-    })
-  },
-  // --snip--
-}
-```
-
-The preview template correctly handles absolute URLs, so JS/CSS bundles will be loaded from the CDN while `iframe.html` can remain on the origin server. Note that the CDN must serve appropriate [CORS headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) since the bundles are loaded via ES module imports.
-
-> [!NOTE]
-> This is an improvement over the [official webpack5 builder](https://github.com/storybookjs/storybook/issues/23481), which does not support CDN asset hosting due to its template always prepending `./` to import paths.
-
-## `Template.toString()` shows compiled code in Docs source snippet
-
-When using the CSF 2 `Template.bind({})` pattern and `Template.toString()` to display source code in the Docs addon, the snippet shows bundler-compiled output instead of your original source.
-
-This is expected — `Function.prototype.toString()` serializes the **runtime** function, which has already been transformed by the bundler. This is not specific to the Rsbuild builder; the same happens with webpack and Vite.
-
-Storybook recommends using the [CSF 3 format](https://storybook.js.org/docs/api/csf) with the automatic source snippet feature, or manually providing source code through [docs source parameters](https://storybook.js.org/docs/api/doc-blocks/doc-block-source). See the [Storybook Docs documentation](https://storybook.js.org/docs/writing-docs/autodocs) for more details.
-
-## Build errors from unexpected files
-
-> [!NOTE]
-> This issue mostly affects older Rspack versions. Modern Rspack handles `webpackInclude` correctly.
-
-If you encounter issues where Rspack bundles files it shouldn't (like Markdown files in unexpected places), you can use `rspack.IgnorePlugin` to exclude them.
-
-```js
-// .storybook/main.js
-import path from 'path'
-import { mergeRsbuildConfig } from '@rsbuild/core'
-
-export default {
-  framework: 'storybook-react-rsbuild',
-  async rsbuildFinal(config) {
-    return mergeRsbuildConfig(config, {
-      tools: {
-        rspack: (config, { addRules, appendPlugins, rspack, mergeConfig }) => {
-          return mergeConfig(config, {
-            plugins: [
-              new rspack.IgnorePlugin({
-                checkResource: (resource, context) => {
-                  const absPathHasExt = path.extname(resource)
-                  if (absPathHasExt === '.md') {
-                    return true
-                  }
-
-                  return false
-                },
-              }),
-            ],
-          })
-        },
-      },
-    })
-  },
-}
-```
-
-## MSW integration and lazy compilation
-
-When `mockServiceWorker.js` is found in one of the `staticDirs` entries — the convention used by [`msw-storybook-addon`](https://github.com/mswjs/msw-storybook-addon) and any hand-rolled MSW setup — the builder automatically disables lazy compilation and logs a warning at startup.
-
-This is necessary because MSW's Service Worker intercepts every `fetch` from the preview iframe, including the dev-server's lazy-compilation RPC (`POST /lazy-compilation-using-`). The SW's passthrough re-issues a fresh `fetch(clonedRequest)` that the dev-server aborts, which can leave stories stuck on a blank iframe during cold loads. The issue is rooted in how the lazy-compilation runtime talks to the dev-server via a stateful RPC channel — not a defect of the builder itself — and also affects the official `@storybook/builder-webpack5` when lazy compilation is manually enabled. A related failure mode is discussed upstream in [mswjs/msw#834](https://github.com/mswjs/msw/issues/834) (SW intercepting dev-server HMR SSE).
-
-Leaving the auto-disable in place is the safest choice. If you never explicitly set `lazyCompilation`, no action is required on your side.
-
-If your project needs lazy compilation alongside MSW, set `lazyCompilation` explicitly in your builder options — an explicit value always takes priority over the MSW auto-disable:
-
-```ts
-// .storybook/main.ts
-export default {
   framework: {
+    name: 'storybook-react-rsbuild',
     options: {
       builder: {
-        // Opt back in — expect occasional blank iframes on cold loads.
-        lazyCompilation: { entries: false },
+        lazyCompilation: { entries: false }, // [!code highlight]
       },
     },
   },
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
 }
+
+export default config
 ```
 
-When you opt back in, patch `public/mockServiceWorker.js` to let lazy-compilation RPC bypass MSW. Add this guard at the top of the `fetch` event listener, before MSW's own logic runs:
+Then bypass `/_rspack/lazy/trigger` at the top of the `fetch` listener in `public/mockServiceWorker.js`:
 
-```js
-// public/mockServiceWorker.js
+```js title="public/mockServiceWorker.js"
 self.addEventListener('fetch', function (event) {
-  // Let Rspack / webpack's lazy-compilation RPC bypass MSW so the
-  // dev-server sees the original client request, not a re-issued clone.
-  if (event.request.url.includes('/lazy-compilation-using-')) {
+  // [!code ++:3]
+  if (event.request.url.includes('/_rspack/lazy/trigger')) {
     return
   }
   // ...existing MSW handler logic
 })
 ```
 
-Caveats:
+Running `msw init` overwrites `mockServiceWorker.js`, so re-apply or automate this guard after upgrading MSW.
 
-- `msw init` regenerates `mockServiceWorker.js` and will overwrite the patch. Re-apply it after upgrading MSW, or automate via a postinstall script that appends the guard if it is missing.
-- The bypass is scoped strictly to the lazy-compilation path; normal story requests still go through MSW and your handlers behave as before.
-- The substring match covers both the Rspack implementation (same-origin `POST /lazy-compilation-using-`) and webpack5's (dedicated random-port `GET /lazy-compilation-using-<module-path>`), so the same guard also works if you ever move to the official webpack5 builder with lazy compilation enabled.
+## Subpath Deployment and CDN Asset Hosting
 
-## Why do sandboxes use `getAbsolutePath` to resolve the framework?
+`storybook-builder-rsbuild` defaults `output.assetPrefix` and `dev.assetPrefix` to `''` so relative asset URLs resolve under any subpath (for example, `https://example.com/storybook/`).
 
-See [Storybook's FAQ](https://storybook.js.org/docs/faq#how-do-i-fix-module-resolution-in-special-environments) for the explanation.
+To host JS and CSS bundles on a separate CDN origin while keeping `iframe.html` on the app origin, set [`output.assetPrefix`](https://rsbuild.rs/config/output/asset-prefix) inside `rsbuildFinal` (inherited `output.assetPrefix` is stripped before merging):
 
-## How can I inspect the Rsbuild or Rspack config used by Storybook?
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
-Rsbuild offers a [CLI debug mode](https://rsbuild.rs/guide/debug/debug-mode). Enable it when running Storybook to dump the generated configuration paths.
+const config: StorybookConfig = {
+  framework: 'storybook-react-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      output: {
+        assetPrefix: 'https://cdn.example.com/storybook/', // [!code highlight]
+      },
+    }),
+}
 
-In development:
-
-```bash
-DEBUG=rsbuild storybook dev
+export default config
 ```
 
-In production:
+`preview.ejs` preserves `https://`, `http://`, and `/` module import paths. Ensure the CDN serves [CORS headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) (`Access-Control-Allow-Origin`) because bundles load via ES module imports.
 
-```bash
-DEBUG=rsbuild storybook build
-```
+## App-Only Plugins or Stripped Inherited Config
 
-Check the CLI output to see where the Rsbuild and Rspack configs are written.
+- **Skip app-only plugins**: Storybook CLI sets `process.env.STORYBOOK` to `'true'` before loading project configurations. Gate app-only plugins or function-form `tools.rspack` logic with `if (!process.env.STORYBOOK)` in `rsbuild.config.ts`.
+- **Isolate Storybook-safe settings**: Function-form `tools.rspack` entries cannot be inspected by `stripInheritedConfig`. Define a dedicated [Rsbuild environment](https://rsbuild.rs/config/environments) and select it with `core.builder.options.environment` (or `framework.options.builder.environment`).
+- **Restore stripped fields**: Fields stripped from inherited configs (`source.entry`, `output.distPath`, `output.filename`, `output.cleanDistPath`, `output.externals`, `output.assetPrefix`, `server.publicDir`, `dev.*`, `tools.htmlPlugin`, `tools.rspack.output.*`) can be re-applied in `rsbuildFinal`. See [Inherited Rsbuild Configuration](/guide/configuration#inherited-rsbuild-configuration).
 
-## Can I use this builder with Rspack directly?
+## Module Resolution in Monorepos
 
-Yes. Rsbuild is built on Rspack, so you can feed your Rspack configuration into the Rsbuild builder. Follow the [Rspack integration guide](/guide/integrations/rspack) to learn how.
+In pnpm monorepos, packages may need explicit resolution relative to `.storybook/main.ts`. See [Storybook's module resolution FAQ](https://storybook.js.org/docs/faq#how-do-i-fix-module-resolution-in-special-environments).

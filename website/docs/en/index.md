@@ -16,22 +16,22 @@ hero:
     src: /storybook-rsbuild.svg
     alt: Storybook Rsbuild Logo
 features:
-  - title: Coherent configuration
-    details: Share one Rsbuild setup between your app and Storybook, and extend it only when you need to.
+  - title: Shared Build Config
+    details: Automatically inherits your rsbuild.config.* while keeping Storybook's preview build isolated.
     icon: 🧬
-  - title: Multi-framework support
-    details: Work with React, Vue, Lit, and other popular web frameworks out of the box.
-    icon: 🌈
-  - title: Works with Rspack and webpack 5
-    details: Use Rsbuild directly or plug into existing webpack 5 and Rspack projects.
-    icon: 🦀
-  - title: Compatible with webpack addons
-    details: Keep using your favorite webpack 5 Storybook addons without extra configuration.
-    icon: 🧩
-  - title: Lightning fast build speeds
-    details: Experience significantly faster build times with Rspack's optimized bundling engine.
+  - title: Fast Rspack Builds
+    details: Powered by Rspack with lazy compilation in dev and optional persistent filesystem caching.
     icon: 🚀
-  - title: Modern development experience
-    details: Built-in TypeScript support, CSS modules, and asset handling for a smooth developer workflow.
+  - title: Multi-Framework Support
+    details: Framework packages for React, Vue 3, Web Components, React Native Web, and HTML.
+    icon: 🌈
+  - title: Rstack Ecosystem
+    details: Dedicated addons to reuse configuration from Rstack, Rslib, and Modern.js projects.
+    icon: 🦀
+  - title: Webpack Addon Support
+    details: Run webpackFinal hooks from webpack-based Storybook addons via webpackAddons.
+    icon: 🧩
+  - title: Full Storybook Compatibility
+    details: Supports server-side docgen, sb.mock(), and Chromatic TurboSnap out of the box.
     icon: 💎
 ---

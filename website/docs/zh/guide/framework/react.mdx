@@ -2,21 +2,29 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # React
 
-Storybook for React & Rsbuild 让你能够使用应用已经依赖的 Rsbuild 工具链，独立地开发和测试 React 组件。
+`storybook-react-rsbuild` 使用 Storybook 和 Rsbuild 构建 React 组件 stories。完整示例可参考 [React 18 sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-18)。
 
-## 环境要求
+## 环境要求 {#requirements}
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
-      <th>Version</th>
+      <th>要求</th>
+      <th>版本</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`react`</td>
-      <td>≥ 18</td>
+      <td>^18.0.0 或 ^19.0.0</td>
+    </tr>
+    <tr>
+      <td>`react-dom`</td>
+      <td>^18.0.0 或 ^19.0.0</td>
     </tr>
     <tr>
       <td>`@rsbuild/core`</td>
@@ -30,48 +38,74 @@ Storybook for React & Rsbuild 让你能够使用应用已经依赖的 Rsbuild �
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## 快速开始
+## 安装与配置 {#setup}
 
-在一个已有的、由 Rsbuild 驱动的 React 项目中执行以下步骤。
-
-### 安装
-
-安装 framework 包和 `@rsbuild/core`。尽管 `storybook-react-rsbuild` 已将 `@rsbuild/core` 声明为 peer dependency，但仍建议将其作为直接的 dev dependency 列出，以便版本锁定与 lockfile 审计保持清晰明确。
+在你的 Rsbuild React 项目中安装 `storybook-react-rsbuild` 和 `@rsbuild/core`：
 
 <PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
 
-### 配置 `.storybook/main.ts` {#configure-storybookmaints}
+`storybook-react-rsbuild` 不会内置或自动注册 `@rsbuild/plugin-react`。如果项目中的 `rsbuild.config.ts` 尚未配置 `pluginReact()`，请安装 `@rsbuild/plugin-react`（`^2.0.0`）并在 `rsbuild.config.ts` 或 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中注册 `pluginReact()`。
 
-```js
-import { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+配置 `.storybook/main.ts`：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
+  framework: 'storybook-react-rsbuild', // [!code highlight]
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
-  },
 }
 
 export default config
 ```
 
-就是这么简单！可以查看 [React 18](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-18) sandbox 获取完整示例，并继续通过 [Storybook 文档](https://storybook.js.org/docs)深入学习。
+通用的 `main.ts` 配置和 CSF 用法请参阅 [Storybook Configure](https://storybook.js.org/docs/configure) 和 [Writing Stories](https://storybook.js.org/docs/writing-stories)。
 
-## 后续步骤
+## 配置 {#options}
 
-现在你已经搭建好了构建系统，接下来学习如何编写 story 并为组件撰写文档：
+在 `.storybook/main.ts` 中配置 `framework.options`：
 
-- **[编写 Stories](https://storybook.js.org/docs/writing-stories)**：了解 Component Story Format（CSF）的基础知识。
-- **[自动文档](https://storybook.js.org/docs/writing-docs/autodocs)**：从组件自动生成文档。
+### builder
 
-## 选项
+- **类型：** `BuilderOptions`
+- **默认值：** `{}`
 
-framework 特定的选项及其默认值，请参阅[配置指南](/guide/configuration#framework-options)。
+传递给 `storybook-builder-rsbuild` 的选项。请参阅 [`core.builder.options`](/guide/configuration#corebuilderoptions)。
+
+### strictMode
+
+- **类型：** `boolean`
+- **默认值：** `false`
+
+使用 `<React.StrictMode>` 包裹渲染的 stories。
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: {
+    name: 'storybook-react-rsbuild',
+    options: {
+      strictMode: true, // [!code highlight]
+    },
+  },
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+}
+
+export default config
+```
+
+## 组件 docgen {#component-docgen}
+
+Storybook 默认启用服务端 docgen（[`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)），详见 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。可选的 `react-docgen` 和 `react-docgen-typescript` peer dependencies 仅在通过 `features.docgenServer: false` 退回 builder 侧 docgen 时才需要安装。

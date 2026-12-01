@@ -2,21 +2,29 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # React
 
-Storybook for React & Rsbuild lets you develop and test React components in isolation using the Rsbuild toolchain your app already relies on.
+`storybook-react-rsbuild` builds React component stories with Storybook and Rsbuild. See the [React 18 sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-18) for a working setup.
 
 ## Requirements
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
+      <th>Requirement</th>
       <th>Version</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`react`</td>
-      <td>≥ 18</td>
+      <td>^18.0.0 or ^19.0.0</td>
+    </tr>
+    <tr>
+      <td>`react-dom`</td>
+      <td>^18.0.0 or ^19.0.0</td>
     </tr>
     <tr>
       <td>`@rsbuild/core`</td>
@@ -30,48 +38,74 @@ Storybook for React & Rsbuild lets you develop and test React components in isol
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## Getting started
+## Setup
 
-Follow these steps inside an existing Rsbuild-powered React project.
-
-### Installation
-
-Install the framework package and `@rsbuild/core`. Even though `storybook-react-rsbuild` declares `@rsbuild/core` as a peer, list it as a direct dev dependency so version pins and lockfile audits remain unambiguous.
+Install `storybook-react-rsbuild` and `@rsbuild/core` in your Rsbuild React project:
 
 <PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
 
-### Configure `.storybook/main.ts`
+`storybook-react-rsbuild` does not bundle or register `@rsbuild/plugin-react`. If your project does not already define an `rsbuild.config.ts` with `pluginReact()`, install `@rsbuild/plugin-react` (`^2.0.0`) and register `pluginReact()` in `rsbuild.config.ts` or [`rsbuildFinal`](/guide/configuration#rsbuildfinal).
 
-```js
-import { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+Configure `.storybook/main.ts`:
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
 
 const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
+  framework: 'storybook-react-rsbuild', // [!code highlight]
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
-  },
 }
 
 export default config
 ```
 
-That's it! Explore the [React 18](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-18) sandbox for a full example, and continue learning from the [Storybook documentation](https://storybook.js.org/docs).
-
-## Next Steps
-
-Now that you've set up the build system, learn how to write stories and document your components:
-
-- **[Writing Stories](https://storybook.js.org/docs/writing-stories)**: Learn the basics of Component Story Format (CSF).
-- **[Auto-docs](https://storybook.js.org/docs/writing-docs/autodocs)**: Automatically generate documentation from your components.
+See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing Stories](https://storybook.js.org/docs/writing-stories) for general `main.ts` and CSF usage.
 
 ## Options
 
-Please refer to the [Configuration Guide](/guide/configuration#framework-options) for framework-specific options and defaults.
+Configure `framework.options` in `.storybook/main.ts`:
+
+### builder
+
+- **Type:** `BuilderOptions`
+- **Default:** `{}`
+
+Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/guide/configuration#corebuilderoptions).
+
+### strictMode
+
+- **Type:** `boolean`
+- **Default:** `false`
+
+Wraps rendered stories in `<React.StrictMode>`.
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-react-rsbuild'
+
+const config: StorybookConfig = {
+  framework: {
+    name: 'storybook-react-rsbuild',
+    options: {
+      strictMode: true, // [!code highlight]
+    },
+  },
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+}
+
+export default config
+```
+
+## Component Docgen
+
+Storybook enables server-side docgen ([`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)) by default; see [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript). The optional `react-docgen` and `react-docgen-typescript` peer dependencies are only required when opting out via `features.docgenServer: false`.

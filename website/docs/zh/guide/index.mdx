@@ -1,151 +1,110 @@
 import { PackageManagerTabs, PeerRange } from '@theme'
 
-# 快速上手
+# 快速开始
 
-![Storybook Rsbuild](https://github.com/rstackjs/storybook-rsbuild/assets/7237365/00165054-9e3e-4a15-8a99-27985989b9d2)
+Storybook Rsbuild 基于 [Rsbuild](https://rsbuild.rs) 和 Rspack 运行 Storybook，并复用项目现有的 `rsbuild.config.*` 配置。
 
-<p style={{ display: 'flex', gap: '5px' }}>
-  <a href="https://www.npmjs.com/package/storybook-builder-rsbuild">
-    <img
-      src="https://img.shields.io/npm/v/storybook-builder-rsbuild?style=flat-square&color=ff4785"
-      alt="latest version"
-    />
-  </a>
-  <a href="https://npmcharts.com/compare/storybook-builder-rsbuild,storybook-react-rsbuild,storybook-react-vue,storybook-vue3-rsbuild,storybook-vue3-rsbuild?interval=7&log=false">
-    <img
-      src="https://img.shields.io/npm/dm/storybook-builder-rsbuild?style=flat-square&color=%23ff4785"
-      alt="NPM downloads per month"
-    />
-  </a>
-  <a href="https://github.com/rstackjs/storybook-rsbuild/blob/main/LICENSE">
-    <img
-      src="https://img.shields.io/npm/l/storybook-builder-rsbuild?style=flat-square&color=%23ff4785"
-      alt="license"
-    />
-  </a>
-</p>
+## 环境要求 {#requirements}
 
-:::info Storybook 版本
+<table style={{ maxWidth: '520px' }}>
+  <thead>
+    <tr>
+      <th>依赖</th>
+      <th>版本</th>
+      <th>适用范围</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+      <td>所有包</td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+      <td>Storybook 核心</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+      <td>Rsbuild 运行时</td>
+    </tr>
+  </tbody>
+</table>
 
-`main` 分支提供面向 Storybook v11 的 Rsbuild builder 以及各 framework 集成。请使用下表匹配你的 Storybook 版本，并在升级到 v11 前阅读[官方迁移指南](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100)。
+React、Vue 3、Web Components 和 React Native Web 这些 framework 包还需要安装 `typescript` <PeerRange name="typescript" />。
 
-| Storybook | Storybook Rsbuild                                               |
-| --------- | --------------------------------------------------------------- |
-| v11       | [^4.0.0](https://github.com/rstackjs/storybook-rsbuild)         |
-| v10       | [^3.0.0](https://github.com/rstackjs/storybook-rsbuild/tree/v3) |
-| v9        | [^2.0.0](https://github.com/rstackjs/storybook-rsbuild/tree/v2) |
-| v8        | [^1.0.0](https://github.com/rstackjs/storybook-rsbuild/tree/v1) |
-
-:::
-
-Storybook Rsbuild 让你能够使用 [Rsbuild](https://rsbuild.rs) 作为 Storybook 的构建引擎，从而获得更快的启动和构建速度。
-
-:::tip 在使用 AI 编程助手？
-如果你使用 [Claude Code](https://code.claude.com)、[Codex](https://openai.com/codex)、[OpenCode](https://opencode.ai) 或其他 AI 编程助手，可以安装我们的 agent skills 以获得引导式的安装与迁移：
+:::tip Agent Skills
+为编程 agent 安装 `storybook-rsbuild` skill，以获取针对当前仓库的安装、配置与迁移指引：
 
 <PackageManagerTabs
   command="skills add rstackjs/agent-skills --skill storybook-rsbuild"
   dlx
 />
-
-这些 skills 会教你的 agent 如何配置 `rsbuildFinal`、设置 framework 集成，以及从 webpack/Vite 迁移。
 :::
 
-## 快速开始
+## 快速上手 {#quick-start}
 
-最快的上手方式是使用 Storybook CLI。
+### 新建 Rsbuild 项目 {#new-rsbuild-project}
 
-### 新项目
-
-如果你正在搭建一个新项目，我们推荐先创建一个 Rsbuild 项目，然后再添加 Storybook。
+先创建一个 Rsbuild 项目，然后在项目根目录初始化 Storybook：
 
 ```bash
-# 1. Create a new Rsbuild project
 npm create rsbuild@latest
-
-# 2. Initialize Storybook (in the project root)
 npx storybook@latest init
 ```
 
-Storybook 会检测到 Rsbuild 并自动为你配置 `storybook-builder-rsbuild`，同时还会向你的项目添加示例 stories。若想了解生成的文件，请查看 [Storybook 项目结构](https://storybook.js.org/docs/configure/user-interface/sidebar-and-urls)。
+Storybook CLI 会检测 Rsbuild 并为你的技术栈配置相应的 framework 包（例如 `storybook-react-rsbuild`）。生成的 `.storybook/` 目录结构请参阅 Storybook 官方的 [Setup](https://storybook.js.org/docs/get-started/setup) 和 [Configure](https://storybook.js.org/docs/configure) 指南。
 
-### 已有项目
+### 已有项目 {#existing-project}
 
-如果你正在将一个已有的 Storybook 项目迁移到 Rsbuild，请安装相应的 framework 包并更新你的 `.storybook/main.ts`。
+安装 `@rsbuild/core` 以及与你的渲染器匹配的 framework 包（每个 framework 包都直接依赖 `storybook-builder-rsbuild`，因此无需单独安装 builder）：
 
-:::tip 复用现有的 Rsbuild 配置
-如果项目在 Storybook 运行目录中已有 `rsbuild.config.ts`，Storybook Rsbuild 会自动检测它并合并到 preview build 中。你无需在 `rsbuildFinal` 中重复配置其中的 plugins 或 aliases；如果配置位于其他位置，请设置 builder option `rsbuildConfigPath`。
-:::
+- 请参考对应的 framework 配置指南：[React](/guide/framework/react)、[Vue](/guide/framework/vue)、[Web Components](/guide/framework/web-components)、[原生 JS/TS](/guide/framework/vanilla) 或 [React Native Web](/guide/framework/react-native-web)。
+- 如果你正在从 Webpack 5 或 Vite 切换过来，或准备从 v3 升级，请参阅[迁移指南](/guide/migration)。
 
-详细的迁移指南请参阅 **[Frameworks](/guide/framework/react)** 章节。
+当工作目录中存在 `rsbuild.config.*` 文件时，builder 会在剥离不兼容字段后自动加载并合并该配置。如需指定 `rsbuildConfigPath` 或选择特定的 `environment`，请参阅 [`core.builder.options`](/guide/configuration#corebuilderoptions)。
 
-## 包
+## 包与示例 sandboxes {#packages-and-sandboxes}
 
-| Package                                                                                                                       | 提供的能力                                 |
-| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| [storybook-builder-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/builder-rsbuild)                 | 由 Rsbuild 驱动的 Storybook builder        |
-| [storybook-react-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-react)                   | 为 Rsbuild 配置的 React framework 集成     |
-| [storybook-vue3-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-vue3)                     | 为 Rsbuild 配置的 Vue 3 framework 集成     |
-| [storybook-html-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-html)                     | 原生 JavaScript/TypeScript 集成            |
-| [storybook-web-components-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-web-components) | Lit 与 Web Components 集成                 |
-| [storybook-addon-rslib](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rslib)                         | 在 Storybook 中复用 Rslib 配置的 addon     |
-| [storybook-addon-rstack](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rstack)                       | 在 Storybook 中复用 Rstack 配置的 addon    |
-| [storybook-addon-modernjs](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-modernjs)                   | 在 Storybook 中复用 Modern.js 配置的 addon |
+| 包                                                                                                                                    | 用途                                                              | 文档                                                  | Sandboxes                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`storybook-builder-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/builder-rsbuild)                       | 基于 Rsbuild / Rspack 的核心 Storybook builder                    | [配置](/guide/configuration)                          | [`react-testing`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing)                                                                                                                                                                                                                                         |
+| [`storybook-react-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-react)                         | React framework（`^18.0.0 \|\| ^19.0.0`）                         | [React](/guide/framework/react)                       | [`react-18`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-18)                                                                                                                                                                                                                                                   |
+| [`storybook-vue3-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-vue3)                           | Vue 3 framework（`^3.0.0`）                                       | [Vue](/guide/framework/vue)                           | [`vue3`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vue3)                                                                                                                                                                                                                                                           |
+| [`storybook-web-components-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-web-components)       | Web Components / Lit framework                                    | [Web Components](/guide/framework/web-components)     | [`lit`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/lit)                                                                                                                                                                                                                                                             |
+| [`storybook-html-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-html)                           | HTML 与原生 TypeScript framework                                  | [原生 JS/TS](/guide/framework/vanilla)                | [`vanilla-ts`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vanilla-ts)                                                                                                                                                                                                                                               |
+| [`storybook-react-native-web-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-react-native-web)   | React Native Web framework（扩展自 `storybook-react-rsbuild`）    | [React Native Web](/guide/framework/react-native-web) | [`react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)                                                                                                                                                                                                                                   |
+| [`rsbuild-plugin-react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/rsbuild-plugin-react-native-web) | 供 `storybook-react-native-web-rsbuild` 使用的独立 Rsbuild plugin | [React Native Web](/guide/framework/react-native-web) | [`react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)                                                                                                                                                                                                                                   |
+| [`storybook-addon-rstack`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rstack)                             | 从 `rstack.config.*` 继承应用或库配置                             | [Rstack](/guide/integrations/rstack)                  | [`rstack-react`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react), [`rstack-react-component`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react-component)                                                                                                                     |
+| [`storybook-addon-rslib`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rslib)                               | 从 `rslib.config.*` 继承库配置                                    | [Rslib](/guide/integrations/rslib)                    | [`rslib-react-component`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-component), [`rslib-vue3-component`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-vue3-component), [`rslib-react-mf`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf) |
+| [`storybook-addon-modernjs`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-modernjs)                         | 从 `modern.config.*` 继承 `environments.client`                   | [Modern.js](/guide/integrations/modernjs)             | [`modernjs-react`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/modernjs-react), [`modernjs-react-mf`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/modernjs-react-mf)                                                                                                                           |
 
-## 使用
+如果项目需要通过 `tools.rspack` 复用现有的 `rspack.config.*` 或 `webpack.config.*`，可以参考 [Rspack/webpack 集成指南](/guide/integrations/rspack) 与 [`rspack-react-18`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rspack-react-18) sandbox。
 
-:::info Peer dependency 要求
+## 版本支持 {#version-support}
 
-**`@rsbuild/core`** <PeerRange name="@rsbuild/core" /> — Storybook Rsbuild 依赖稳定版 Rsbuild 运行时。背景信息请参阅 [2.0 发布公告](https://rsbuild.rs/blog/v2-0)。
+`storybook-rsbuild` 的 minor 版本与 Storybook 的 minor 版本保持对应（`4.0.x` 对应 Storybook `11.0`，`4.1.x` 对应 `11.1`，以此类推）。
 
-**`storybook`** <PeerRange name="storybook" /> — 该范围与内置 `@storybook/*` 包的 `storybook` peer 保持一致，并随 Storybook 发版同步更新。Storybook Rsbuild 的 minor 版本号与其对应的 Storybook minor 版本号保持一致：4.0.x 对应 Storybook 11.0，4.1.x 将对应 Storybook 11.1，以此类推。升级指引可参阅 [Storybook 迁移指南](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100)。
+| 版本 | Storybook | Rsbuild | Node.js      | 文档 / 源码                                                                                                                                               |
+| ---- | --------- | ------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v4` | `v11`     | `2`     | `>= 22.12.0` | 当前版本（`main`）                                                                                                                                        |
+| `v3` | `v10`     | `1.5–2` | `>= 18`      | [`v3` 分支](https://github.com/rstackjs/storybook-rsbuild/tree/v3)                                                                                        |
+| `v2` | `v9`      | `1`     | `>= 18`      | [v2 文档](https://storybook-v2.rsbuild.rs/) / [`v2` 分支](https://github.com/rstackjs/storybook-rsbuild/tree/v2)                                          |
+| `v1` | `v8`      | `1`     | `>= 18`      | [v1 文档](https://github.com/rstackjs/storybook-rsbuild/blob/v1/website/docs/guide/) / [`v1` 分支](https://github.com/rstackjs/storybook-rsbuild/tree/v1) |
 
-:::
+关于破坏性变更与升级步骤，请参阅[迁移指南](/guide/migration)以及 Storybook 官方的 [v10 到 v11 迁移指南](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100)。
 
-`storybook-react-rsbuild`、`storybook-vue3-rsbuild` 等 framework 包已经内置了 `storybook-builder-rsbuild`，你无需直接安装它。
+## Storybook 官方文档 {#storybook-documentation}
 
-使用下列 framework 指南将 Storybook Rsbuild 接入你的项目。
+对于与 framework 无关的 Storybook 用法与运行时特性，请参阅 Storybook 官方文档：
 
-## 与 framework 一起使用
-
-### React
-
-参见[集成 React](/guide/framework/react)。
-
-### Vue
-
-参见[集成 Vue](/guide/framework/vue)。
-
-### 原生 JS/TS
-
-参见[集成原生 JavaScript / TypeScript](/guide/framework/vanilla)。
-
-### Web components
-
-参见[集成 web components（Lit）](/guide/framework/web-components)。
-
-## 集成
-
-### 与 Modern.js
-
-在 Storybook 中复用你已有的 Modern.js 配置。
-
-参见[集成 Modern.js](/guide/integrations/modernjs)。
-
-### 与 Rslib
-
-在 Storybook 中复用你已有的 Rslib 配置。
-
-参见[集成 Rslib](/guide/integrations/rslib)。
-
-### 与 Rstack
-
-在 Storybook 中复用 Rstack 配置中的 app 或 library 定义。
-
-参见[集成 Rstack](/guide/integrations/rstack)。
-
-### 与 Rspack
-
-将 Storybook Rsbuild 连接到已有的 Rspack 配置。
-
-参见[集成 Rspack](/guide/integrations/rspack)。
+- [Configure Storybook](https://storybook.js.org/docs/configure)
+- [Writing Stories and CSF](https://storybook.js.org/docs/writing-stories/csf)
+- [Autodocs](https://storybook.js.org/docs/writing-docs/autodocs)
+- [Addons](https://storybook.js.org/docs/addons)

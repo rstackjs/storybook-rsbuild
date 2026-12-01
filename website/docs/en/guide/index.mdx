@@ -1,151 +1,110 @@
 import { PackageManagerTabs, PeerRange } from '@theme'
 
-# Getting started
+# Getting Started
 
-![Storybook Rsbuild](https://github.com/rstackjs/storybook-rsbuild/assets/7237365/00165054-9e3e-4a15-8a99-27985989b9d2)
+Storybook Rsbuild runs Storybook on [Rsbuild](https://rsbuild.rs) and Rspack, reusing your existing `rsbuild.config.*` configuration.
 
-<p style={{ display: 'flex', gap: '5px' }}>
-  <a href="https://www.npmjs.com/package/storybook-builder-rsbuild">
-    <img
-      src="https://img.shields.io/npm/v/storybook-builder-rsbuild?style=flat-square&color=ff4785"
-      alt="latest version"
-    />
-  </a>
-  <a href="https://npmcharts.com/compare/storybook-builder-rsbuild,storybook-react-rsbuild,storybook-react-vue,storybook-vue3-rsbuild,storybook-vue3-rsbuild?interval=7&log=false">
-    <img
-      src="https://img.shields.io/npm/dm/storybook-builder-rsbuild?style=flat-square&color=%23ff4785"
-      alt="NPM downloads per month"
-    />
-  </a>
-  <a href="https://github.com/rstackjs/storybook-rsbuild/blob/main/LICENSE">
-    <img
-      src="https://img.shields.io/npm/l/storybook-builder-rsbuild?style=flat-square&color=%23ff4785"
-      alt="license"
-    />
-  </a>
-</p>
+## Requirements
 
-:::info Storybook versions
+<table style={{ maxWidth: '520px' }}>
+  <thead>
+    <tr>
+      <th>Dependency</th>
+      <th>Version</th>
+      <th>Scope</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+      <td>All packages</td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+      <td>Storybook core</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+      <td>Rsbuild runtime</td>
+    </tr>
+  </tbody>
+</table>
 
-The `main` branch ships the Storybook v11 Rsbuild builder together with each framework integration. Use the table below to match your Storybook version, and review the [official migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100) before moving to v11.
+The React, Vue 3, Web Components, and React Native Web framework packages also require `typescript` <PeerRange name="typescript" />.
 
-| Storybook | Storybook Rsbuild                                               |
-| --------- | --------------------------------------------------------------- |
-| v11       | [^4.0.0](https://github.com/rstackjs/storybook-rsbuild)         |
-| v10       | [^3.0.0](https://github.com/rstackjs/storybook-rsbuild/tree/v3) |
-| v9        | [^2.0.0](https://github.com/rstackjs/storybook-rsbuild/tree/v2) |
-| v8        | [^1.0.0](https://github.com/rstackjs/storybook-rsbuild/tree/v1) |
-
-:::
-
-Storybook Rsbuild allows you to use [Rsbuild](https://rsbuild.rs) as the build engine for Storybook, providing faster startup and build times.
-
-:::tip Using an AI coding agent?
-If you use [Claude Code](https://code.claude.com), [Codex](https://openai.com/codex), [OpenCode](https://opencode.ai), or other AI coding agents, install our agent skills for guided setup and migration:
+:::tip Agent Skills
+Install the `storybook-rsbuild` skill to give coding agents repository-specific setup, configuration, and migration instructions:
 
 <PackageManagerTabs
   command="skills add rstackjs/agent-skills --skill storybook-rsbuild"
   dlx
 />
-
-The skills teach your agent how to configure `rsbuildFinal`, set up framework integrations, and migrate from webpack/Vite.
 :::
 
 ## Quick Start
 
-The fastest way to get started is using the Storybook CLI.
+### New Rsbuild Project
 
-### New Project
-
-If you are setting up a new project, we recommend creating an Rsbuild project first, then adding Storybook.
+Create an Rsbuild project first, then initialize Storybook in the project root:
 
 ```bash
-# 1. Create a new Rsbuild project
 npm create rsbuild@latest
-
-# 2. Initialize Storybook (in the project root)
 npx storybook@latest init
 ```
 
-Storybook will detect Rsbuild and automatically configure `storybook-builder-rsbuild` for you. It will also add example stories to your project. To understand the generated files, check the [Storybook Project Structure](https://storybook.js.org/docs/configure/user-interface/sidebar-and-urls).
+The Storybook CLI detects Rsbuild and configures the framework package for your stack (for example, `storybook-react-rsbuild`). See Storybook's [Setup](https://storybook.js.org/docs/get-started/setup) and [Configure](https://storybook.js.org/docs/configure) guides for the generated `.storybook/` layout.
 
 ### Existing Project
 
-If you are migrating an existing Storybook project to Rsbuild, install the relevant framework package and update your `.storybook/main.ts`.
+Install `@rsbuild/core` and the framework package matching your renderer (each framework package depends on `storybook-builder-rsbuild` directly, so do not install the builder separately):
 
-:::tip Reuse your existing Rsbuild config
-If the project already has an `rsbuild.config.ts` in the directory where Storybook runs, Storybook Rsbuild detects and merges it into the preview build automatically. You do not need to duplicate its plugins or aliases in `rsbuildFinal`; for a config elsewhere, set the builder option `rsbuildConfigPath`.
-:::
+- Start with a framework setup guide such as [React](/guide/framework/react), [Vue](/guide/framework/vue), [Web Components](/guide/framework/web-components), [Vanilla JS/TS](/guide/framework/vanilla), or [React Native Web](/guide/framework/react-native-web).
+- If you are switching from Webpack 5 or Vite, or upgrading from v3, see the [Migration](/guide/migration) guide.
 
-See the **[Frameworks](/guide/framework/react)** section for detailed migration guides.
+When an `rsbuild.config.*` file exists in the working directory, the builder loads and merges it automatically after stripping incompatible fields. See [`core.builder.options`](/guide/configuration#corebuilderoptions) to specify `rsbuildConfigPath` or select an `environment`.
 
-## Packages
+## Packages and Sandboxes
 
-| Package                                                                                                                       | What it provides                                           |
-| ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| [storybook-builder-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/builder-rsbuild)                 | The Rsbuild-powered Storybook builder                      |
-| [storybook-react-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-react)                   | React framework integration configured for Rsbuild         |
-| [storybook-vue3-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-vue3)                     | Vue 3 framework integration configured for Rsbuild         |
-| [storybook-html-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-html)                     | Vanilla JavaScript/TypeScript integration                  |
-| [storybook-web-components-rsbuild](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-web-components) | Lit and Web Components integration                         |
-| [storybook-addon-rslib](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rslib)                         | Addon that reuses Rslib configuration inside Storybook     |
-| [storybook-addon-rstack](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rstack)                       | Addon that reuses Rstack configuration inside Storybook    |
-| [storybook-addon-modernjs](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-modernjs)                   | Addon that reuses Modern.js configuration inside Storybook |
+| Package                                                                                                                               | Purpose                                                                | Docs                                                  | Sandboxes                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`storybook-builder-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/builder-rsbuild)                       | Core Rsbuild / Rspack Storybook builder                                | [Configuration](/guide/configuration)                 | [`react-testing`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing)                                                                                                                                                                                                                                         |
+| [`storybook-react-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-react)                         | React framework (`^18.0.0 \|\| ^19.0.0`)                               | [React](/guide/framework/react)                       | [`react-18`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-18)                                                                                                                                                                                                                                                   |
+| [`storybook-vue3-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-vue3)                           | Vue 3 framework (`^3.0.0`)                                             | [Vue](/guide/framework/vue)                           | [`vue3`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vue3)                                                                                                                                                                                                                                                           |
+| [`storybook-web-components-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-web-components)       | Web Components / Lit framework                                         | [Web Components](/guide/framework/web-components)     | [`lit`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/lit)                                                                                                                                                                                                                                                             |
+| [`storybook-html-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-html)                           | HTML and vanilla TypeScript framework                                  | [Vanilla JS/TS](/guide/framework/vanilla)             | [`vanilla-ts`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/vanilla-ts)                                                                                                                                                                                                                                               |
+| [`storybook-react-native-web-rsbuild`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/framework-react-native-web)   | React Native Web framework (extends `storybook-react-rsbuild`)         | [React Native Web](/guide/framework/react-native-web) | [`react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)                                                                                                                                                                                                                                   |
+| [`rsbuild-plugin-react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/rsbuild-plugin-react-native-web) | Standalone Rsbuild plugin used by `storybook-react-native-web-rsbuild` | [React Native Web](/guide/framework/react-native-web) | [`react-native-web`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-native-web)                                                                                                                                                                                                                                   |
+| [`storybook-addon-rstack`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rstack)                             | Inherits app or lib config from `rstack.config.*`                      | [Rstack](/guide/integrations/rstack)                  | [`rstack-react`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react), [`rstack-react-component`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react-component)                                                                                                                     |
+| [`storybook-addon-rslib`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-rslib)                               | Inherits library config from `rslib.config.*`                          | [Rslib](/guide/integrations/rslib)                    | [`rslib-react-component`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-component), [`rslib-vue3-component`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-vue3-component), [`rslib-react-mf`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf) |
+| [`storybook-addon-modernjs`](https://github.com/rstackjs/storybook-rsbuild/tree/main/packages/addon-modernjs)                         | Inherits `environments.client` from `modern.config.*`                  | [Modern.js](/guide/integrations/modernjs)             | [`modernjs-react`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/modernjs-react), [`modernjs-react-mf`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/modernjs-react-mf)                                                                                                                           |
 
-## Usage
+Projects reusing an existing `rspack.config.*` or `webpack.config.*` via `tools.rspack` can follow the [Rspack/webpack](/guide/integrations/rspack) guide and [`rspack-react-18`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rspack-react-18) sandbox.
 
-:::info Peer dependency requirements
+## Version Support
 
-**`@rsbuild/core`** <PeerRange name="@rsbuild/core" /> — Storybook Rsbuild requires the stable Rsbuild runtime. See the [2.0 release announcement](https://rsbuild.rs/blog/v2-0) for background.
+`storybook-rsbuild` minor releases track Storybook minor releases (`4.0.x` targets Storybook `11.0`, `4.1.x` targets `11.1`, and so on).
 
-**`storybook`** <PeerRange name="storybook" /> — The range is pinned to the `storybook` peer of the bundled `@storybook/*` packages and is bumped alongside Storybook releases. The minor version of Storybook Rsbuild tracks the Storybook minor it is built against: 4.0.x targets Storybook 11.0, 4.1.x will target Storybook 11.1, and so on. Upgrade guidance is available in the [Storybook migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100).
+| Release | Storybook | Rsbuild | Node.js      | Docs / Source                                                                                                                                               |
+| ------- | --------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v4`    | `v11`     | `2`     | `>= 22.12.0` | Current (`main`)                                                                                                                                            |
+| `v3`    | `v10`     | `1.5–2` | `>= 18`      | [`v3` branch](https://github.com/rstackjs/storybook-rsbuild/tree/v3)                                                                                        |
+| `v2`    | `v9`      | `1`     | `>= 18`      | [v2 docs](https://storybook-v2.rsbuild.rs/) / [`v2` branch](https://github.com/rstackjs/storybook-rsbuild/tree/v2)                                          |
+| `v1`    | `v8`      | `1`     | `>= 18`      | [v1 docs](https://github.com/rstackjs/storybook-rsbuild/blob/v1/website/docs/guide/) / [`v1` branch](https://github.com/rstackjs/storybook-rsbuild/tree/v1) |
 
-:::
+For breaking changes and upgrade steps, see [Migration](/guide/migration) and Storybook's [v10 to v11 migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100).
 
-Framework packages such as `storybook-react-rsbuild` and `storybook-vue3-rsbuild` include `storybook-builder-rsbuild`, so you do not install it directly.
+## Storybook Documentation
 
-Use the following framework guides to plug Storybook Rsbuild into your project.
+For framework-agnostic Storybook authoring and runtime features, refer to the official Storybook documentation:
 
-## Use with frameworks
-
-### React
-
-See [integrating with React](/guide/framework/react).
-
-### Vue
-
-See [integrating with Vue](/guide/framework/vue).
-
-### Vanilla JS/TS
-
-See [integrating with vanilla JavaScript / TypeScript](/guide/framework/vanilla).
-
-### Web components
-
-See [integrating with web components (Lit)](/guide/framework/web-components).
-
-## Integration
-
-### With Modern.js
-
-Use your existing Modern.js configuration inside Storybook.
-
-See [integrating with Modern.js](/guide/integrations/modernjs).
-
-### With Rslib
-
-Reuse your existing Rslib configuration inside Storybook.
-
-See [integrating with Rslib](/guide/integrations/rslib).
-
-### With Rstack
-
-Reuse an app or library definition from your Rstack configuration inside Storybook.
-
-See [integrating with Rstack](/guide/integrations/rstack).
-
-### With Rspack
-
-Connect Storybook Rsbuild to an existing Rspack setup.
-
-See [integrating with Rspack](/guide/integrations/rspack).
+- [Configure Storybook](https://storybook.js.org/docs/configure)
+- [Writing Stories and CSF](https://storybook.js.org/docs/writing-stories/csf)
+- [Autodocs](https://storybook.js.org/docs/writing-docs/autodocs)
+- [Addons](https://storybook.js.org/docs/addons)

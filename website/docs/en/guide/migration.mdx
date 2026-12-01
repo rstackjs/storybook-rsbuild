@@ -2,142 +2,141 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Migration
 
-This guide covers migrating an existing Storybook project from the **webpack5** or **Vite** framework to **Storybook Rsbuild** (e.g. `storybook-react-rsbuild`).
+Upgrade guides for moving from `storybook-rsbuild` v3 to v4, or migrating an existing Storybook project from Webpack 5 or Vite.
 
-:::tip Using an AI coding agent?
-Your agent can handle this migration automatically. Install the agent skills and ask it to migrate your project:
+## Upgrading from v3 to v4
 
-<PackageManagerTabs
-  command="skills add rstackjs/agent-skills --skill storybook-rsbuild"
-  dlx
-/>
+Review Storybook's official [v10 to v11 migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100) before upgrading `storybook-rsbuild` to v4.
 
-:::
+### Raised Support Floors
 
-:::info Storybook versions
+<table>
+  <thead>
+    <tr>
+      <th>Dependency</th>
+      <th>v4 Requirement</th>
+      <th>Previous / Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+      <td>`>= 18.0.0`</td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+      <td>`^10.6.9`</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+      <td>Drops Rsbuild 1.x and Rspack 1.x</td>
+    </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+      <td>Required for React, Vue 3, Web Components, and RNW</td>
+    </tr>
+    <tr>
+      <td>react / react-dom</td>
+      <td>^18.0.0 or ^19.0.0</td>
+      <td>Drops React 16 and 17</td>
+    </tr>
+    <tr>
+      <td>`react-native-web`</td>
+      <td>
+        <PeerRange name="react-native-web" cell />
+      </td>
+      <td>`0.19.0`</td>
+    </tr>
+    <tr>
+      <td>`@modern-js/app-tools`</td>
+      <td>
+        <PeerRange name="@modern-js/app-tools" cell />
+      </td>
+      <td>Modern.js v3 only; v2 dropped</td>
+    </tr>
+    <tr>
+      <td>`@rslib/core`</td>
+      <td>
+        <PeerRange name="@rslib/core" cell />
+      </td>
+      <td>0.20 and 0.21 used Rsbuild 2 pre-releases</td>
+    </tr>
+  </tbody>
+</table>
 
-Match your Storybook version to the correct storybook-rsbuild release:
+`typescript` is now a required peer dependency of `storybook-react-rsbuild`, `storybook-vue3-rsbuild`, `storybook-web-components-rsbuild`, and `storybook-react-native-web-rsbuild`, and was removed from `storybook-html-rsbuild` (with stale `peerDependenciesMeta.typescript` entries cleaned up on `storybook-builder-rsbuild`). TypeScript `7.0` has no docgen API; React supports `7.1+` directly (or via `typescript.docgenSpecifier` when keeping `typescript` on `6.x`/`7.0`), whereas Vue 3 and Web Components require `5.9` or `6.x` (Web Components also works without TypeScript when using a Custom Elements Manifest). `@modern-js/plugin-v2` is no longer a peer dependency of `storybook-addon-modernjs`.
 
-| Storybook | Storybook Rsbuild |
-| --------- | ----------------- |
-| v11       | `^4`              |
-| v10       | `^3`              |
-| v9        | `^2`              |
-| v8        | `^1`              |
+### Removed Options and Exports
 
-:::
+- **`framework.options.legacyRootApi`**: Removed along with React legacy root support.
+- **`htmlLang` main-config option**: Removed; preview `<html>` renders with `lang="en"`. Use [`parameters.htmlLang`](https://storybook.js.org/docs/api/parameters#htmllang) (sets `lang` on `#storybook-root` in story view and the story wrapper in docs view) and [`parameters.docs.lang`](https://storybook.js.org/docs/api/parameters#docslang).
+- **`core.builder.options.addonDocs` / `framework.options.builder.addonDocs`**: Removed from `BuilderOptions`.
+- **`previewUrl` / `PREVIEW_URL`**: Preset option and preview global removed.
+- **`--no-open`**: Removed in Storybook 11 (`storybook dev` [no longer opens a browser by default](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default)).
+- **`@storybook/global` alias**: Removed; the virtual preview entry now uses `globalThis`.
+- **`excludeNodeModulesFromStoryContext`**: Export removed from `storybook-builder-rsbuild`; Rspack `>= 2.1.0` handles `node_modules` context exclusion natively.
+- **Legacy template exports**: Dangling exports `virtualModuleEntry.template.js` and `virtualModuleStory.template.js` removed from `storybook-builder-rsbuild`.
 
-:::info React 18+
-Storybook 11 removed the React legacy root API. Remove `legacyRootApi` from `framework.options`; React 18 or 19 is required.
-:::
+### Behavioral Changes
 
-:::info Dropped peer versions
-v4 drops support for legacy peer versions. Upgrade before you move to v4.
+- **Server-side docgen and optional peers**: [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) is enabled by default in Storybook 11, and builder docgen is deprecated (scheduled for removal in Storybook 12). `react-docgen` and `react-docgen-typescript` are now optional peer dependencies on `storybook-react-rsbuild` and `storybook-react-native-web-rsbuild`. Projects on server-side docgen do not need to install them; projects that explicitly set `features.docgenServer: false` must add `react-docgen` or `react-docgen-typescript` to `devDependencies` to match `typescript.reactDocgen`. Without a TypeScript compiler API, `react-docgen-typescript` falls back to `react-docgen` (whereas React `docgenServer` supports TypeScript `7.1+`).
+- **Modern.js v3 `environments.client` only**: `storybook-addon-modernjs` drops Modern.js v2 (`@modern-js/plugin-v2` and `environments.web`) and merges only `environments.client` over the top-level config.
+- **`dev.client` stripped from inherited configs**: `stripInheritedConfig` now removes `dev.client` alongside `dev.progressBar`, `dev.assetPrefix`, and `dev.writeToDisk` so app HMR socket settings do not conflict with the preview server.
+- **`webpackAddons` composition order**: `webpackFinal` hooks from `webpackAddons` now execute against the fully composed Rspack configuration (after builder defaults and the `webpack` preset).
 
-`@rsbuild/core` must resolve to <PeerRange name="@rsbuild/core" />. Rsbuild 1.x and Rspack 1.x are no longer supported; projects that need them stay on Storybook Rsbuild `^3`.
+## Migrating from Webpack 5
 
-`react-native-web` must resolve to <PeerRange name="react-native-web" /> when you use the React Native Web framework; the previous floor was `0.19.0`.
+See Storybook's [Webpack builder documentation](https://storybook.js.org/docs/builders/webpack#override-the-default-configuration) and [`webpackFinal` reference](https://storybook.js.org/docs/api/main-config/main-config-webpack-final) for upstream webpack behavior.
 
-`@modern-js/app-tools` must resolve to <PeerRange name="@modern-js/app-tools" /> when you use the Modern.js addon. Modern.js 2 is no longer supported, and `@modern-js/plugin-v2` is no longer a peer.
+### 1. Replace Packages
 
-`@rslib/core` must resolve to <PeerRange name="@rslib/core" /> when you use the Rslib addon; 0.20 and 0.21 build against Rsbuild 2 pre-releases.
-
-:::
-
-:::info React builder docgen packages are optional peers
-`react-docgen` and `react-docgen-typescript` are now optional peer dependencies of `storybook-react-rsbuild` and `storybook-react-native-web-rsbuild`, so projects on server-side docgen no longer install them, nor the Babel toolchain that `react-docgen` brings along. `typescript` is now a required peer dependency of the React, Vue 3, React Native Web, and Web Components frameworks.
-
-Only projects whose `.storybook/main.ts` sets `features.docgenServer: false` are affected. Builder docgen loads these packages only when it runs; if one is missing, `storybook dev` and `storybook build` fail with the install command for your package manager. Add the packages for your `typescript.reactDocgen` mode to `devDependencies`:
-
-| `typescript.reactDocgen`    | Add to devDependencies    |
-| --------------------------- | ------------------------- |
-| `'react-docgen'` (default)  | `react-docgen`            |
-| `'react-docgen-typescript'` | `react-docgen-typescript` |
-
-There is no plugin package to install for `react-docgen-typescript`: `storybook-react-rsbuild` ships its own plugin. In that mode `react-docgen` is optional and only documents JavaScript files; without it, JavaScript components get no props, and Storybook does not warn about that. Without a usable `typescript` (not installed, or TypeScript 7, which has no compiler API), `react-docgen-typescript` falls back to `react-docgen`.
-
-Set `typescript.reactDocgen: false` to run without docgen, or better, remove `docgenServer: false` to use server-side docgen. Storybook does not add these packages when you upgrade.
-:::
-
-:::info `htmlLang` main-config option removed
-`htmlLang` is no longer a main-config option, to match upstream Storybook, and the preview `<html>` element is always `lang="en"`. To set a language, use the `htmlLang` story parameter (`parameters.htmlLang`), which sets `lang` on the story root element (story view) or the embedded story canvas (docs view), not on the iframe `<html>`. Use `parameters.docs.lang` for the language of docs prose such as descriptions; Storybook's own UI stays English. Both parameters are available since Storybook 10.5 ([storybook#35321](https://redirect.github.com/storybookjs/storybook/pull/35321)).
-:::
-
-## From Storybook Webpack5 Framework
-
-If your `.storybook/main.ts` uses a webpack5 framework package (e.g. `@storybook/react-webpack5`, `@storybook/vue3-webpack5`), follow this section.
-
-### 1. Replace packages
-
-Uninstall the old webpack5 framework package, and install the Rsbuild equivalent along with `@rsbuild/core`.
-
-For example, to migrate a React project:
-
-<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
-
-Then remove the old packages:
-
-<PackageManagerTabs command="remove @storybook/builder-webpack5 @storybook/react-webpack5" />
-
-The framework package (e.g. `storybook-react-rsbuild`) includes `storybook-builder-rsbuild` as a dependency — you do **not** need to install the builder separately.
-
-#### Package mapping
-
-| Old (webpack5)                       | New (Rsbuild)                      |
+| Webpack 5 Framework                  | Rsbuild Framework                  |
 | ------------------------------------ | ---------------------------------- |
 | `@storybook/react-webpack5`          | `storybook-react-rsbuild`          |
 | `@storybook/vue3-webpack5`           | `storybook-vue3-rsbuild`           |
 | `@storybook/html-webpack5`           | `storybook-html-rsbuild`           |
 | `@storybook/web-components-webpack5` | `storybook-web-components-rsbuild` |
 
+Remove `@storybook/builder-webpack5` and your old framework package, then install `@rsbuild/core` and the Rsbuild framework package (which includes `storybook-builder-rsbuild`):
+
+<PackageManagerTabs command="remove @storybook/builder-webpack5 @storybook/react-webpack5" />
+
+<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
+
 ### 2. Update `.storybook/main.ts`
 
+Replace the framework package, move custom webpack logic from `webpackFinal` into `rsbuildFinal` using [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig), and move webpack-dependent addons to `webpackAddons`:
+
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
-// Before
-// import type { StorybookConfig } from '@storybook/react-webpack5'
-// After
-import type { StorybookConfig } from 'storybook-react-rsbuild'
+import { mergeRsbuildConfig } from '@rsbuild/core' // [!code ++]
+import type { StorybookConfig } from '@storybook/react-webpack5' // [!code --]
+import type { StorybookConfig } from 'storybook-react-rsbuild' // [!code ++]
 
 const config: StorybookConfig = {
-  // Before: framework: '@storybook/react-webpack5',
-  framework: 'storybook-react-rsbuild',
+  framework: '@storybook/react-webpack5', // [!code --]
+  framework: 'storybook-react-rsbuild', // [!code ++]
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-}
-
-export default config
-```
-
-### 3. Convert `webpackFinal` to `rsbuildFinal`
-
-:::warning Use `mergeRsbuildConfig` for modifications
-Always use [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) from `@rsbuild/core` to modify the config. Directly mutating properties like `config.tools.rspack = {...}` may not work because internal configs can be arrays of functions/objects, and direct assignment may be silently ignored.
-:::
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Before:
-  // webpackFinal: async (config) => {
-  //   config.resolve.alias['@components'] = path.resolve(__dirname, '../src/components')
-  //   config.module.rules.push({ test: /\.svg$/, use: ['@svgr/webpack'] })
-  //   return config
-  // },
-
-  // After:
-  rsbuildFinal: async (config) => {
+  addons: ['@storybook/addon-docs'],
+  webpackAddons: ['@storybook/addon-coverage'], // [!code ++]
+  // [!code ++:9]
+  async rsbuildFinal(config) {
     return mergeRsbuildConfig(config, {
       resolve: {
         alias: {
           '@components': './src/components',
         },
       },
-      // For SVG, use @rsbuild/plugin-svgr
     })
   },
 }
@@ -145,123 +144,60 @@ const config: StorybookConfig = {
 export default config
 ```
 
-:::tip Use relative paths in `resolve.alias`
-Rsbuild resolves alias values relative to the project root. Use `'./src/components'`, not `path.resolve(__dirname, '../src/components')`. The relative form is shorter and avoids `__dirname` issues in ESM configs.
-:::
+Rsbuild resolves `resolve.alias` paths relative to the project root, so `'./src/components'` replaces `path.resolve(__dirname, '../src/components')`.
 
-### 4. Handle webpack-dependent addons
+### 3. Webpack-to-Rsbuild Pattern Mapping
 
-Some Storybook addons use `webpackFinal` internally. List them in `webpackAddons`. If an addon also provides UI or other preset hooks, keep it in `addons` too:
+| Webpack Pattern                    | Rsbuild Equivalent                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.resolve.alias`             | `resolve.alias` in `rsbuildFinal`                                                                                                             |
+| `config.resolve.extensions`        | `resolve.extensions` in `rsbuildFinal`                                                                                                        |
+| `config.module.rules` (loaders)    | `tools.rspack` or an Rsbuild plugin                                                                                                           |
+| `config.plugins` (webpack plugins) | `tools.rspack` (verify compatibility in [Rspack Plugin Compatibility](https://rspack.rs/plugins/community-plugin-compatibility))              |
+| `DefinePlugin`                     | `source.define`                                                                                                                               |
+| `css-loader` / `style-loader`      | Built in (`tools.cssLoader` for customization)                                                                                                |
+| `sass-loader` / `less-loader`      | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) / [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less) |
+| `file-loader` / `url-loader`       | Built-in Rspack asset modules                                                                                                                 |
+| `@svgr/webpack`                    | [`@rsbuild/plugin-svgr`](https://rsbuild.rs/plugins/list/plugin-svgr)                                                                         |
 
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
+For webpack-based addons such as `@storybook/addon-coverage` or `@storybook/addon-styling-webpack`, list the addon in `webpackAddons` (and keep it in `addons` if it also registers UI or preset hooks). See [`webpackAddons`](/guide/configuration#webpackaddons).
 
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Regular addons (framework-agnostic)
-  addons: ['@storybook/addon-docs', '@storybook/addon-onboarding'],
-  // Addons that depend on webpack loaders/plugins
-  webpackAddons: ['@storybook/addon-coverage'],
-}
+## Migrating from Vite
 
-export default config
-```
+See Storybook's [Vite builder documentation](https://storybook.js.org/docs/builders/vite) and [`viteFinal` reference](https://storybook.js.org/docs/api/main-config/main-config-vite-final) for upstream Vite behavior.
 
-Only addons listed in `webpackAddons` have their `webpackFinal` run, and only that hook is applied. The returned config is merged into the Rspack config as is, which works because Rspack is compatible with webpack's loader/plugin API.
+### 1. Replace Packages
 
-:::tip Common addons that need `webpackAddons`
-A few addons hook `webpackFinal` internally and must be listed in `webpackAddons` (or be replaced with the Rsbuild-native equivalent):
+| Vite Framework                     | Rsbuild Framework                    |
+| ---------------------------------- | ------------------------------------ |
+| `@storybook/react-vite`            | `storybook-react-rsbuild`            |
+| `@storybook/vue3-vite`             | `storybook-vue3-rsbuild`             |
+| `@storybook/html-vite`             | `storybook-html-rsbuild`             |
+| `@storybook/web-components-vite`   | `storybook-web-components-rsbuild`   |
+| `@storybook/react-native-web-vite` | `storybook-react-native-web-rsbuild` |
 
-- `@storybook/addon-styling-webpack` — global CSS / PostCSS / Sass / Less. Either route via `webpackAddons` or replace with [`@rsbuild/plugin-postcss`](https://rsbuild.rs/plugins/list/plugin-postcss), [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass), or [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less).
-- `@storybook/addon-coverage` — collects test coverage; route via `webpackAddons`.
-
-If an addon's name ends in `-webpack` or its docs mention `webpackFinal`, assume it needs this treatment. Silently dropping a webpack-only addon is a regression even if `storybook build` still passes.
-:::
-
-### 5. Convert common webpack patterns
-
-| webpack pattern                    | Rsbuild equivalent                                                    |
-| ---------------------------------- | --------------------------------------------------------------------- |
-| `config.resolve.alias`             | `resolve.alias` in `rsbuildFinal`                                     |
-| `config.resolve.extensions`        | `resolve.extensions` (Rsbuild has sensible defaults)                  |
-| `config.module.rules` (loaders)    | `tools.rspack` or Rsbuild plugins                                     |
-| `config.plugins` (webpack plugins) | `tools.rspack` for Rspack plugins                                     |
-| `DefinePlugin`                     | `source.define`                                                       |
-| `css-loader` / `style-loader`      | Built-in, use `tools.cssLoader` if customizing                        |
-| `sass-loader`                      | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) |
-| `less-loader`                      | [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less) |
-| `file-loader` / `url-loader`       | Built-in asset modules                                                |
-| SVGR                               | [`@rsbuild/plugin-svgr`](https://rsbuild.rs/plugins/list/plugin-svgr) |
-
-:::tip Rspack plugin compatibility
-Not all webpack plugins are compatible with Rspack. Check the [Rspack compatibility guide](https://rspack.rs/guide/compatibility/plugin) for details.
-:::
-
----
-
-## From Storybook Vite Framework
-
-If your `.storybook/main.ts` uses a Vite framework package (e.g. `@storybook/react-vite`, `@storybook/vue3-vite`), follow this section.
-
-### 1. Replace packages
-
-Uninstall the old Vite framework package, and install the Rsbuild equivalent along with `@rsbuild/core`.
-
-For example, to migrate a React project:
-
-<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
-
-Then remove the old packages:
+Remove `@storybook/builder-vite` and your Vite framework package, then install `@rsbuild/core` and the Rsbuild framework package:
 
 <PackageManagerTabs command="remove @storybook/builder-vite @storybook/react-vite" />
 
-#### Package mapping
-
-| Old (Vite)                       | New (Rsbuild)                      |
-| -------------------------------- | ---------------------------------- |
-| `@storybook/react-vite`          | `storybook-react-rsbuild`          |
-| `@storybook/vue3-vite`           | `storybook-vue3-rsbuild`           |
-| `@storybook/html-vite`           | `storybook-html-rsbuild`           |
-| `@storybook/web-components-vite` | `storybook-web-components-rsbuild` |
+<PackageManagerTabs command="install @rsbuild/core storybook-react-rsbuild -D" />
 
 ### 2. Update `.storybook/main.ts`
 
+Replace the framework package and convert `viteFinal` to `rsbuildFinal`:
+
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
-// Before
-// import type { StorybookConfig } from '@storybook/react-vite'
-// After
-import type { StorybookConfig } from 'storybook-react-rsbuild'
+import { mergeRsbuildConfig } from '@rsbuild/core' // [!code ++]
+import type { StorybookConfig } from '@storybook/react-vite' // [!code --]
+import type { StorybookConfig } from 'storybook-react-rsbuild' // [!code ++]
 
 const config: StorybookConfig = {
-  // Before: framework: '@storybook/react-vite',
-  framework: 'storybook-react-rsbuild',
+  framework: '@storybook/react-vite', // [!code --]
+  framework: 'storybook-react-rsbuild', // [!code ++]
   stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-}
-
-export default config
-```
-
-### 3. Convert `viteFinal` to `rsbuildFinal`
-
-```ts twoslash title=".storybook/main.ts"
-// @noErrors
-import type { StorybookConfig } from 'storybook-react-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
-
-const config: StorybookConfig = {
-  framework: 'storybook-react-rsbuild',
-  stories: [],
-  // Before:
-  // viteFinal: async (config) => {
-  //   config.resolve.alias['@'] = path.resolve(__dirname, '../src')
-  //   return config
-  // },
-
-  // After:
-  rsbuildFinal: async (config) => {
+  // [!code ++:9]
+  async rsbuildFinal(config) {
     return mergeRsbuildConfig(config, {
       resolve: {
         alias: {
@@ -275,43 +211,22 @@ const config: StorybookConfig = {
 export default config
 ```
 
-:::tip Use relative paths in `resolve.alias`
-Rsbuild resolves alias values relative to the project root. Use `'./src'`, not `path.resolve(__dirname, '../src')`. The relative form is shorter and avoids `__dirname` issues in ESM configs.
-:::
+### 3. Vite-to-Rsbuild Pattern Mapping
 
-### 4. Convert common Vite patterns
+| Vite Pattern              | Rsbuild Equivalent                                                                                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve.alias`           | `resolve.alias` in `rsbuildFinal`                                                                                                                                                             |
+| Vite `plugins`            | Equivalent [Rsbuild plugins](https://rsbuild.rs/plugins/list/) (Vite plugins are incompatible; React/RNW projects configure `@rsbuild/plugin-react` in `rsbuild.config.ts` or `rsbuildFinal`) |
+| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) or [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                                                |
+| `define`                  | `source.define`                                                                                                                                                                               |
+| `server.proxy`            | `server.proxy`                                                                                                                                                                                |
+| `build.target`            | `output.target`                                                                                                                                                                               |
 
-| Vite pattern              | Rsbuild equivalent                               |
-| ------------------------- | ------------------------------------------------ |
-| `resolve.alias`           | `resolve.alias` in `rsbuildFinal`                |
-| `plugins: [react()]`      | Auto-configured by framework package             |
-| `css.preprocessorOptions` | `@rsbuild/plugin-sass` or `@rsbuild/plugin-less` |
-| `define`                  | `source.define`                                  |
-| `server.proxy`            | `server.proxy`                                   |
-| `build.target`            | `output.target`                                  |
+## Version History
 
-:::tip Vite plugins are not compatible
-Vite plugins cannot be used with Rsbuild. Find equivalent Rsbuild plugins at the [Rsbuild plugin list](https://rsbuild.rs/plugins/list/).
-:::
-
----
-
-## Verification
-
-After migration, verify:
-
-1. `npx storybook dev` starts without errors
-2. All stories render correctly
-3. HMR works (edit a component, see it update)
-4. `npx storybook build` completes successfully
-5. Addons function correctly (especially docs, controls, actions)
-
-## Debugging
-
-Enable Rsbuild debug mode to inspect the generated config:
-
-```bash
-DEBUG=rsbuild storybook dev
-```
-
-Check the CLI output to see where the Rsbuild and Rspack configs are written.
+| Release | Storybook | Rsbuild | Node.js      | Docs / Branch                                                                                                                                               |
+| ------- | --------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `v4`    | `v11`     | `2`     | `>= 22.12.0` | Current (`main`)                                                                                                                                            |
+| `v3`    | `v10`     | `1.5–2` | `>= 18`      | [`v3` branch](https://github.com/rstackjs/storybook-rsbuild/tree/v3)                                                                                        |
+| `v2`    | `v9`      | `1`     | `>= 18`      | [v2 docs](https://storybook-v2.rsbuild.rs/) / [`v2` branch](https://github.com/rstackjs/storybook-rsbuild/tree/v2)                                          |
+| `v1`    | `v8`      | `1`     | `>= 18`      | [v1 docs](https://github.com/rstackjs/storybook-rsbuild/blob/v1/website/docs/guide/) / [`v1` branch](https://github.com/rstackjs/storybook-rsbuild/tree/v1) |

@@ -2,21 +2,25 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Web Components
 
-Storybook for Web Components & Rsbuild is tailored for Lit and custom-element projects, giving you fast component previews without leaving your Rsbuild workflow.
+`storybook-web-components-rsbuild` builds Lit and standard Custom Elements stories with Storybook and Rsbuild. See the [Lit sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/lit) for a working setup.
 
 ## Requirements
 
-<table style={{ maxWidth: '400px' }}>
+<table>
   <thead>
     <tr>
-      <th>Package</th>
+      <th>Requirement</th>
       <th>Version</th>
     </tr>
   </thead>
   <tbody>
     <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
       <td>`lit`</td>
-      <td>≥ 2 (or ≥ 3)</td>
+      <td>^2.0.0 or ^3.0.0</td>
     </tr>
     <tr>
       <td>`@rsbuild/core`</td>
@@ -30,46 +34,78 @@ Storybook for Web Components & Rsbuild is tailored for Lit and custom-element pr
         <PeerRange name="storybook" cell />
       </td>
     </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
   </tbody>
 </table>
 
-## Getting started
+## Setup
 
-Run through these steps inside an Rsbuild project that renders Web Components.
-
-### Installation
-
-Install the Web Components framework package and `@rsbuild/core`. Even though `storybook-web-components-rsbuild` declares `@rsbuild/core` as a peer, list it as a direct dev dependency so version pins and lockfile audits remain unambiguous.
+Install `storybook-web-components-rsbuild` and `@rsbuild/core`:
 
 <PackageManagerTabs command="install @rsbuild/core storybook-web-components-rsbuild -D" />
 
-### Configure `.storybook/main.ts`
+Configure `.storybook/main.ts`:
 
-```js
-import { StorybookConfig } from 'storybook-web-components-rsbuild'
-import { mergeRsbuildConfig } from '@rsbuild/core'
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-web-components-rsbuild'
 
 const config: StorybookConfig = {
-  framework: 'storybook-web-components-rsbuild',
+  framework: 'storybook-web-components-rsbuild', // [!code highlight]
   stories: ['../src/**/*.stories.@(js|mjs|ts)'],
-  rsbuildFinal: (config) => {
-    // Customize the final Rsbuild config here
-    return mergeRsbuildConfig(config, {
-      // your custom config
-    })
-  },
 }
 
 export default config
 ```
 
-You're good to go! See the [web components sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/lit) for a complete reference and browse the [Storybook docs](https://storybook.js.org/docs) for deeper guidance.
-
-## Next Steps
-
-- **[Writing Stories](https://storybook.js.org/docs/writing-stories)**: Learn the basics of CSF for Web Components.
-- **[Lit Snippets](https://storybook.js.org/docs/get-started/frameworks/web-components-vite)**: Examples using Lit and generic Web Components.
+See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing Stories](https://storybook.js.org/docs/writing-stories) for general `main.ts` and CSF usage.
 
 ## Options
 
-Please refer to the [Configuration Guide](/guide/configuration#framework-options) for framework-specific options and defaults.
+Configure `framework.options` in `.storybook/main.ts`:
+
+### builder
+
+- **Type:** `BuilderOptions`
+- **Default:** `{}`
+
+Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/guide/configuration#corebuilderoptions).
+
+### customElementsManifest
+
+- **Type:** `string | string[]`
+- **Default:** `undefined`
+
+Paths to Custom Elements Manifest files, resolved relative to `.storybook/`. Falls back to `customElements` in the nearest `package.json`.
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-web-components-rsbuild'
+
+const config: StorybookConfig = {
+  framework: {
+    name: 'storybook-web-components-rsbuild',
+    options: {
+      customElementsManifest: '../custom-elements.json', // [!code highlight]
+    },
+  },
+  stories: ['../src/**/*.stories.@(js|mjs|ts)'],
+}
+
+export default config
+```
+
+## Framework Behavior
+
+### Custom Elements Manifest and Docgen
+
+Storybook enables [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) whenever `customElementsManifest` (or `customElements` in `package.json`) resolves a manifest—even without TypeScript installed—or when a compatible TypeScript version is installed; see [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript). Custom elements not listed in a manifest are analyzed from source. `customElementsManifest` replaces the deprecated runtime `setCustomElementsManifest` helper (removed in Storybook 12).
+
+### Inherited HTML Stripping
+
+In its `rsbuildFinal` hook, `storybook-web-components-rsbuild` deletes `config.html` inherited from `rsbuild.config.ts` so application HTML templates (such as a custom `html.template`) do not leak into Storybook's preview iframe. Any `html` customization meant for the preview must be applied in `.storybook/main.ts`'s [`rsbuildFinal`](/guide/configuration#rsbuildfinal), which runs afterward.
