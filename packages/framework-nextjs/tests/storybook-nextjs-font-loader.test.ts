@@ -13,6 +13,7 @@ const loader: (
 function makeLoaderContext({
   query,
   context,
+  mode,
   rootContext = PACKAGE_DIR,
   projectDir = PACKAGE_DIR,
   emitted = [] as Array<{ filename: string; content: Buffer }>,
@@ -20,6 +21,7 @@ function makeLoaderContext({
 }: {
   query: object
   context: string
+  mode?: string
   rootContext?: string
   projectDir?: string
   emitted?: Array<{ filename: string; content: Buffer }>
@@ -28,6 +30,7 @@ function makeLoaderContext({
   return {
     resourceQuery: `?${JSON.stringify(query)}`,
     context,
+    mode,
     rootContext,
     getOptions: () => ({ projectDir }),
     addDependency(file: string) {
@@ -395,6 +398,96 @@ describe('storybook-nextjs-font-loader', () => {
       expect(combinedCSS).toContain("--font-body: 'Inter';")
     } finally {
       delete (globalThis as any).__SB_TEST_FETCH_GFONT_VARS
+    }
+  })
+
+  it('passes isDev based on bundler mode to fetchCSSFromGoogleFonts', async () => {
+    const projectDir = makeTempDir()
+    const fetchSpy = rs.fn(
+      async (url: string) =>
+        `@font-face { font-family: 'Inter'; font-display: swap; src: url(${url}); }`,
+    )
+    const googleDir = join(
+      projectDir,
+      'node_modules/next/dist/compiled/@next/font/dist/google',
+    )
+    const utilsDir = join(
+      projectDir,
+      'node_modules/next/dist/compiled/loader-utils3',
+    )
+    mkdirSync(googleDir, { recursive: true })
+    mkdirSync(utilsDir, { recursive: true })
+    writeFileSync(join(projectDir, 'package.json'), '{"name":"gfont-mode"}\n')
+    writeFileSync(
+      join(googleDir, 'validate-google-font-function-call.js'),
+      `exports.validateGoogleFontFunctionCall = (_family, props) => ({
+        fontFamily: props.weight === '700' ? 'Lato' : 'Roboto',
+        weights: [props.weight],
+        styles: ['normal'],
+        selectedVariableAxes: undefined,
+        display: 'swap',
+      })\n`,
+    )
+    writeFileSync(
+      join(googleDir, 'get-font-axes.js'),
+      `exports.getFontAxes = (_f, weights) => ({ wght: weights })\n`,
+    )
+    writeFileSync(
+      join(googleDir, 'get-google-fonts-url.js'),
+      `exports.getGoogleFontsUrl = (family) => 'https://fonts.googleapis.com/css2?family=' + family + '&mode-test=1'\n`,
+    )
+    ;(globalThis as any).__SB_TEST_FETCH_GFONT_MODE = fetchSpy
+    writeFileSync(
+      join(googleDir, 'fetch-css-from-google-fonts.js'),
+      `exports.fetchCSSFromGoogleFonts = (...args) => globalThis.__SB_TEST_FETCH_GFONT_MODE(...args)\n`,
+    )
+    writeFileSync(
+      join(utilsDir, 'index.js'),
+      `exports.getHashDigest = () => 'mode01'\n`,
+    )
+
+    try {
+      await loader.call(
+        makeLoaderContext({
+          query: {
+            path: 'app/layout.tsx',
+            import: 'Roboto',
+            arguments: [{ weight: '400' }],
+          },
+          context: '/project/node_modules/next/font/google',
+          mode: 'production',
+          rootContext: projectDir,
+          projectDir,
+        }),
+      )
+      await loader.call(
+        makeLoaderContext({
+          query: {
+            path: 'app/layout.tsx',
+            import: 'Lato',
+            arguments: [{ weight: '700' }],
+          },
+          context: '/project/node_modules/next/font/google',
+          mode: 'development',
+          rootContext: projectDir,
+          projectDir,
+        }),
+      )
+
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        1,
+        'https://fonts.googleapis.com/css2?family=Roboto&mode-test=1',
+        'Roboto',
+        false,
+      )
+      expect(fetchSpy).toHaveBeenNthCalledWith(
+        2,
+        'https://fonts.googleapis.com/css2?family=Lato&mode-test=1',
+        'Lato',
+        true,
+      )
+    } finally {
+      delete (globalThis as any).__SB_TEST_FETCH_GFONT_MODE
     }
   })
 })

@@ -45,7 +45,7 @@ function createNextDepLoader(projectDir) {
   }
 }
 
-async function getGoogleFontFaceDeclarations(options, loadNextDep) {
+async function getGoogleFontFaceDeclarations(options, isDev, loadNextDep) {
   const { validateGoogleFontFunctionCall } = loadNextDep(
     'next/dist/compiled/@next/font/dist/google/validate-google-font-function-call.js',
   )
@@ -80,7 +80,7 @@ async function getGoogleFontFaceDeclarations(options, loadNextDep) {
   try {
     let fontFaceCSS = cssCache.get(url)
     if (fontFaceCSS === undefined) {
-      fontFaceCSS = await fetchCSSFromGoogleFonts(url, fontFamily, true).catch(
+      fontFaceCSS = await fetchCSSFromGoogleFonts(url, fontFamily, isDev).catch(
         () => null,
       )
       if (fontFaceCSS !== null) {
@@ -353,6 +353,7 @@ module.exports = async function storybookNextjsFontLoader() {
   if (GOOGLE_FONT_CONTEXT_RE.test(this.context)) {
     fontFaceDeclaration = await getGoogleFontFaceDeclarations(
       options,
+      this.mode === 'development',
       loadNextDep,
     )
   } else if (LOCAL_FONT_CONTEXT_RE.test(this.context)) {
