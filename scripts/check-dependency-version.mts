@@ -34,7 +34,6 @@ if (dev) {
 // === peerDependencies ===
 const cdvcPeerDev = new CDVC(root, {
   depType: ['peerDependencies'],
-  ignorePackage: ['storybook-builder-rsbuild'],
 })
 
 // === optionalDependencies & resolutions ===

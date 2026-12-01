@@ -1,20 +1,13 @@
 import type { PluginReactNativeWebOptions } from 'rsbuild-plugin-react-native-web'
 import type {
-  BuilderOptions,
-  StorybookConfigRsbuild,
-  TypescriptOptions as TypescriptOptionsBuilder,
-} from 'storybook-builder-rsbuild'
-import type {
-  CompatibleString,
+  FrameworkOptions as FrameworkOptionsBase,
   StorybookConfig as StorybookConfigBase,
-  TypescriptOptions as TypescriptOptionsBase,
-} from 'storybook/internal/types'
+} from 'storybook-react-rsbuild'
+import type { CompatibleString } from 'storybook/internal/types'
 
 type FrameworkName = CompatibleString<'storybook-react-native-web-rsbuild'>
-type BuilderName = CompatibleString<'storybook-builder-rsbuild'>
 
-export type FrameworkOptions = {
-  builder?: BuilderOptions
+export type FrameworkOptions = FrameworkOptionsBase & {
   /**
    * Additional node_modules that need to be transpiled.
    * Many React Native packages ship untranspiled code.
@@ -30,30 +23,14 @@ export type FrameworkOptions = {
   pluginOptions?: PluginReactNativeWebOptions
 }
 
-type StorybookConfigFramework = {
+/**
+ * The interface for Storybook configuration in `main.ts` files.
+ */
+export type StorybookConfig = Omit<StorybookConfigBase, 'framework'> & {
   framework:
     | FrameworkName
     | {
         name: FrameworkName
         options: FrameworkOptions
       }
-  core?: StorybookConfigBase['core'] & {
-    builder?:
-      | BuilderName
-      | {
-          name: BuilderName
-          options: BuilderOptions
-        }
-  }
-  typescript?: Partial<TypescriptOptionsBase & TypescriptOptionsBuilder>
 }
-
-/**
- * The interface for Storybook configuration in `main.ts` files.
- */
-export type StorybookConfig = Omit<
-  StorybookConfigBase,
-  keyof StorybookConfigRsbuild | keyof StorybookConfigFramework
-> &
-  StorybookConfigRsbuild &
-  StorybookConfigFramework
