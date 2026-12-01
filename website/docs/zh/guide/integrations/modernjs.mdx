@@ -44,6 +44,8 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 <PackageManagerTabs command="install @rsbuild/core storybook-builder-rsbuild storybook-react-rsbuild @modern-js/storybook-addon -D" />
 
+由于 `@modern-js/storybook-addon` 由 Modern.js 外部维护并将 `storybook-builder-rsbuild` 声明为 peer dependency，这里需要直接安装 `storybook-builder-rsbuild`。
+
 在 `.storybook/main.ts` 中注册 `@modern-js/storybook-addon`：
 
 ```ts twoslash title=".storybook/main.ts"
@@ -64,7 +66,7 @@ export default config
 ### configPath
 
 - **类型：** `string`
-- **默认行为：** Modern.js 在当前工作目录中查找应用配置文件。
+- **默认值：** `undefined`（Modern.js 在当前工作目录中自动查找应用配置文件）
 
 Modern.js 配置文件路径，相对于 `process.cwd()` 解析。
 
@@ -95,7 +97,7 @@ export default config
 1. addon 调用 `@modern-js/app-tools` 的 `resolveModernRsbuildConfig`，以 `storybook` 命令加载应用配置和 Rsbuild plugins。
 2. 仅将 `environments.client` 合并到顶层 Rsbuild 配置之上；其余 environments（如 `server`）均会被忽略。
 3. 不兼容的构建字段会经过统一的[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)剥离边界。
-4. addon 将过滤后的配置合并到 Storybook 预览配置中。
+4. addon 将过滤后的配置合并到 Storybook preview 配置中。
 
 如需自定义合并结果或显式恢复被剥离的字段，请使用 Storybook 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)。
 

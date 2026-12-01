@@ -63,7 +63,7 @@ The Storybook CLI detects Rsbuild and configures the framework package for your 
 
 ### Existing Project
 
-Install `@rsbuild/core` and the framework package matching your renderer (each framework package depends on `storybook-builder-rsbuild` directly, so do not install the builder separately):
+Install `@rsbuild/core` and the framework package matching your renderer (each framework package depends on `storybook-builder-rsbuild` directly, so you only need to install the builder separately when an external addon declares it as a peer dependency):
 
 - Start with a framework setup guide such as [React](/guide/framework/react), [Vue](/guide/framework/vue), [Web Components](/guide/framework/web-components), [Vanilla JS/TS](/guide/framework/vanilla), or [React Native Web](/guide/framework/react-native-web).
 - If you are switching from Webpack 5 or Vite, or upgrading from v3, see the [Migration](/guide/migration) guide.

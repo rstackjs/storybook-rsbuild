@@ -44,6 +44,8 @@ Install `@rsbuild/core`, `storybook-builder-rsbuild`, `storybook-react-rsbuild`,
 
 <PackageManagerTabs command="install @rsbuild/core storybook-builder-rsbuild storybook-react-rsbuild @modern-js/storybook-addon -D" />
 
+`storybook-builder-rsbuild` is installed directly here because `@modern-js/storybook-addon` is maintained externally and declares it as a peer dependency.
+
 Register `@modern-js/storybook-addon` in `.storybook/main.ts`:
 
 ```ts twoslash title=".storybook/main.ts"
@@ -64,7 +66,7 @@ export default config
 ### configPath
 
 - **Type:** `string`
-- **Default:** Modern.js discovers the application config in the working directory.
+- **Default:** `undefined` (Modern.js discovers the application config in the working directory)
 
 Path to the Modern.js config file, resolved relative to `process.cwd()`.
 

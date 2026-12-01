@@ -63,7 +63,7 @@ Storybook CLI 会检测 Rsbuild 并为你的技术栈配置相应的 framework �
 
 ### 已有项目 {#existing-project}
 
-安装 `@rsbuild/core` 以及与你的渲染器匹配的 framework 包（每个 framework 包都直接依赖 `storybook-builder-rsbuild`，因此无需单独安装 builder）：
+安装 `@rsbuild/core` 以及与你的渲染器匹配的 framework 包（每个 framework 包都直接依赖 `storybook-builder-rsbuild`，仅当外部 addon 将其声明为 peer dependency 时才需单独安装 builder）：
 
 - 请参考对应的 framework 配置指南：[React](/guide/framework/react)、[Vue](/guide/framework/vue)、[Web Components](/guide/framework/web-components)、[原生 JS/TS](/guide/framework/vanilla) 或 [React Native Web](/guide/framework/react-native-web)。
 - 如果你正在从 Webpack 5 或 Vite 切换过来，或准备从 v3 升级，请参阅[迁移指南](/guide/migration)。
