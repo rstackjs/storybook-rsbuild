@@ -2,6 +2,7 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, rs } from 'rstack/test'
+import { onMockCall } from 'storybook/test'
 import MockLink, { Link, useLinkStatus } from '../src/export-mocks/link/index'
 
 const renderMarkup = (element: React.ReactElement) => {
@@ -193,6 +194,62 @@ describe('next/link mock', () => {
     )
 
     expect(userOnClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('invokes onNavigate before recording navigation and lets it cancel linkAction', () => {
+    const recorded: unknown[][] = []
+    const unsubscribe = onMockCall((mock, args) => {
+      if (mock.getMockName() === 'next/link::Link') {
+        recorded.push(args)
+      }
+    })
+
+    try {
+      const onNavigateAllow = rs.fn()
+      // Rendering must not leak Next-specific props onto the DOM anchor
+      const html = renderMarkup(
+        <MockLink
+          href="/dashboard"
+          onNavigate={onNavigateAllow}
+          transitionTypes={['slide-in']}
+        >
+          Dashboard
+        </MockLink>,
+      )
+      expect(html).toBe('<a href="/dashboard">Dashboard</a>')
+
+      const allowEvent = makeClickEvent()
+      getAnchorOnClick({ href: '/dashboard', onNavigate: onNavigateAllow })(
+        allowEvent,
+      )
+      expect(onNavigateAllow).toHaveBeenCalledTimes(1)
+      expect(allowEvent.defaultPrevented).toBe(true)
+      expect(recorded).toHaveLength(1)
+      expect(recorded[0][0]).toBe('/dashboard')
+
+      const onNavigateBlock = rs.fn(
+        (navEvent: { preventDefault: () => void }) => navEvent.preventDefault(),
+      )
+      const blockEvent = makeClickEvent()
+      getAnchorOnClick({ href: '/blocked', onNavigate: onNavigateBlock })(
+        blockEvent,
+      )
+      expect(onNavigateBlock).toHaveBeenCalledTimes(1)
+      expect(blockEvent.defaultPrevented).toBe(true)
+      expect(recorded).toHaveLength(1)
+
+      // When onClick already prevented default, onNavigate and linkAction both skip
+      const onNavigateAfterPrevent = rs.fn()
+      getAnchorOnClick({
+        href: '/skipped',
+        onClick: (e: React.MouseEvent<HTMLAnchorElement>) => e.preventDefault(),
+        onNavigate: onNavigateAfterPrevent,
+      })(makeClickEvent())
+      expect(onNavigateAfterPrevent).not.toHaveBeenCalled()
+      expect(recorded).toHaveLength(1)
+    } finally {
+      unsubscribe()
+    }
   })
 
   it('supports legacyBehavior with passHref and child onClick', () => {
