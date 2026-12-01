@@ -182,7 +182,7 @@ For standard TypeScript and docgen options (`typescript.check`, `typescript.skip
 
 ### Inherited Rsbuild Configuration
 
-Before merging a loaded Rsbuild config (via `rsbuildConfigPath`, default auto-detection, `storybook-addon-rslib`, `storybook-addon-rstack`, or `storybook-addon-modernjs`) into the preview build, the builder strips 15 app-only paths that break preview bundling or HMR:
+Before merging a loaded Rsbuild config (via `rsbuildConfigPath`, default auto-detection, `storybook-addon-rslib`, `storybook-addon-rstack`, or `@modern-js/storybook-addon`) into the preview build, the builder strips 15 app-only paths that break preview bundling or HMR:
 
 - `source.entry`
 - `output.distPath`, `output.filename`, `output.cleanDistPath`, `output.externals`, `output.assetPrefix`

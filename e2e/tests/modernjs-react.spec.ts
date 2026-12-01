@@ -99,8 +99,8 @@ test.describe(`${sandbox.name} build output isolation`, () => {
       'utf8',
     )
     expect(iframeHtml).not.toContain('leak-probe-prefix')
-    // The browser environment (`client` on v3, `web` on v2) is merged then
-    // stripped; every other environment is dropped.
+    // The browser environment (`client`) is merged then stripped; every other
+    // environment is dropped.
     expect(iframeHtml).not.toContain('leak-probe-client-prefix')
     expect(iframeHtml).not.toContain('leak-probe-web-prefix')
     expect(iframeHtml).not.toContain('leak-probe-server-prefix')

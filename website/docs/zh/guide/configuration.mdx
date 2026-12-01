@@ -182,7 +182,7 @@ export default config
 
 ### 继承的 Rsbuild 配置 {#inherited-rsbuild-configuration}
 
-在将加载到的 Rsbuild 配置（来自 `rsbuildConfigPath`、默认自动探测、`storybook-addon-rslib`、`storybook-addon-rstack` 或 `storybook-addon-modernjs`）合并进 preview 构建前，builder 会剥离以下 15 个仅适用于应用的配置路径，以防破坏 preview 打包或 HMR：
+在将加载到的 Rsbuild 配置（来自 `rsbuildConfigPath`、默认自动探测、`storybook-addon-rslib`、`storybook-addon-rstack` 或 `@modern-js/storybook-addon`）合并进 preview 构建前，builder 会剥离以下 15 个仅适用于应用的配置路径，以防破坏 preview 打包或 HMR：
 
 - `source.entry`
 - `output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals`、`output.assetPrefix`

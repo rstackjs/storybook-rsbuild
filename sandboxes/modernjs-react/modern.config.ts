@@ -33,10 +33,10 @@ export default defineConfig({
       },
     },
     // Leak-bait plugin: only active when SB_RSBUILD_TEST_LEAK_PROBE is set.
-    // Used by the e2e probe to verify storybook-addon-modernjs strips host
+    // Used by the e2e probe to verify @modern-js/storybook-addon strips host
     // output fields (assetPrefix / filename), including the browser environment
-    // (`client` on v3, `web` on v2), and drops every other environment before
-    // merging into Storybook's iframe config. See e2e/tests/modernjs-react.spec.ts.
+    // (`client`), and drops every other environment before merging into
+    // Storybook's iframe config. See e2e/tests/modernjs-react.spec.ts.
     {
       name: 'modern-js-leak-probe',
       setup(api) {
