@@ -174,6 +174,45 @@ describe('storybook-nextjs-font-loader', () => {
     expect(output).toContain('font-display: swap;')
   })
 
+  it('produces distinct font IDs when the same src is reused with different options', async () => {
+    const projectDir = makeTempDir()
+    const assetsDir = join(projectDir, 'fonts')
+    mkdirSync(assetsDir, { recursive: true })
+    writeFileSync(join(assetsDir, 'shared.woff2'), Buffer.from('shared-bytes'))
+
+    const makeCall = (args: Record<string, unknown>) =>
+      loader.call(
+        makeLoaderContext({
+          query: {
+            path: 'src/fonts.ts',
+            import: '',
+            arguments: [{ src: '../fonts/shared.woff2', ...args }],
+          },
+          context: '/proj/node_modules/next/font/local',
+          rootContext: projectDir,
+          projectDir,
+        }),
+      )
+
+    const outFirst = await makeCall({ variable: '--font-first', weight: '400' })
+    const outSecond = await makeCall({
+      variable: '--font-second',
+      weight: '700',
+    })
+
+    const id1 = /style\.setAttribute\('id',\s*"(font-face-[^"]+)"\)/.exec(
+      outFirst,
+    )?.[1]
+    const id2 = /style\.setAttribute\('id',\s*"(font-face-[^"]+)"\)/.exec(
+      outSecond,
+    )?.[1]
+    expect(id1).toBeDefined()
+    expect(id2).toBeDefined()
+    expect(id1).not.toBe(id2)
+    expect(outFirst).toContain('--font-first')
+    expect(outSecond).toContain('--font-second')
+  })
+
   it('caches Google font CSS across repeated loads without evicting on the second hit', async () => {
     const projectDir = makeTempDir()
     const fetchSpy = rs.fn(
