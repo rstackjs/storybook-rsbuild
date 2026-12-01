@@ -62,18 +62,15 @@ const nextImageLoaderStub = function NextImageLoader(content) {
 
   this.emitFile(normalizedPath, content)
 
+  const srcExpr = `(typeof __webpack_public_path__ === 'string' ? __webpack_public_path__ : '') + ${JSON.stringify(normalizedPath)}`
+
   if (disableStaticImages) {
-    return `const src = ${JSON.stringify(normalizedPath)}; export default src;`
+    return `const src = ${srcExpr}; export default src;`
   }
 
   const { width, height } = imageSize(content)
 
-  return `export default ${JSON.stringify({
-    src: normalizedPath,
-    height,
-    width,
-    blurDataURL: normalizedPath,
-  })};`
+  return `const src = ${srcExpr}; export default { src, height: ${JSON.stringify(height)}, width: ${JSON.stringify(width)}, blurDataURL: src };`
 }
 
 nextImageLoaderStub.raw = true
