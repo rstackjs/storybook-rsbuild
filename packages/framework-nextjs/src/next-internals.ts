@@ -16,7 +16,6 @@ export { RedirectStatusCode } from 'next/dist/client/components/redirect-status-
 export { getRedirectError } from 'next/dist/client/components/redirect.js'
 export { default as initHeadManager } from 'next/dist/client/head-manager.js'
 export { RequestCookies } from 'next/dist/compiled/@edge-runtime/cookies/index.js'
-export { draftMode } from 'next/dist/server/request/draft-mode.js'
 export { HeadersAdapter } from 'next/dist/server/web/spec-extension/adapters/headers.js'
 export {
   AppRouterContext,
