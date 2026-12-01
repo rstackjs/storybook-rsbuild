@@ -119,7 +119,7 @@ describe('storybook-nextjs-font-loader', () => {
       /style\.setAttribute\('id',\s*("font-face-[^"]+")\)/,
     )
     expect(idMatch).not.toBeNull()
-    expect(output).toContain(`!document.getElementById(${idMatch![1]})`)
+    expect(output).toContain(`document.getElementById(${idMatch![1]})`)
     expect(output).not.toContain('id-font-')
 
     // Evaluates cleanly as CommonJS module and exports className, style, variable
@@ -216,6 +216,87 @@ describe('storybook-nextjs-font-loader', () => {
     expect(outSecond).toContain('--font-second')
   })
 
+  it('updates existing font-face style in place when a local font file changes during HMR', async () => {
+    const projectDir = makeTempDir()
+    const assetsDir = join(projectDir, 'fonts')
+    mkdirSync(assetsDir, { recursive: true })
+    const fontFile = join(assetsDir, 'editable.woff2')
+
+    const loadOnce = (bytes: Buffer) => {
+      writeFileSync(fontFile, bytes)
+      const emitted: Array<{ filename: string; content: Buffer }> = []
+      return loader
+        .call(
+          makeLoaderContext({
+            query: {
+              path: 'src/fonts.ts',
+              import: '',
+              arguments: [{ src: '../fonts/editable.woff2', weight: '400' }],
+            },
+            context: '/proj/node_modules/next/font/local',
+            rootContext: projectDir,
+            projectDir,
+            emitted,
+          }),
+        )
+        .then((output) => ({ output, emitted }))
+    }
+
+    const first = await loadOnce(Buffer.from('font-bytes-v1'))
+    const second = await loadOnce(Buffer.from('font-bytes-v2'))
+    expect(first.emitted[0].filename).not.toBe(second.emitted[0].filename)
+
+    const styles = new Map<string, { id: string; innerHTML: string }>()
+    let appendCount = 0
+    const fakeDocument = {
+      getElementById: (id: string) => styles.get(id) ?? null,
+      createElement: () => {
+        const el = {
+          id: '',
+          innerHTML: '',
+          setAttribute(name: string, value: string) {
+            if (name === 'id') el.id = value
+          },
+        }
+        return el
+      },
+      head: {
+        appendChild(el: { id: string; innerHTML: string }) {
+          appendCount += 1
+          styles.set(el.id, el)
+        },
+      },
+    }
+
+    runInNewContext(first.output, {
+      module: { exports: {} },
+      exports: {},
+      document: fakeDocument,
+    })
+    expect(appendCount).toBe(2)
+
+    const fontStyleId = [...styles.keys()].find((k) =>
+      k.startsWith('font-face-'),
+    )!
+    expect(styles.get(fontStyleId)!.innerHTML).toContain(
+      first.emitted[0].filename,
+    )
+
+    // Re-evaluating with updated font bytes updates the existing <style> in place
+    runInNewContext(second.output, {
+      module: { exports: {} },
+      exports: {},
+      document: fakeDocument,
+    })
+    expect(appendCount).toBe(2)
+    expect(styles.get(fontStyleId)!.innerHTML).toContain(
+      second.emitted[0].filename,
+    )
+    expect(styles.get(fontStyleId)!.innerHTML).not.toContain(
+      first.emitted[0].filename,
+    )
+  })
+
   it('caches Google font CSS across repeated loads without evicting on the second hit', async () => {
     const projectDir = makeTempDir()
     const fetchSpy = rs.fn(
@@ -283,7 +364,7 @@ describe('storybook-nextjs-font-loader', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(1)
       expect(out1).toBe(out2)
       expect(out2).toBe(out3)
-      expect(out1).toContain('!document.getElementById("font-face-abc123")')
+      expect(out1).toContain('document.getElementById("font-face-abc123")')
       expect(out1).not.toContain('__webpack_public_path__')
     } finally {
       delete (globalThis as any).__SB_TEST_FETCH_GFONT

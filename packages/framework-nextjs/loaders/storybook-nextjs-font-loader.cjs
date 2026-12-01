@@ -315,20 +315,26 @@ function setFontDeclarationsInHead({
 
   return `
     if (typeof document !== 'undefined') {
-      if (!document.getElementById(${styleId})) {
-        const fontDeclarations = ${fontFaceExpr};
-        const style = document.createElement('style');
+      const fontDeclarations = ${fontFaceExpr};
+      let style = document.getElementById(${styleId});
+      if (!style) {
+        style = document.createElement('style');
         style.setAttribute('id', ${styleId});
         style.innerHTML = fontDeclarations;
         document.head.appendChild(style);
+      } else if (style.innerHTML !== fontDeclarations) {
+        style.innerHTML = fontDeclarations;
       }
 
-      if (!document.getElementById(${classNamesStyleId})) {
-        const classNamesCSS = ${JSON.stringify(classNamesCSS)};
-        const classNamesStyle = document.createElement('style');
+      const classNamesCSS = ${JSON.stringify(classNamesCSS)};
+      let classNamesStyle = document.getElementById(${classNamesStyleId});
+      if (!classNamesStyle) {
+        classNamesStyle = document.createElement('style');
         classNamesStyle.setAttribute('id', ${classNamesStyleId});
         classNamesStyle.innerHTML = classNamesCSS;
         document.head.appendChild(classNamesStyle);
+      } else if (classNamesStyle.innerHTML !== classNamesCSS) {
+        classNamesStyle.innerHTML = classNamesCSS;
       }
     }
   `
