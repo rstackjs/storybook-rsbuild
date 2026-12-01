@@ -117,12 +117,29 @@ export const isRuntimeCssUrl = (url: string): boolean =>
 
 /**
  * Merge a runtime-URL passthrough `filter` into a css-loader `url`/`import`
- * option while preserving any existing object configuration.
+ * option while preserving `false` and composing any existing `filter`.
  */
-export const withRuntimeUrlFilter = (existing: unknown) => ({
-  ...(typeof existing === 'object' && existing !== null ? existing : {}),
-  filter: (url: string) => !isRuntimeCssUrl(url),
-})
+export const withRuntimeUrlFilter = (
+  existing: unknown,
+): false | { filter: (url: string, ...rest: any[]) => boolean } => {
+  if (existing === false) {
+    return false
+  }
+  const existingObj =
+    typeof existing === 'object' && existing !== null
+      ? (existing as Record<string, unknown>)
+      : {}
+  const prevFilter =
+    typeof existingObj.filter === 'function'
+      ? (existingObj.filter as (url: string, ...rest: any[]) => boolean)
+      : undefined
+
+  return {
+    ...existingObj,
+    filter: (url: string, ...rest: any[]) =>
+      !isRuntimeCssUrl(url) && (prevFilter ? prevFilter(url, ...rest) : true),
+  }
+}
 
 /* -------------------------------------------------------------------------- */
 /* Module rule factories                                                      */

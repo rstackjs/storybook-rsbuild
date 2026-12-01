@@ -174,12 +174,41 @@ describe('CSS URL handling', () => {
     }
   })
 
-  it('merges passthrough filter while preserving existing object options', () => {
+  it('merges passthrough filter while preserving false and composing existing filters', () => {
+    expect(withRuntimeUrlFilter(false)).toBe(false)
+
     const out = withRuntimeUrlFilter({ keepImport: true }) as any
     expect(out.keepImport).toBe(true)
     expect(out.filter('/x.png')).toBe(false)
     expect(out.filter('./x.png')).toBe(true)
-    expect(withRuntimeUrlFilter(true).filter('https://cdn/a.css')).toBe(false)
+
+    const fromTrue = withRuntimeUrlFilter(true)
+    expect(fromTrue).not.toBe(false)
+    expect(
+      (fromTrue as { filter: (u: string) => boolean }).filter(
+        'https://cdn/a.css',
+      ),
+    ).toBe(false)
+
+    const receivedArgs: unknown[][] = []
+    const composed = withRuntimeUrlFilter({
+      filter: (url: string, resourcePath: string) => {
+        receivedArgs.push([url, resourcePath])
+        return !url.includes('skip')
+      },
+    }) as { filter: (u: string, resourcePath: string) => boolean }
+
+    // Runtime URL short-circuits before calling existing filter
+    expect(composed.filter('/runtime.png', '/app/a.css')).toBe(false)
+    expect(receivedArgs).toHaveLength(0)
+
+    // Relative URLs delegate to existing filter with full arguments
+    expect(composed.filter('./skip.png', '/app/a.css')).toBe(false)
+    expect(composed.filter('./keep.png', '/app/a.css')).toBe(true)
+    expect(receivedArgs).toEqual([
+      ['./skip.png', '/app/a.css'],
+      ['./keep.png', '/app/a.css'],
+    ])
   })
 })
 

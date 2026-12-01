@@ -158,7 +158,12 @@ async function getLocalFontFaceDeclarations(
     Buffer.from(
       JSON.stringify({
         filename: options.filename,
-        src: options.props.src,
+        src,
+        display,
+        weight,
+        style,
+        variable,
+        declarations,
       }),
     ),
     'md5',
