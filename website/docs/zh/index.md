@@ -23,7 +23,7 @@ features:
     details: 由 Rspack 驱动，开发模式默认支持 lazy compilation，并可开启持久化文件缓存。
     icon: 🚀
   - title: 多框架支持
-    details: 提供 React、Vue 3、Web Components、React Native Web 与 HTML 的完整 framework 包。
+    details: 提供 React、Vue 3、Web Components、React Native Web、Next.js 与 HTML 的完整 framework 包。
     icon: 🌈
   - title: Rstack 生态集成
     details: 通过专属集成 addon，直接复用 Rstack、Rslib 与 Modern.js 项目的配置。
