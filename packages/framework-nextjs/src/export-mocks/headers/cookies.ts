@@ -6,6 +6,7 @@ import { fn } from 'storybook/test'
 // @ts-ignore we must ignore types here as during compilation they are not generated yet
 import { headers } from 'storybook-nextjs-rsbuild/headers.mock'
 import { RequestCookies } from '../../next-internals'
+import { createFulfilledAdapterPromise } from './thenable'
 
 class RequestCookiesMock extends RequestCookies {
   get = fn(super.get.bind(this)).mockName('next/headers::cookies().get')
@@ -23,13 +24,32 @@ class RequestCookiesMock extends RequestCookies {
   )
 }
 
-let requestCookiesMock: RequestCookiesMock
+// Re-bind `set`'s return type from polymorphic `this` to `RequestCookiesMock`
+// so `cookies().set(...)` on the fulfilled-thenable proxy does not infer a
+// Promise return type (which would trigger `no-floating-promises`).
+type RequestCookiesSetSpy = ReturnType<
+  typeof fn<(...args: Parameters<RequestCookies['set']>) => RequestCookiesMock>
+>
+type RequestCookiesThenable = Promise<RequestCookiesMock> &
+  Omit<RequestCookiesMock, 'set'> & {
+    set: RequestCookiesSetSpy
+  }
+
+let requestCookiesMock: RequestCookiesMock | undefined
+let requestCookiesPromise: RequestCookiesThenable | undefined
+
+function resetCookiesAdapter(freshHeaders: ReturnType<typeof headers>): void {
+  requestCookiesMock = new RequestCookiesMock(freshHeaders)
+  requestCookiesPromise = createFulfilledAdapterPromise(
+    requestCookiesMock,
+  ) as unknown as RequestCookiesThenable
+}
 
 export const cookies = fn(() => {
-  if (!requestCookiesMock) {
-    requestCookiesMock = new RequestCookiesMock(headers())
+  if (requestCookiesPromise === undefined) {
+    resetCookiesAdapter(headers())
   }
-  return requestCookiesMock
+  return requestCookiesPromise!
 }).mockName('next/headers::cookies()')
 
 const originalRestore = cookies.mockRestore.bind(cookies)
@@ -39,7 +59,7 @@ cookies.mockRestore = () => {
   originalRestore()
   headers.mockRestore()
   const freshHeaders = headers()
-  requestCookiesMock = new RequestCookiesMock(freshHeaders)
+  resetCookiesAdapter(freshHeaders)
   freshHeaders.get.mockClear()
   headers.mockClear()
   return cookies

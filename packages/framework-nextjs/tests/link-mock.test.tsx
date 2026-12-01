@@ -87,6 +87,24 @@ describe('next/link mock', () => {
     ).toBe('/about?ref=nav')
   })
 
+  it('preserves array and string query parameters in UrlObject hrefs', () => {
+    expect(
+      renderHref({
+        href: { pathname: '/search', query: { tag: ['a', 'b'], page: 2 } },
+      }),
+    ).toBe('/search?tag=a&amp;tag=b&amp;page=2')
+    expect(
+      renderHref({
+        href: { pathname: '/search', query: 'tag=a&tag=b' },
+      }),
+    ).toBe('/search?tag=a&amp;tag=b')
+    expect(
+      renderHref({
+        href: { pathname: '/search', query: { empty: null, flag: true } },
+      }),
+    ).toBe('/search?empty=&amp;flag=true')
+  })
+
   it('prefixes the hash of a UrlObject href with `#` without doubling', () => {
     expect(
       renderHref({
@@ -181,6 +199,11 @@ describe('next/link mock', () => {
 
       expect(renderHref({ href: '/logo.png' })).toBe('/logo.png')
       expect(renderHref({ href: '/logo.png/' })).toBe('/logo.png')
+      expect(renderHref({ href: '/.well-known' })).toBe('/.well-known')
+      expect(renderHref({ href: '/a/file.' })).toBe('/a/file./')
+      expect(renderHref({ href: `/${'.'.repeat(500)}` })).toBe(
+        `/${'.'.repeat(500)}`,
+      )
     })
 
     it('does not touch the root path or double up an existing slash', () => {

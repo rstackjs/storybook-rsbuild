@@ -318,7 +318,7 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
 
       // Aliases (upstream-aligned + loaderFile + browserVariantModules)
       expect(devData.alias['@opentelemetry/api']).toContain(
-        'next/dist/compiled/@opentelemetry/api',
+        join('next', 'dist', 'compiled', '@opentelemetry', 'api'),
       )
       expect(
         devData.alias['next/dist/shared/lib/app-router-context'],
@@ -336,7 +336,9 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
 
       // Fallbacks & bufferModulePath
       expect(Object.keys(devData.fallback)).toHaveLength(22)
-      expect(devData.bufferModulePath).toContain('next/dist/compiled/buffer')
+      expect(devData.bufferModulePath).toContain(
+        join('next', 'dist', 'compiled', 'buffer'),
+      )
 
       // tsconfig path & images flag
       expect(devData.jsConfigPath).toBe(join(fixtureDir, 'tsconfig.json'))
@@ -473,7 +475,9 @@ export default mockWithRspack({
     const data = await loadNextBuildData(fixtureDir, { dev: true })
     expect(Object.keys(data.fallback)).toHaveLength(22)
     expect(Object.values(data.fallback).every((v) => v === false)).toBe(true)
-    expect(data.bufferModulePath).toContain('next/dist/compiled/buffer')
+    expect(data.bufferModulePath).toContain(
+      join('next', 'dist', 'compiled', 'buffer'),
+    )
   })
 
   it('loads cleanly in a component-library repo without pages/ or app/ directories', async () => {
