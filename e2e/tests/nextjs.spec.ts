@@ -76,23 +76,14 @@ test.describe(sandbox.name, () => {
   async function openStory(
     page: Page,
     storyId: string,
-    {
-      viewMode = 'story',
-      waitForNetworkIdle = true,
-    }: { viewMode?: 'story' | 'docs'; waitForNetworkIdle?: boolean } = {},
+    { viewMode = 'story' }: { viewMode?: 'story' | 'docs' } = {},
   ) {
+    // Use 'domcontentloaded' instead of 'networkidle' to avoid flakiness
+    // with HMR/WebSocket and Storybook open-service connections.
     await page.goto(`${server.url}?path=/${viewMode}/${storyId}`, {
       waitUntil: 'domcontentloaded',
     })
-    await waitForPreviewReady(page)
-    // Rsbuild lazy compilation can trigger one iframe reload after the first
-    // render. Wait for that network cycle, then re-check the preview before
-    // tests start interacting with stateful stories.
-    if (waitForNetworkIdle) {
-      await page.waitForLoadState('networkidle')
-      await waitForPreviewReady(page)
-    }
-    return previewFrame(page)
+    return waitForPreviewReady(page)
   }
 
   test.beforeAll(async () => {
@@ -495,11 +486,7 @@ test.describe(sandbox.name, () => {
       })
     })
 
-    const frame = await openStory(
-      page,
-      'stories-image--with-blur-placeholder',
-      { waitForNetworkIdle: false },
-    )
+    const frame = await openStory(page, 'stories-image--with-blur-placeholder')
     const img = frame.getByRole('img', { name: 'Blur Probe' })
     await expect(img).toBeVisible()
 
@@ -681,6 +668,7 @@ test.describe(sandbox.name, () => {
 
     try {
       const frame = await openStory(page, 'stories-fastrefresh--default')
+      await expect(frame.getByTestId('fr-marker')).toHaveText('FR_MARKER_V1')
       await frame.getByTestId('fr-inc').click()
       await frame.getByTestId('fr-inc').click()
       await frame.getByTestId('fr-inc').click()
