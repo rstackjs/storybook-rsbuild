@@ -4,7 +4,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 `@modern-js/storybook-addon` 从 Modern.js v3 应用配置（`modern.config.ts`）中加载 Rsbuild 配置和 plugins 到 Storybook 中。
 
-示例：[modernjs-react](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react) 和 [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf)。
+示例：[modernjs-react](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/modernjs-react) 和 [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/modernjs-react-mf)。
 
 ## 环境要求 {#requirements}
 
@@ -101,7 +101,7 @@ export default config
 
 ## Module Federation
 
-当 Modern.js v3 host 应用消费 Module Federation remotes 时，请将 `@modern-js/storybook-addon` 与 `@module-federation/storybook-addon` 搭配使用，并在 Storybook 运行期间禁用 `moduleFederationPlugin()`（参见 [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/v4/sandboxes/modernjs-react-mf)）。
+当 Modern.js v3 host 应用消费 Module Federation remotes 时，请将 `@modern-js/storybook-addon` 与 `@module-federation/storybook-addon` 搭配使用，并在 Storybook 运行期间禁用 `moduleFederationPlugin()`（参见 [modernjs-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/modernjs-react-mf)）。
 
 <PackageManagerTabs command="install @module-federation/storybook-addon -D" />
 
