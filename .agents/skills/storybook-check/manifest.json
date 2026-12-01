@@ -370,6 +370,38 @@
       "intentionalDivergences": [
         "adds typescript?: Partial<TypescriptOptions...> to StorybookConfigFramework — the vite variant has no typescript key, the webpack5 frameworks do (repo-wide idiom)"
       ]
+    },
+    {
+      "upstream": "code/frameworks/react-native-web-vite/src/index.ts",
+      "local": "packages/framework-react-native-web/src/index.ts",
+      "intentionalDivergences": []
+    },
+    {
+      "upstream": "code/frameworks/react-native-web-vite/src/node/index.ts",
+      "local": "packages/framework-react-native-web/src/node/index.ts",
+      "intentionalDivergences": []
+    },
+    {
+      "upstream": "code/frameworks/react-native-web-vite/src/preset.ts",
+      "local": "packages/framework-react-native-web/src/preset.ts",
+      "intentionalDivergences": [
+        "vite plugin wiring (vite-plugin-rnw, vite-tsconfig-paths) replaced by rsbuildFinal applying pluginReactNativeWeb and an explicit absolute react-native -> react-native-web alias resolved from configDir for pnpm/monorepo layouts",
+        "core expressed as an async PresetProperty reading frameworkOptions and forwarding frameworkOptions.builder as builder options; builder/renderer wrapped in fileURLToPath (repo-wide idiom)"
+      ]
+    },
+    {
+      "upstream": "code/frameworks/react-native-web-vite/src/types.ts",
+      "local": "packages/framework-react-native-web/src/types.ts",
+      "intentionalDivergences": [
+        "replaces upstream pluginReactOptions (RnwOptions) and deprecated pluginBabelOptions with Rsbuild's pluginOptions (PluginReactNativeWebOptions)"
+      ]
+    },
+    {
+      "upstream": "code/frameworks/react-native-web-vite/src/vite-plugin.ts",
+      "local": null,
+      "reviewWith": "packages/framework-react-native-web",
+      "note": "Vite plugin entry with no Rsbuild parallel. Review only for framework behaviors embedded in it, not plugin mechanics.",
+      "intentionalDivergences": []
     }
   ],
   "ignoredUpstreamFiles": ["code/renderers/react/src/**"],

@@ -1,7 +1,7 @@
 {
   "name": "storybook-vue3-rsbuild",
   "version": "4.0.0-beta.0",
-  "description": "Storybook for Vue3 and Rsbuild: Develop React Component in isolation with Hot Reloading.",
+  "description": "Storybook for Vue 3 and Rsbuild: Develop Vue 3 components in isolation with Hot Reloading.",
   "keywords": [
     "storybook",
     "rsbuild",
@@ -44,21 +44,21 @@
     "prepare": "pnpm run build"
   },
   "dependencies": {
-    "@storybook/vue3": "^11.0.0-rc.3",
+    "@storybook/vue3": "^11.0.0-rc.4",
     "storybook-builder-rsbuild": "workspace:*"
   },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.59.4",
     "@rsbuild/core": "^2.2.13",
     "@types/node": "^22.12.0",
-    "storybook": "11.0.0-rc.3",
+    "storybook": "11.0.0-rc.4",
     "typescript": "^5.9.3",
     "vue": "^3.5.44",
     "vue-docgen-api": "^4.79.2"
   },
   "peerDependencies": {
     "@rsbuild/core": "^2.0.0",
-    "storybook": "^11.0.0-rc.3",
+    "storybook": "^11.0.0-rc.4",
     "typescript": "^5.9.0 || ^6.0.0 || ^7.0.0",
     "vue": "^3.0.0"
   },
