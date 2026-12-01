@@ -1,0 +1,250 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
+import { afterEach, describe, expect, it, rs } from 'rstack/test'
+
+const PACKAGE_DIR = resolve(__dirname, '..')
+
+const loader: (
+  this: any,
+) => Promise<string> = require('../loaders/storybook-nextjs-font-loader.cjs')
+
+function makeLoaderContext({
+  query,
+  context,
+  rootContext = PACKAGE_DIR,
+  projectDir = PACKAGE_DIR,
+  emitted = [] as Array<{ filename: string; content: Buffer }>,
+  dependencies = [] as string[],
+}: {
+  query: object
+  context: string
+  rootContext?: string
+  projectDir?: string
+  emitted?: Array<{ filename: string; content: Buffer }>
+  dependencies?: string[]
+}) {
+  return {
+    resourceQuery: `?${JSON.stringify(query)}`,
+    context,
+    rootContext,
+    getOptions: () => ({ projectDir }),
+    addDependency(file: string) {
+      dependencies.push(file)
+    },
+    emitFile(filename: string, content: Buffer) {
+      emitted.push({ filename, content })
+    },
+  }
+}
+
+describe('storybook-nextjs-font-loader', () => {
+  const tempDirs: string[] = []
+  const makeTempDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sb-font-loader-'))
+    tempDirs.push(dir)
+    return dir
+  }
+
+  afterEach(() => {
+    while (tempDirs.length > 0) {
+      rmSync(tempDirs.pop()!, { recursive: true, force: true })
+    }
+  })
+
+  it('returns an empty module for a non-next/font source', async () => {
+    const ctx = makeLoaderContext({
+      query: { path: 'app/page.tsx', import: 'Inter', arguments: [{}] },
+      context: '/project/node_modules/some-pkg',
+    })
+    await expect(loader.call(ctx)).resolves.toBe('module.exports = {}')
+  })
+
+  it('emits local font assets via this.emitFile with runtime __webpack_public_path__ and font-face dedup guard', async () => {
+    const projectDir = makeTempDir()
+    const assetsDir = join(projectDir, 'src/stories/assets')
+    mkdirSync(assetsDir, { recursive: true })
+    const fontBytes = Buffer.from('wOF2-fake-local-font-bytes')
+    const fontPath = join(assetsDir, 'custom.woff2')
+    writeFileSync(fontPath, fontBytes)
+
+    const emitted: Array<{ filename: string; content: Buffer }> = []
+    const dependencies: string[] = []
+    const ctx = makeLoaderContext({
+      query: {
+        path: 'src/stories/LocalFont.stories.tsx',
+        import: '',
+        arguments: [
+          {
+            src: './assets/custom.woff2',
+            display: 'optional',
+            weight: '500',
+            variable: '--font-custom',
+          },
+        ],
+      },
+      context: '/project/node_modules/next/font/local',
+      rootContext: projectDir,
+      projectDir,
+      emitted,
+      dependencies,
+    })
+
+    const output = await loader.call(ctx)
+
+    // Dependency tracked and asset emitted under static/media/<name>.<hash>.woff2
+    expect(dependencies).toEqual([fontPath])
+    expect(emitted).toHaveLength(1)
+    expect(emitted[0].filename).toMatch(
+      /^static\/media\/custom\.[a-f0-9]{8}\.woff2$/,
+    )
+    expect(emitted[0].content).toEqual(fontBytes)
+
+    // Runtime public path resolution & JSON-safe strings
+    expect(output).toContain('__webpack_public_path__')
+    expect(output).toContain("|| './'")
+    expect(output).toContain(emitted[0].filename)
+    expect(output).toContain("format('woff2')")
+
+    // font-display restored (optional → block for Storybook visibility)
+    expect(output).toContain('font-display: block;')
+    expect(output).not.toContain('font-display: optional;')
+
+    // Dedup guard matches the style element id (`font-face-<id>`)
+    const idMatch = output.match(
+      /style\.setAttribute\('id',\s*("font-face-[^"]+")\)/,
+    )
+    expect(idMatch).not.toBeNull()
+    expect(output).toContain(`!document.getElementById(${idMatch![1]})`)
+    expect(output).not.toContain('id-font-')
+
+    // Evaluates cleanly as CommonJS module and exports className, style, variable
+    const mod = { exports: {} as any }
+    runInNewContext(output, {
+      module: mod,
+      exports: mod.exports,
+      document: undefined,
+    })
+    expect(mod.exports.className).toMatch(/^font-[a-f0-9]{6}-500$/)
+    expect(mod.exports.style).toEqual({
+      fontFamily: expect.stringMatching(/^font-[a-f0-9]{6}$/),
+      fontWeight: '500',
+    })
+    expect(mod.exports.variable).toMatch(/^__variable_font-[a-f0-9]{6}-500$/)
+  })
+
+  it('handles array src for local fonts (multiple weights/styles)', async () => {
+    const projectDir = makeTempDir()
+    const assetsDir = join(projectDir, 'fonts')
+    mkdirSync(assetsDir, { recursive: true })
+    writeFileSync(join(assetsDir, 'reg.woff2'), Buffer.from('regular-bytes'))
+    writeFileSync(join(assetsDir, 'bold.woff2'), Buffer.from('bold-bytes'))
+
+    const emitted: Array<{ filename: string; content: Buffer }> = []
+    const ctx = makeLoaderContext({
+      query: {
+        path: 'src/app.tsx',
+        import: '',
+        arguments: [
+          {
+            src: [
+              { path: '../fonts/reg.woff2', weight: '400', style: 'normal' },
+              { path: '../fonts/bold.woff2', weight: '700', style: 'italic' },
+            ],
+            display: 'swap',
+          },
+        ],
+      },
+      context: 'C:\\proj\\node_modules\\next\\font\\local',
+      rootContext: projectDir,
+      projectDir,
+      emitted,
+    })
+
+    const output = await loader.call(ctx)
+    expect(emitted).toHaveLength(2)
+    expect(emitted.map((e) => e.filename).sort()).toEqual([
+      expect.stringMatching(/^static\/media\/bold\.[a-f0-9]{8}\.woff2$/),
+      expect.stringMatching(/^static\/media\/reg\.[a-f0-9]{8}\.woff2$/),
+    ])
+    expect(output).toContain('font-weight: 400;')
+    expect(output).toContain('font-weight: 700;')
+    expect(output).toContain('font-style: italic;')
+    expect(output).toContain('font-display: swap;')
+  })
+
+  it('caches Google font CSS across repeated loads without evicting on the second hit', async () => {
+    const projectDir = makeTempDir()
+    const fetchSpy = rs.fn(
+      async () =>
+        `@font-face { font-family: 'Inter'; font-display: swap; src: url(https://fonts.gstatic.com/inter.woff2); }`,
+    )
+    const googleDir = join(
+      projectDir,
+      'node_modules/next/dist/compiled/@next/font/dist/google',
+    )
+    const utilsDir = join(
+      projectDir,
+      'node_modules/next/dist/compiled/loader-utils3',
+    )
+    mkdirSync(googleDir, { recursive: true })
+    mkdirSync(utilsDir, { recursive: true })
+    writeFileSync(join(projectDir, 'package.json'), '{"name":"gfont-proj"}\n')
+    writeFileSync(
+      join(googleDir, 'validate-google-font-function-call.js'),
+      `exports.validateGoogleFontFunctionCall = () => ({
+        fontFamily: 'Inter',
+        weights: ['400'],
+        styles: ['normal'],
+        selectedVariableAxes: undefined,
+        display: 'swap',
+        variable: '--font-inter',
+      })\n`,
+    )
+    writeFileSync(
+      join(googleDir, 'get-font-axes.js'),
+      `exports.getFontAxes = () => ({ wght: ['400'], ital: ['0'] })\n`,
+    )
+    writeFileSync(
+      join(googleDir, 'get-google-fonts-url.js'),
+      `exports.getGoogleFontsUrl = () => 'https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap'\n`,
+    )
+    ;(globalThis as any).__SB_TEST_FETCH_GFONT = fetchSpy
+    writeFileSync(
+      join(googleDir, 'fetch-css-from-google-fonts.js'),
+      `exports.fetchCSSFromGoogleFonts = (...args) => globalThis.__SB_TEST_FETCH_GFONT(...args)\n`,
+    )
+    writeFileSync(
+      join(utilsDir, 'index.js'),
+      `exports.getHashDigest = () => 'abc123'\n`,
+    )
+
+    try {
+      const makeCtx = () =>
+        makeLoaderContext({
+          query: {
+            path: 'app/layout.tsx',
+            import: 'Inter',
+            arguments: [{ subsets: ['latin'] }],
+          },
+          context: '/project/node_modules/next/font/google',
+          rootContext: projectDir,
+          projectDir,
+        })
+
+      const out1 = await loader.call(makeCtx())
+      const out2 = await loader.call(makeCtx())
+      const out3 = await loader.call(makeCtx())
+
+      // Cache stays warm across all 3 hits (no 2nd-hit eviction)
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      expect(out1).toBe(out2)
+      expect(out2).toBe(out3)
+      expect(out1).toContain('!document.getElementById("font-face-abc123")')
+      expect(out1).not.toContain('__webpack_public_path__')
+    } finally {
+      delete (globalThis as any).__SB_TEST_FETCH_GFONT
+    }
+  })
+})

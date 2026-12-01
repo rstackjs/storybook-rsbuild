@@ -11,6 +11,8 @@ let mismatch = false
 // === dependencies ===
 const cdvcDep = new CDVC(root, {
   depType: ['dependencies'],
+  // nextjs sandbox targets Next.js 16 + React 19 while the rest of the repo stays on React 18.
+  ignorePackage: ['@sandboxes/nextjs'],
 })
 
 const dep = cdvcDep.hasMismatchingDependencies
@@ -22,7 +24,8 @@ if (dep) {
 // === devDependencies ===
 const cdvcDevDep = new CDVC(root, {
   depType: ['devDependencies'],
-  ignorePackage: ['website'],
+  // nextjs framework & sandbox use React 19 for Next.js 16 while the rest of the repo stays on React 18.
+  ignorePackage: ['@sandboxes/nextjs', 'storybook-nextjs-rsbuild', 'website'],
 })
 
 const dev = cdvcDevDep.hasMismatchingDependencies

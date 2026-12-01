@@ -1,0 +1,23 @@
+// @ts-expect-error — module does not exist; mapped to empty via
+// `rsbuildFinal` `tools.rspack.resolve.fallback['sandbox-fake-native'] = false`.
+import * as fake from 'sandbox-fake-native'
+import type { Meta, StoryObj } from 'storybook-nextjs-rsbuild'
+
+function UserFallbackStory() {
+  const keys = Object.keys(fake)
+  return (
+    <div data-testid="user-fallback-probe">
+      sandbox-fake-native resolved to empty module ({keys.length} keys)
+    </div>
+  )
+}
+
+const meta = {
+  component: UserFallbackStory,
+} satisfies Meta<typeof UserFallbackStory>
+
+export default meta
+
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {}
