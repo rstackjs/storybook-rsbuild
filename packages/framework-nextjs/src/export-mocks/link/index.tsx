@@ -1,6 +1,7 @@
 // Port: @storybook/nextjs-vite/src/export-mocks/link/index.tsx
 import React from 'react'
 import { fn } from 'storybook/test'
+import { formatUrl } from '../../next-internals'
 
 const linkAction = fn().mockName('next/link::Link')
 
@@ -54,45 +55,6 @@ const normalizePathTrailingSlash = (path: string) => {
   return `${removeTrailingSlash(pathname)}${query}${hash}`
 }
 
-/* Mirrors next/dist/shared/lib/router/utils/querystring.ts (urlQueryToSearchParams). */
-const stringifyUrlQueryParam = (param: unknown): string => {
-  if (typeof param === 'string') {
-    return param
-  }
-  if (
-    (typeof param === 'number' && !Number.isNaN(param)) ||
-    typeof param === 'boolean'
-  ) {
-    return String(param)
-  }
-  return ''
-}
-
-const formatQuery = (query: unknown): string => {
-  if (typeof query === 'string') {
-    return query ? (query.startsWith('?') ? query : `?${query}`) : ''
-  }
-  if (!query || typeof query !== 'object') {
-    return ''
-  }
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(query)) {
-    if (Array.isArray(value)) {
-      for (const item of value) {
-        searchParams.append(key, stringifyUrlQueryParam(item))
-      }
-    } else {
-      searchParams.set(key, stringifyUrlQueryParam(value))
-    }
-  }
-  const serialized = searchParams.toString()
-  return serialized ? `?${serialized}` : ''
-}
-
-/* Mirrors the hash rule in next/dist/shared/lib/router/utils/format-url. */
-const formatHash = (hash?: string | null) =>
-  hash ? (hash.startsWith('#') ? hash : `#${hash}`) : ''
-
 const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
   {
     href,
@@ -113,7 +75,7 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
   const resolvedHref = as ?? href
   const rawHref =
     typeof resolvedHref === 'object' && resolvedHref !== null
-      ? `${resolvedHref.pathname || ''}${formatQuery(resolvedHref.query)}${formatHash(resolvedHref.hash)}`
+      ? formatUrl(resolvedHref)
       : resolvedHref
   const hrefString =
     typeof rawHref === 'string' ? normalizePathTrailingSlash(rawHref) : rawHref
