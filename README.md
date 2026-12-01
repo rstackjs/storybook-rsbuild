@@ -37,8 +37,6 @@ An [Rsbuild](https://rsbuild.rs/)-powered builder, framework packages, and ecosy
 | [storybook-addon-rstack](./packages/addon-rstack)                             | [![npm](https://img.shields.io/npm/v/storybook-addon-rstack?style=flat-square&color=ff4785)](https://npmjs.com/package/storybook-addon-rstack)                         | Load `rstack.config.*` in Storybook     | [Rstack](https://storybook.rsbuild.rs/guide/integrations/rstack)                  |
 | [storybook-addon-rslib](./packages/addon-rslib)                               | [![npm](https://img.shields.io/npm/v/storybook-addon-rslib?style=flat-square&color=ff4785)](https://npmjs.com/package/storybook-addon-rslib)                           | Load `rslib.config.*` in Storybook      | [Rslib](https://storybook.rsbuild.rs/guide/integrations/rslib)                    |
 
-Modern.js maintains [`@modern-js/storybook-addon`](https://www.npmjs.com/package/@modern-js/storybook-addon). See the [Modern.js integration guide](https://storybook.rsbuild.rs/guide/integrations/modernjs).
-
 ## Version Support
 
 | Release       | Storybook | Rsbuild | Node.js      | Documentation                                                                        |

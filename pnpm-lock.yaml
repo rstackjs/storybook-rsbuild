@@ -519,7 +519,7 @@ importers:
         specifier: 3.14.0
         version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)
       '@modern-js/storybook-addon':
-        specifier: latest
+        specifier: 3.14.0
         version: 3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)
       '@modern-js/tsconfig':
         specifier: 3.14.0
@@ -583,7 +583,7 @@ importers:
         specifier: 3.14.0
         version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@modern-js/storybook-addon':
-        specifier: latest
+        specifier: 3.14.0
         version: 3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)
       '@modern-js/tsconfig':
         specifier: 3.14.0

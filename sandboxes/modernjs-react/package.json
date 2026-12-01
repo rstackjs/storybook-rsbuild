@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@modern-js/app-tools": "3.14.0",
-    "@modern-js/storybook-addon": "latest",
+    "@modern-js/storybook-addon": "3.14.0",
     "@modern-js/tsconfig": "3.14.0",
     "@rsbuild/core": "^2.2.13",
     "@storybook/addon-docs": "11.0.0-rc.3",
