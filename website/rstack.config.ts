@@ -67,14 +67,7 @@ define.doc({
     light: '/storybook-rsbuild-dark-text.svg',
     dark: '/storybook-rsbuild-light-text.svg',
   },
-  llms: true,
-  search: {
-    codeBlocks: true,
-  },
   markdown: {
-    link: {
-      checkDeadLinks: true,
-    },
     shiki: {
       langs: ['ts', 'tsx', 'json'],
       langAlias: {
