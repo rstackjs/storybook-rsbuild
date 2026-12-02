@@ -10,4 +10,4 @@
 
 ## Prerelease
 
-On `v4`, run `pnpm bump 4.0.0-beta.0` (later betas: `pnpm bump prerelease`), push the version commit to `v4`, and wait for the CI run on `v4` to go green. Dispatch `Release` with "Use workflow from" set to `v4` and `npm_tag: beta`.
+On the target release branch (e.g. a next-major branch or `main`), run `pnpm bump <x.y.z-beta.0>` (later betas: `pnpm bump prerelease`; graduating to stable: `pnpm bump <x.y.z>`), push the version commit, and wait for the CI run on that branch to go green. Dispatch `Release` with "Use workflow from" set to that branch and `npm_tag: beta` (or `alpha`/`rc`/`canary`).
