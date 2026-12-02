@@ -1,17 +1,11 @@
 import { pluginAlgolia } from '@rspress/plugin-algolia'
-import { pluginSitemap } from '@rspress/plugin-sitemap'
 import { pluginTwoslash } from '@rspress/plugin-twoslash'
-import {
-  transformerNotationDiff,
-  transformerNotationFocus,
-  transformerNotationHighlight,
-} from '@shikijs/transformers'
 import { readFileSync } from 'node:fs'
 import { pluginOpenGraph } from 'rsbuild-plugin-open-graph'
 import { pluginFontOpenSans } from 'rspress-plugin-font-open-sans'
 import { define } from 'rstack'
 
-const siteUrl = 'https://storybook.rsbuild.rs'
+const siteOrigin = 'https://storybook.rsbuild.rs'
 const siteDescription = 'Storybook builder and frameworks powered by Rsbuild.'
 const siteDescriptionZh = '由 Rsbuild 驱动的 Storybook builder 与 frameworks。'
 const siteOgImage =
@@ -54,41 +48,14 @@ define.doc({
     }),
     pluginFontOpenSans(),
     pluginTwoslash(),
-    pluginSitemap({
-      siteUrl,
-    }),
   ],
-  root: 'docs',
-  lang: 'en',
+  siteOrigin,
   title: 'Storybook Rsbuild',
   description: siteDescription,
   icon: '/storybook-rsbuild.svg',
   logo: {
     light: '/storybook-rsbuild-dark-text.svg',
     dark: '/storybook-rsbuild-light-text.svg',
-  },
-  markdown: {
-    shiki: {
-      langs: ['ts', 'tsx', 'json'],
-      langAlias: {
-        shell: 'bash',
-      },
-      // `@shikijs/transformers` resolves its own `@shikijs/types` (4.4.x) while
-      // `@rspress/core` still resolves 4.3.x. The two `ShikiTransformer` types
-      // differ only in `includeExplanation` and are runtime-compatible.
-      // Drop the `@ts-expect-error`s once Rspress resolves shiki 4.4+.
-      transformers: [
-        // @ts-expect-error -- shiki types version mismatch, see above
-        transformerNotationDiff(),
-        // @ts-expect-error -- shiki types version mismatch, see above
-        transformerNotationHighlight(),
-        // @ts-expect-error -- shiki types version mismatch, see above
-        transformerNotationFocus(),
-      ],
-    },
-  },
-  route: {
-    cleanUrls: true,
   },
   themeConfig: {
     socialLinks: [
@@ -106,7 +73,6 @@ define.doc({
       {
         lang: 'en',
         label: 'English',
-        description: siteDescription,
       },
       {
         lang: 'zh',
@@ -123,9 +89,7 @@ define.doc({
     },
     plugins: [
       pluginOpenGraph({
-        title: 'Storybook Rsbuild',
-        url: siteUrl,
-        description: siteDescription,
+        url: siteOrigin,
         image: siteOgImage,
         twitter: {
           card: 'summary_large_image',
