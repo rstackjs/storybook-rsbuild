@@ -6,7 +6,7 @@ Upgrade guides for moving from `storybook-rsbuild` v3 to v4, or migrating an exi
 
 ## Upgrading from v3 to v4
 
-Review Storybook's official [v10 to v11 migration guide](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100) before upgrading `storybook-rsbuild` to v4.
+Review Storybook's official [v10 to v11 migration guide](https://github.com/storybookjs/storybook/blob/main/MIGRATION.md#from-version-10x-to-1100) before upgrading `storybook-rsbuild` to v4.
 
 ### Raised Support Floors
 
@@ -75,7 +75,7 @@ Review Storybook's official [v10 to v11 migration guide](https://github.com/stor
 - **`htmlLang` main-config option**: Removed; preview `<html>` renders with `lang="en"`. Use [`parameters.htmlLang`](https://storybook.js.org/docs/api/parameters#htmllang) (sets `lang` on `#storybook-root` in story view and the story wrapper in docs view) and [`parameters.docs.lang`](https://storybook.js.org/docs/api/parameters#docslang).
 - **`core.builder.options.addonDocs` / `framework.options.builder.addonDocs`**: Removed from `BuilderOptions`.
 - **`previewUrl` / `PREVIEW_URL`**: Preset option and preview global removed.
-- **`--no-open`**: Removed in Storybook 11 (`storybook dev` [no longer opens a browser by default](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default)).
+- **`--no-open`**: Removed in Storybook 11 (`storybook dev` [no longer opens a browser by default](https://github.com/storybookjs/storybook/blob/main/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default)).
 - **`@storybook/global` alias**: Removed; the virtual preview entry now uses `globalThis`.
 - **`excludeNodeModulesFromStoryContext`**: Export removed from `storybook-builder-rsbuild`; Rspack `>= 2.1.0` handles `node_modules` context exclusion natively.
 - **Legacy template exports**: Dangling exports `virtualModuleEntry.template.js` and `virtualModuleStory.template.js` removed from `storybook-builder-rsbuild`.
