@@ -123,13 +123,6 @@ define.doc({
     ],
   },
   builderConfig: {
-    html: {
-      meta: {
-        'og:image:width': { property: 'og:image:width', content: '1200' },
-        'og:image:height': { property: 'og:image:height', content: '630' },
-        'og:image:type': { property: 'og:image:type', content: 'image/png' },
-      },
-    },
     source: {
       define: {
         __PEER_RANGES__: JSON.stringify(peerRanges),
