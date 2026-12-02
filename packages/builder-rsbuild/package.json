@@ -1,6 +1,6 @@
 {
   "name": "storybook-builder-rsbuild",
-  "version": "4.0.0-beta.0",
+  "version": "4.0.0",
   "description": "Rsbuild builder for Storybook",
   "keywords": [
     "storybook",

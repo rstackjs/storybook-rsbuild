@@ -1,6 +1,6 @@
 {
   "name": "storybook-web-components-rsbuild",
-  "version": "4.0.0-beta.0",
+  "version": "4.0.0",
   "description": "Storybook for Web Components and Rsbuild: Develop Web Components in isolation with Hot Reloading.",
   "keywords": [
     "storybook",
