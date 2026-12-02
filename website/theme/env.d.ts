@@ -4,6 +4,7 @@ declare const __PEER_RANGES__: Record<
   | '@rsbuild/core'
   | 'typescript'
   | 'react-native-web'
+  | 'next'
   | '@rslib/core'
   | 'rstack',
   string
