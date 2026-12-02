@@ -6,7 +6,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 ## 从 v3 升级到 v4 {#upgrading-from-v3-to-v4}
 
-在将 `storybook-rsbuild` 升级到 v4 前，请先阅读 Storybook 官方的 [v10 到 v11 迁移指南](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#from-version-10x-to-1100)。
+在将 `storybook-rsbuild` 升级到 v4 前，请先阅读 Storybook 官方的 [v10 到 v11 迁移指南](https://github.com/storybookjs/storybook/blob/main/MIGRATION.md#from-version-10x-to-1100)。
 
 ### 提高的依赖版本下限 {#raised-support-floors}
 
@@ -75,7 +75,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 - **`htmlLang` main 配置项**：已移除；preview 的 `<html>` 固定渲染为 `lang="en"`。请改用 [`parameters.htmlLang`](https://storybook.js.org/docs/api/parameters#htmllang)（在 story 视图中设置 `#storybook-root` 的 `lang`，在 docs 视图中设置 story 容器的 `lang`）和 [`parameters.docs.lang`](https://storybook.js.org/docs/api/parameters#docslang)。
 - **`core.builder.options.addonDocs` / `framework.options.builder.addonDocs`**：已从 `BuilderOptions` 中移除。
 - **`previewUrl` / `PREVIEW_URL`**：preset 选项与 preview 全局变量均已移除。
-- **`--no-open`**：已在 Storybook 11 中移除（`storybook dev` [默认不再自动打开浏览器](https://github.com/storybookjs/storybook/blob/next/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default)）。
+- **`--no-open`**：已在 Storybook 11 中移除（`storybook dev` [默认不再自动打开浏览器](https://github.com/storybookjs/storybook/blob/main/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default)）。
 - **`@storybook/global` alias**：已移除；virtual preview entry 现直接使用 `globalThis`。
 - **`excludeNodeModulesFromStoryContext`**：已从 `storybook-builder-rsbuild` 中移除导出；Rspack `>= 2.1.0` 已原生处理 `node_modules` 上下文排除。
 - **遗留模板导出**：已从 `storybook-builder-rsbuild` 中移除无效导出 `virtualModuleEntry.template.js` 和 `virtualModuleStory.template.js`。
