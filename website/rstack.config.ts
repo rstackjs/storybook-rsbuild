@@ -15,7 +15,7 @@ const siteUrl = 'https://storybook.rsbuild.rs'
 const siteDescription = 'Storybook builder and frameworks powered by Rsbuild.'
 const siteDescriptionZh = '由 Rsbuild 驱动的 Storybook builder 与 frameworks。'
 const siteOgImage =
-  'https://assets.rspack.rs/rsbuild/storybook-rsbuild-og-image.png'
+  'https://assets.rspack.rs/storybook-rsbuild/storybook-rsbuild-og-image.png'
 
 const peerRange = (pkg: string, name: string): string => {
   const manifest = JSON.parse(
