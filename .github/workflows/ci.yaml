@@ -2,12 +2,12 @@ name: CI
 
 # Controls when the action will run.
 on:
-  # Triggers the workflow on pull request events but only for the main branch
+  # Triggers the workflow on pull request events for the v3 branch
   pull_request:
-    branches: [main, v3, v1]
+    branches: [v3]
 
   push:
-    branches: [main, v3, v1]
+    branches: [v3]
 
   merge_group:
 

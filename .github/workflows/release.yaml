@@ -48,7 +48,7 @@ jobs:
         run: |
           git tag ${{ steps.version_to_release.outputs.result }}
           git push origin ${{ steps.version_to_release.outputs.result }}
-          pnpm -r publish --no-git-checks
+          pnpm -r publish --tag v3 --no-git-checks
 
       - name: GitHub Release
         run: pnpx changelogithub
