@@ -14,7 +14,8 @@ import { define } from 'rstack'
 const siteUrl = 'https://storybook.rsbuild.rs'
 const siteDescription = 'Storybook builder and frameworks powered by Rsbuild.'
 const siteDescriptionZh = '由 Rsbuild 驱动的 Storybook builder 与 frameworks。'
-const heroImage = `${siteUrl}/storybook-rsbuild.svg`
+const siteOgImage =
+  'https://assets.rspack.rs/rsbuild/storybook-rsbuild-og-image.png'
 
 const peerRange = (pkg: string, name: string): string => {
   const manifest = JSON.parse(
@@ -122,6 +123,13 @@ define.doc({
     ],
   },
   builderConfig: {
+    html: {
+      meta: {
+        'og:image:width': { property: 'og:image:width', content: '1200' },
+        'og:image:height': { property: 'og:image:height', content: '630' },
+        'og:image:type': { property: 'og:image:type', content: 'image/png' },
+      },
+    },
     source: {
       define: {
         __PEER_RANGES__: JSON.stringify(peerRanges),
@@ -132,9 +140,10 @@ define.doc({
         title: 'Storybook Rsbuild',
         url: siteUrl,
         description: siteDescription,
-        image: heroImage,
+        image: siteOgImage,
         twitter: {
           card: 'summary_large_image',
+          image: siteOgImage,
         },
       }),
     ],
