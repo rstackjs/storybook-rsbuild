@@ -42,7 +42,7 @@ An [Rsbuild](https://rsbuild.rs/)-powered builder, framework packages, and ecosy
 | Release       | Storybook | Rsbuild | Node.js      | Documentation                                                                        |
 | ------------- | --------- | ------- | ------------ | ------------------------------------------------------------------------------------ |
 | v4 (`^4.0.0`) | 11        | 2       | `>= 22.12.0` | [storybook.rsbuild.rs](https://storybook.rsbuild.rs/guide/)                          |
-| v3 (`^3.0.0`) | 10        | 1.5 – 2 | `>= 18`      | [v3 branch](https://github.com/rstackjs/storybook-rsbuild/tree/v3)                   |
+| v3 (`^3.0.0`) | 10        | 1.5 – 2 | `>= 18`      | [storybook-v3.rsbuild.rs](https://storybook-v3.rsbuild.rs/)                          |
 | v2 (`^2.0.0`) | 9         | 1       | `>= 18`      | [storybook-v2.rsbuild.rs](https://storybook-v2.rsbuild.rs/)                          |
 | v1 (`^1.0.0`) | 8         | 1       | `>= 18`      | [v1 docs](https://github.com/rstackjs/storybook-rsbuild/blob/v1/website/docs/guide/) |
 
