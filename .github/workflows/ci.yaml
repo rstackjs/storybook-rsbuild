@@ -4,10 +4,10 @@ name: CI
 on:
   # Triggers the workflow on pull request events but only for the main branch
   pull_request:
-    branches: [main, v3, v1, v4]
+    branches: [main, v3, v1]
 
   push:
-    branches: [main, v3, v1, v4]
+    branches: [main, v3, v1]
 
   merge_group:
 

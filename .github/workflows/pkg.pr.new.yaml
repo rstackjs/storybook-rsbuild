@@ -3,7 +3,7 @@ name: Preview Release
 
 on:
   push:
-    branches: [main, v4]
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
