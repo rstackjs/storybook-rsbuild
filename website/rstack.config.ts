@@ -11,7 +11,7 @@ import { pluginOpenGraph } from 'rsbuild-plugin-open-graph'
 import { pluginFontOpenSans } from 'rspress-plugin-font-open-sans'
 import { define } from 'rstack'
 
-const siteUrl = 'https://storybook.rsbuild.rs'
+const siteUrl = 'https://storybook-v3.rsbuild.rs'
 const siteDescription = 'Storybook builder and frameworks powered by Rsbuild.'
 const siteDescriptionZh = '由 Rsbuild 驱动的 Storybook builder 与 frameworks。'
 const heroImage = `${siteUrl}/storybook-rsbuild.svg`

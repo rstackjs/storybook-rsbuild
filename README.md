@@ -12,7 +12,7 @@ Build your [Storybook](https://storybook.js.org/) with [Rsbuild](https://rsbuild
 
 ## Documentation
 
-Read the full documentation at **[storybook.rsbuild.rs](https://storybook.rsbuild.rs)**.
+Read the v3 (Storybook 10) documentation at **[storybook-v3.rsbuild.rs](https://storybook-v3.rsbuild.rs)**, or see **[storybook.rsbuild.rs](https://storybook.rsbuild.rs)** for the latest v4 (Storybook 11) release.
 
 ## Features
 

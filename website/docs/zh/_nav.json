@@ -30,6 +30,10 @@
         "link": "https://github.com/rstackjs/storybook-rsbuild/releases"
       },
       {
+        "text": "v4.x (Storybook 11)",
+        "link": "https://storybook.rsbuild.rs/"
+      },
+      {
         "text": "v2.x (Storybook 9)",
         "link": "https://storybook-v2.rsbuild.rs/"
       },
