@@ -4,7 +4,7 @@ import {
   Search as PluginAlgoliaSearch,
   ZH_LOCALES,
 } from '@rspress/plugin-algolia/runtime'
-import { NavIcon } from '@rstack-dev/doc-ui/nav-icon'
+import { NavIcon } from '@rstackjs/doc-ui/nav-icon'
 import './index.css'
 
 export * from '@rspress/core/theme-original'
