@@ -7,12 +7,13 @@ const BARE_PREACT_REQUEST = /^preact(?=\/|$)/
 type AliasValue = string | false
 
 // Points bare `preact/...` alias targets (from @storybook/preact's resolvedReact via addon-docs, and from
-// @rsbuild/plugin-preact) at the project's preact. Rspack resolves a bare alias target per importer, and under
-// pnpm Storybook's own packages (docs blocks, icons) cannot reach preact. Call it from a `tools.rspack`
+// @rsbuild/plugin-preact) at the preact resolvable from the Storybook config dir, so monorepos started with
+// `--config-dir` find the app's preact. Rspack resolves a bare alias target per importer, and under pnpm
+// Storybook's own packages (docs blocks, icons) cannot reach preact. Call it from a `tools.rspack`
 // handler: the builder merges addon-docs' aliases there, after plugin hooks have run.
 export function resolvePreactAliases(
   alias: Rspack.ResolveAlias | undefined,
-  rootPath: string,
+  configDir: string,
 ) {
   if (!alias) {
     return
@@ -24,7 +25,7 @@ export function resolvePreactAliases(
       return value
     }
     preactRoot ??= dirname(
-      createRequire(join(rootPath, 'package.json')).resolve(
+      createRequire(join(configDir, 'package.json')).resolve(
         'preact/package.json',
       ),
     )
@@ -38,6 +39,6 @@ export function resolvePreactAliases(
         : toAbsolute(value)
     }
   } catch {
-    // No preact resolvable from the project root: keep Rspack's own resolution.
+    // No preact resolvable from the config dir: keep Rspack's own resolution.
   }
 }

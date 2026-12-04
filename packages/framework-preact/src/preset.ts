@@ -19,16 +19,19 @@ export const core: PresetProperty<'core'> = async (config, options) => {
   }
 }
 
-export const rsbuildFinal: StorybookConfig['rsbuildFinal'] = (config) => {
+export const rsbuildFinal: StorybookConfig['rsbuildFinal'] = (
+  config,
+  options,
+) => {
   // Intentional divergence: upstream viteFinal is a no-op. Rspack needs bare `preact/compat` alias targets
-  // resolved from the project root (pnpm), and Prefresh kept off story files so it does not read
+  // resolved from the Storybook config dir (pnpm), and Prefresh kept off story files so it does not read
   // `__namedExportsOrder` before the post export-order-loader initializes it.
   // https://github.com/storybookjs/storybook/blob/0f8be9ce02f2e2d8d8730b8b3c7fecb61edc1fd7/code/frameworks/preact-vite/src/preset.ts
   return mergeRsbuildConfig(config, {
     plugins: [preactPrefreshStoriesPlugin()],
     tools: {
       rspack: (rspackConfig) => {
-        resolvePreactAliases(rspackConfig.resolve.alias, process.cwd())
+        resolvePreactAliases(rspackConfig.resolve.alias, options.configDir)
       },
     },
   })
