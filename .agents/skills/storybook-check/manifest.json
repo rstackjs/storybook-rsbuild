@@ -402,6 +402,33 @@
       "reviewWith": "packages/framework-react-native-web",
       "note": "Vite plugin entry with no Rsbuild parallel. Review only for framework behaviors embedded in it, not plugin mechanics.",
       "intentionalDivergences": []
+    },
+    {
+      "upstream": "code/frameworks/preact-vite/src/index.ts",
+      "local": "packages/framework-preact/src/index.ts",
+      "intentionalDivergences": []
+    },
+    {
+      "upstream": "code/frameworks/preact-vite/src/node/index.ts",
+      "local": "packages/framework-preact/src/node/index.ts",
+      "intentionalDivergences": []
+    },
+    {
+      "upstream": "code/frameworks/preact-vite/src/preset.ts",
+      "local": "packages/framework-preact/src/preset.ts",
+      "intentionalDivergences": [
+        "core expressed as an async PresetProperty reading frameworkOptions and forwarding frameworkOptions.builder as builder options; builder/renderer wrapped in fileURLToPath (repo-wide idiom)",
+        "no docgen: upstream viteFinal is a no-op docgen TODO; Preact JSX and Prefresh come from @rsbuild/plugin-preact in the user's rsbuild.config, the same way framework-react relies on @rsbuild/plugin-react",
+        "adds rsbuildFinal with a tools.rspack handler (local plugins/preact-compat-alias.ts) that resolves bare `preact/...` alias targets relative to Storybook's config dir (`options.configDir`, so `--config-dir` monorepo setups resolve the app's preact): @storybook/preact's resolvedReact returns the bare `preact/compat`, addon-docs turns it into react/react-dom aliases, and Rspack resolves bare alias targets per importer, so under pnpm Storybook's own packages cannot reach preact (Vite resolves from the root implicitly). resolvedReact itself stays bare so the builder's ported react-dom-shim version check keeps its non-absolute early return (Preact 11's compat/package.json has no version)",
+        "rsbuildFinal also registers the local plugins/preact-prefresh-stories.ts, a post-order plugin that excludes *.stories.* / *.story.* files from the preact-refresh loader: the builder's enforce:post export-order-loader appends __namedExportsOrder after Prefresh's footer, which reads all exports on load and throws a TDZ ReferenceError"
+      ]
+    },
+    {
+      "upstream": "code/frameworks/preact-vite/src/types.ts",
+      "local": "packages/framework-preact/src/types.ts",
+      "intentionalDivergences": [
+        "adds typescript?: Partial<TypescriptOptions...> to StorybookConfigFramework — the vite variant has no typescript key, the webpack5 frameworks do (repo-wide idiom)"
+      ]
     }
   ],
   "ignoredUpstreamFiles": ["code/renderers/react/src/**"],
@@ -420,7 +447,9 @@
       "packages/framework-react/src/plugins/react-docgen-typescript/utils/generate.ts",
       "packages/framework-react/src/plugins/react-docgen-typescript/utils/options.ts",
       "packages/framework-react/src/plugins/react-docgen-typescript/utils/runtime-target.ts",
-      "packages/framework-react/src/plugins/react-docgen-typescript/utils/typescript.ts"
+      "packages/framework-react/src/plugins/react-docgen-typescript/utils/typescript.ts",
+      "packages/framework-preact/src/plugins/preact-compat-alias.ts",
+      "packages/framework-preact/src/plugins/preact-prefresh-stories.ts"
     ]
   }
 }

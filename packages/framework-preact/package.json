@@ -1,0 +1,70 @@
+{
+  "name": "storybook-preact-rsbuild",
+  "version": "4.0.0",
+  "description": "Storybook for Preact and Rsbuild: Develop Preact components in isolation with Hot Reloading.",
+  "keywords": [
+    "storybook",
+    "rsbuild",
+    "rspack",
+    "preact"
+  ],
+  "homepage": "https://storybook.rsbuild.rs",
+  "bugs": {
+    "url": "https://github.com/rstackjs/storybook-rsbuild/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rstackjs/storybook-rsbuild",
+    "directory": "packages/framework-preact"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "default": "./dist/node/index.js"
+    },
+    "./package.json": "./package.json",
+    "./preset": "./dist/preset.js"
+  },
+  "files": [
+    "dist/**/*",
+    "README.md",
+    "*.js",
+    "*.d.ts",
+    "!src/**/*"
+  ],
+  "scripts": {
+    "build": "rs lib",
+    "dev": "rs lib --watch",
+    "prepare": "pnpm run build"
+  },
+  "dependencies": {
+    "@storybook/preact": "^11.0.0",
+    "storybook-builder-rsbuild": "workspace:*"
+  },
+  "devDependencies": {
+    "@microsoft/api-extractor": "^7.59.4",
+    "@rsbuild/core": "^2.2.13",
+    "@types/node": "^22.12.0",
+    "preact": "^11.2.0",
+    "storybook": "11.0.0",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@rsbuild/core": "^2.0.0",
+    "preact": "^10.9.0 || >=11.0.0-0",
+    "storybook": "^11.0.0",
+    "typescript": "^5.9.0 || ^6.0.0 || ^7.0.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

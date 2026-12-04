@@ -21,6 +21,7 @@ Analyze recent changes in the official `storybookjs/storybook` repository and id
 | code/frameworks/vue3-vite              | packages/framework-vue3              |
 | code/frameworks/web-components-vite    | packages/framework-web-components    |
 | code/frameworks/html-vite              | packages/framework-html              |
+| code/frameworks/preact-vite            | packages/framework-preact            |
 | code/presets/react-webpack             | packages/framework-react             |
 | code/lib/core-webpack                  | packages/builder-rsbuild (prebundled)|
 +----------------------------------------+--------------------------------------+
@@ -167,6 +168,7 @@ Package mapping (upstream → local):
   code/frameworks/vue3-vite           → packages/framework-vue3
   code/frameworks/web-components-vite → packages/framework-web-components
   code/frameworks/html-vite           → packages/framework-html
+  code/frameworks/preact-vite         → packages/framework-preact
   code/presets/react-webpack          → packages/framework-react
   code/lib/core-webpack               → packages/builder-rsbuild (prebundled)
 
