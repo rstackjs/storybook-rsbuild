@@ -164,6 +164,7 @@ See Storybook's [Vite builder documentation](https://storybook.js.org/docs/build
 | Vite Framework                     | Rsbuild Framework                    |
 | ---------------------------------- | ------------------------------------ |
 | `@storybook/react-vite`            | `storybook-react-rsbuild`            |
+| `@storybook/preact-vite`           | `storybook-preact-rsbuild`           |
 | `@storybook/vue3-vite`             | `storybook-vue3-rsbuild`             |
 | `@storybook/html-vite`             | `storybook-html-rsbuild`             |
 | `@storybook/web-components-vite`   | `storybook-web-components-rsbuild`   |
@@ -206,14 +207,14 @@ export default config
 
 ### 3. Vite-to-Rsbuild Pattern Mapping
 
-| Vite Pattern              | Rsbuild Equivalent                                                                                                                                                                            |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve.alias`           | `resolve.alias` in `rsbuildFinal`                                                                                                                                                             |
-| Vite `plugins`            | Equivalent [Rsbuild plugins](https://rsbuild.rs/plugins/list/) (Vite plugins are incompatible; React/RNW projects configure `@rsbuild/plugin-react` in `rsbuild.config.ts` or `rsbuildFinal`) |
-| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) or [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                                                |
-| `define`                  | `source.define`                                                                                                                                                                               |
-| `server.proxy`            | `server.proxy`                                                                                                                                                                                |
-| `build.target`            | `output.target`                                                                                                                                                                               |
+| Vite Pattern              | Rsbuild Equivalent                                                                                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `resolve.alias`           | `resolve.alias` in `rsbuildFinal`                                                                                                                                                                                                          |
+| Vite `plugins`            | Equivalent [Rsbuild plugins](https://rsbuild.rs/plugins/list/) (Vite plugins are incompatible; React/RNW projects configure `@rsbuild/plugin-react` and Preact projects `@rsbuild/plugin-preact` in `rsbuild.config.ts` or `rsbuildFinal`) |
+| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) or [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                                                                                             |
+| `define`                  | `source.define`                                                                                                                                                                                                                            |
+| `server.proxy`            | `server.proxy`                                                                                                                                                                                                                             |
+| `build.target`            | `output.target`                                                                                                                                                                                                                            |
 
 ## Version History
 

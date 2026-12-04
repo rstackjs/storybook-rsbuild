@@ -23,6 +23,7 @@ PATHS=(
   "code/frameworks/vue3-vite"
   "code/frameworks/web-components-vite"
   "code/frameworks/html-vite"
+  "code/frameworks/preact-vite"
   "code/presets/react-webpack"
   "code/lib/core-webpack"
 )

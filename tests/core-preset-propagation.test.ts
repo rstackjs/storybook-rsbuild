@@ -17,6 +17,11 @@ const CASES: CaseItem[] = [
     expectedRendererSegment: '@storybook/html/dist/preset',
   },
   {
+    name: 'preact',
+    modulePath: './packages/framework-preact/src/preset.ts',
+    expectedRendererSegment: '@storybook/preact/dist/preset',
+  },
+  {
     name: 'react',
     modulePath: './packages/framework-react/src/preset.ts',
     expectedRendererSegment: '@storybook/react/dist/preset',

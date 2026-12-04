@@ -1,0 +1,114 @@
+import { PackageManagerTabs, PeerRange } from '@theme'
+
+# Preact
+
+`storybook-preact-rsbuild` builds Preact component stories with Storybook and Rsbuild. See the [Preact sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/preact) for a working setup.
+
+## Requirements
+
+<table>
+  <thead>
+    <tr>
+      <th>Requirement</th>
+      <th>Version</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`preact`</td>
+      <td>`^10.9.0 || ^11.0.0`</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`typescript`</td>
+      <td>
+        <PeerRange name="typescript" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+## Setup
+
+Install `storybook-preact-rsbuild`, `@rsbuild/core` and `@rsbuild/plugin-preact`:
+
+<PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-preact storybook-preact-rsbuild -D" />
+
+`storybook-preact-rsbuild` does not register [`@rsbuild/plugin-preact`](https://rsbuild.rs/plugins/list/plugin-preact) automatically. Ensure `pluginPreact()` is registered in your project's `rsbuild.config.ts` or via [`rsbuildFinal`](/guide/configuration#rsbuildfinal). It compiles Preact JSX and enables hot reloading with Prefresh.
+
+Configure `.storybook/main.ts`:
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-preact-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-preact-rsbuild', // [!code highlight]
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+}
+
+export default config
+```
+
+If your project has no `rsbuild.config.ts` (for example, it builds with Rspack directly), register the plugin in `rsbuildFinal` instead:
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginPreact } from '@rsbuild/plugin-preact'
+import type { StorybookConfig } from 'storybook-preact-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-preact-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  // [!code highlight:4]
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [pluginPreact()],
+    }),
+}
+
+export default config
+```
+
+:::warning
+Without `pluginPreact()` in either place, the build still succeeds but JSX is compiled to `React.createElement`, so Preact components fail to render.
+:::
+
+See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing Stories](https://storybook.js.org/docs/writing-stories) for general `main.ts` and CSF usage.
+
+## Options
+
+Configure `framework.options` in `.storybook/main.ts`:
+
+### builder
+
+- **Type:** `BuilderOptions`
+- **Default:** `{}`
+
+Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/guide/configuration#corebuilderoptions).
+
+## Framework Behavior
+
+### React Compatibility Aliases
+
+Storybook's addons import `react` and `react-dom`. `@storybook/preact` points them at `preact/compat`, and `storybook-preact-rsbuild` resolves those aliases from the project root so they also work under strict package managers such as pnpm.
+
+### Hot Reloading
+
+Component files hot-reload with Prefresh and keep their hook state. Story files (`*.stories.*` and `*.story.*`) are excluded from Prefresh and update through Storybook's own story HMR instead.

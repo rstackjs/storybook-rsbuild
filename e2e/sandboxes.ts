@@ -58,4 +58,5 @@ export const sandboxes: SandboxDefinition[] = [
     relativeDir: 'sandboxes/rstack-react-component',
     port: 6114,
   },
+  { name: 'preact', relativeDir: 'sandboxes/preact', port: 6115 },
 ]
