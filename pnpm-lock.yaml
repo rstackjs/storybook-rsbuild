@@ -43,7 +43,7 @@ importers:
         version: 4.3.0(prettier@3.9.10)(typescript@5.9.3)
       rstack:
         specifier: 0.9.0
-        version: 0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
+        version: 0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
       storybook-rsbuild-scripts:
         specifier: workspace:*
         version: link:scripts
@@ -72,8 +72,8 @@ importers:
         specifier: ^22.12.0
         version: 22.19.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../builder-rsbuild
@@ -94,10 +94,10 @@ importers:
         version: 22.19.1
       rstack:
         specifier: 0.9.0
-        version: 0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
+        version: 0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       storybook-addon-rslib:
         specifier: workspace:*
         version: link:../addon-rslib
@@ -172,8 +172,8 @@ importers:
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
       '@storybook/core-webpack':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@types/fs-extra':
         specifier: ^11.0.4
         version: 11.0.4
@@ -193,8 +193,8 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -202,8 +202,8 @@ importers:
   packages/framework-html:
     dependencies:
       '@storybook/html':
-        specifier: ^11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: ^11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../builder-rsbuild
@@ -218,8 +218,8 @@ importers:
         specifier: ^22.12.0
         version: 22.19.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -230,8 +230,8 @@ importers:
         specifier: ^5.4.0
         version: 5.4.0(rollup@4.60.4)
       '@storybook/react':
-        specifier: ^11.0.0
-        version: 11.0.0(@types/react-dom@19.3.0(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: ^11.0.2
+        version: 11.0.2(@types/react-dom@19.3.0(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       magic-string:
         specifier: ^1.4.3
         version: 1.4.3
@@ -273,8 +273,8 @@ importers:
         specifier: 18.3.1
         version: 18.3.1(react@18.3.1)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -282,8 +282,8 @@ importers:
   packages/framework-react-native-web:
     dependencies:
       '@storybook/react':
-        specifier: ^11.0.0
-        version: 11.0.0(@types/react-dom@19.3.0(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: ^11.0.2
+        version: 11.0.2(@types/react-dom@19.3.0(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       react-docgen:
         specifier: ^8.0.2
         version: 8.0.4
@@ -322,8 +322,8 @@ importers:
         specifier: ^0.21.4
         version: 0.21.4(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -331,8 +331,8 @@ importers:
   packages/framework-vue3:
     dependencies:
       '@storybook/vue3':
-        specifier: ^11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
+        specifier: ^11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../builder-rsbuild
@@ -347,8 +347,8 @@ importers:
         specifier: ^22.12.0
         version: 22.19.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -362,8 +362,8 @@ importers:
   packages/framework-web-components:
     dependencies:
       '@storybook/web-components':
-        specifier: ^11.0.0
-        version: 11.0.0(lit@3.3.3)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)
+        specifier: ^11.0.2
+        version: 11.0.2(lit@3.3.3)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../builder-rsbuild
@@ -381,8 +381,8 @@ importers:
         specifier: ^3.3.3
         version: 3.3.3
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -428,11 +428,11 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1(@rsbuild/core@2.3.1(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -446,8 +446,8 @@ importers:
         specifier: 18.14.3
         version: 18.14.3
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-react-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-react
@@ -465,7 +465,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -473,20 +473,20 @@ importers:
         specifier: 1.2.9
         version: 1.2.9(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(vue@3.5.44(typescript@5.9.3))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/web-components':
-        specifier: 11.0.0
-        version: 11.0.0(lit@3.3.3)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(lit@3.3.3)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       storybook-web-components-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-web-components
@@ -498,10 +498,10 @@ importers:
     dependencies:
       '@modern-js/plugin-bff':
         specifier: 3.14.0
-        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)
+        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)
       '@modern-js/runtime':
         specifier: 3.14.0
-        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@modern-js/server-runtime':
         specifier: 3.14.0
         version: 3.14.0(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -517,10 +517,10 @@ importers:
     devDependencies:
       '@modern-js/app-tools':
         specifier: 3.14.0
-        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)
+        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)
       '@modern-js/storybook-addon':
         specifier: 3.14.0
-        version: 3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)
+        version: 3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)
       '@modern-js/tsconfig':
         specifier: 3.14.0
         version: 3.14.0
@@ -528,14 +528,14 @@ importers:
         specifier: ^2.2.13
         version: 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -549,8 +549,8 @@ importers:
         specifier: ^6.1.3
         version: 6.1.3
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../../packages/builder-rsbuild
@@ -581,28 +581,28 @@ importers:
     devDependencies:
       '@modern-js/app-tools':
         specifier: 3.14.0
-        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@modern-js/storybook-addon':
         specifier: 3.14.0
-        version: 3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)
+        version: 3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)
       '@modern-js/tsconfig':
         specifier: 3.14.0
         version: 3.14.0
       '@module-federation/storybook-addon':
         specifier: ^6.0.21
-        version: 6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+        version: 6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -616,8 +616,8 @@ importers:
         specifier: ^6.1.3
         version: 6.1.3
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../../../packages/builder-rsbuild
@@ -632,10 +632,10 @@ importers:
     dependencies:
       '@modern-js/runtime':
         specifier: 3.14.0
-        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
+        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@module-federation/modern-js-v3':
         specifier: 2.9.2
-        version: 2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)
+        version: 2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)
       react:
         specifier: 18.3.1
         version: 18.3.1
@@ -645,7 +645,7 @@ importers:
     devDependencies:
       '@modern-js/app-tools':
         specifier: 3.14.0
-        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)
+        version: 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)
       '@modern-js/tsconfig':
         specifier: 3.14.0
         version: 3.14.0
@@ -679,7 +679,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -687,14 +687,14 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -705,8 +705,8 @@ importers:
         specifier: ^18.3.7
         version: 18.3.7(@types/react@18.3.31)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-react-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-react
@@ -760,11 +760,11 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -784,8 +784,8 @@ importers:
         specifier: 0.88.0
         version: 0.88.0(@babel/core@7.29.7)(@react-native/metro-config@0.84.1(@babel/core@7.29.7))(@types/react@18.3.31)(react@18.3.1)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-react-native-web-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-react-native-web
@@ -810,7 +810,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -821,17 +821,17 @@ importers:
         specifier: 3.0.2
         version: 3.0.2(vite@8.0.3(@emnapi/core@2.0.0-beta.4)(@emnapi/runtime@2.0.0-beta.4)(@types/node@22.19.1)(esbuild@0.27.0)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.48.0)(tsx@4.23.1)(yaml@2.9.0))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@storybook/test-runner':
-        specifier: 0.24.5
-        version: 0.24.5(@swc/helpers@0.5.24)(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+        specifier: 0.26.1
+        version: 0.26.1(@swc/helpers@0.5.24)(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       '@testing-library/jest-dom':
         specifier: ^7.0.1
         version: 7.0.1(@testing-library/dom@10.4.1)
@@ -858,13 +858,13 @@ importers:
         version: 7.0.1
       jest:
         specifier: ^29.7.0
-        version: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+        version: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-environment-jsdom:
         specifier: ^29.7.0
         version: 29.7.0
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-react-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-react
@@ -883,7 +883,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -897,14 +897,14 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(typescript@5.9.3)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -915,8 +915,8 @@ importers:
         specifier: ^18.3.7
         version: 18.3.7(@types/react@18.3.31)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-addon-rslib:
         specifier: workspace:*
         version: link:../../packages/addon-rslib
@@ -938,7 +938,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@module-federation/enhanced':
         specifier: ^2.9.2
         version: 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
@@ -947,7 +947,7 @@ importers:
         version: 2.9.2(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@module-federation/storybook-addon':
         specifier: ^6.0.21
-        version: 6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+        version: 6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -961,14 +961,14 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(typescript@5.9.3)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -979,8 +979,8 @@ importers:
         specifier: ^18.3.7
         version: 18.3.7(@types/react@18.3.31)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-addon-rslib:
         specifier: workspace:*
         version: link:../../packages/addon-rslib
@@ -999,7 +999,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -1013,14 +1013,14 @@ importers:
         specifier: ^1.0.3
         version: 1.0.3(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(typescript@5.9.3)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/vue3':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -1028,8 +1028,8 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0(@emnapi/core@2.0.0-beta.4)(@emnapi/runtime@2.0.0-beta.4)(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@types/node@22.19.1)(esbuild@0.27.0)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.100.0)(sass@1.100.0)(terser@5.48.0)(tsx@4.23.1)(vue@3.5.44(typescript@5.9.3))(yaml@2.9.0)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       storybook-addon-rslib:
         specifier: workspace:*
         version: link:../../packages/addon-rslib
@@ -1072,7 +1072,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -1083,14 +1083,14 @@ importers:
         specifier: ^2.0.2
         version: 2.0.2(@rspack/core@2.2.9(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-refresh@0.19.0)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -1125,8 +1125,8 @@ importers:
         specifier: ^4.0.1
         version: 4.0.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-react-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-react
@@ -1148,7 +1148,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -1159,11 +1159,11 @@ importers:
         specifier: ^1.5.3
         version: 1.5.3(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -1177,8 +1177,8 @@ importers:
         specifier: 0.9.0
         version: 0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-addon-rstack:
         specifier: workspace:*
         version: link:../../packages/addon-rstack
@@ -1200,7 +1200,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -1211,11 +1211,11 @@ importers:
         specifier: ^1.5.3
         version: 1.5.3(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))
       '@storybook/react':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -1229,8 +1229,8 @@ importers:
         specifier: 0.9.0
         version: 0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       storybook-addon-rstack:
         specifier: workspace:*
         version: link:../../packages/addon-rstack
@@ -1245,25 +1245,25 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/html':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       storybook-html-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-html
@@ -1279,7 +1279,7 @@ importers:
     devDependencies:
       '@chromatic-com/storybook':
         specifier: ^5.6.0
-        version: 5.6.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        version: 5.6.0(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -1287,20 +1287,20 @@ importers:
         specifier: 1.2.9
         version: 1.2.9(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(vue@3.5.44(typescript@5.9.3))
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))
       '@storybook/vue3':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       storybook-vue3-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-vue3
@@ -1321,20 +1321,20 @@ importers:
     dependencies:
       '@rspress/core':
         specifier: 2.1.5
-        version: 2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+        version: 2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       '@rspress/plugin-algolia':
         specifier: 2.1.5
-        version: 2.1.5(@algolia/client-search@5.49.1)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.0)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
+        version: 2.1.5(@algolia/client-search@5.49.1)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.0)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
       '@rspress/plugin-twoslash':
         specifier: 2.1.5
-        version: 2.1.5(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)
+        version: 2.1.5(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)
       rspress-plugin-font-open-sans:
         specifier: 1.0.4
-        version: 1.0.4(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
+        version: 1.0.4(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
     devDependencies:
       '@rstackjs/doc-ui':
         specifier: 1.14.12
-        version: 1.14.12(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
+        version: 1.14.12(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -1606,10 +1606,6 @@ packages:
 
   '@babel/generator@7.29.7':
     resolution: {integrity: sha512-DkXD5OJQaAQIdZ1bt3UZdEnHAn9Imd3IVBdX03UFe+ony9Ojw5pzr9YVKGDY1jt+Gcn/FnGkNf8r+Vj5NOJWtQ==}
-    engines: {node: '>=6.9.0'}
-
-  '@babel/generator@7.29.8':
-    resolution: {integrity: sha512-gZbepsdh3WDtgZKWL+vTPh71LSBrm/Y4/QDZBVCcYfmeTEEuoOYwlSy+G1StfJg+/Zy550u/3TATbm7qDbbMtg==}
     engines: {node: '>=6.9.0'}
 
   '@babel/generator@8.0.6':
@@ -5475,40 +5471,40 @@ packages:
   '@storybook/addon-coverage@3.0.2':
     resolution: {integrity: sha512-QSWogA2gBSk1cHGnW/GNgO/OljcbI24PYr6fJKR8rNL0iusL84Sckbb4l2EjbMTotUx9NqSQUK2YKZr88EOpeQ==}
 
-  '@storybook/addon-docs@11.0.0':
-    resolution: {integrity: sha512-1pT3nhqWJ3RKhlvIOsvAMDeAzc4jK5pi+Ka+TgFkb3nBGAT97E46t5I9eWueCTGT0wLDgfzFqawWUyQESZIE2w==}
+  '@storybook/addon-docs@11.0.2':
+    resolution: {integrity: sha512-nnnMrGkfP9UdLhmo8dhqojI1A9Cdp+NNClB1BO7Q8ElGUCcr5wlBEqrGuNKVLqtsuN5YDgoBOptiPI+NH/+i0w==}
     peerDependencies:
       '@types/react': ^18.0.0 || ^19.0.0
-      storybook: ^11.0.0
+      storybook: ^11.0.2
     peerDependenciesMeta:
       '@types/react':
         optional: true
 
-  '@storybook/addon-onboarding@11.0.0':
-    resolution: {integrity: sha512-lAoC+0yhMDmIDxqvQlzG4Rq6miSo8m/f0cm7iJp7jZZotQSaAihkcmxD789bCsQPE5roemH22R144I0sepBrDw==}
+  '@storybook/addon-onboarding@11.0.2':
+    resolution: {integrity: sha512-eiEMvfA79KEKMkloKnuuLCanqUOnVkhZBpTpQiUsvhGPDRSwRfBT89YlBqKfApozua8LfIlinfZN+hb8Fcf1cQ==}
     peerDependencies:
-      storybook: ^11.0.0
+      storybook: ^11.0.2
 
-  '@storybook/core-webpack@11.0.0':
-    resolution: {integrity: sha512-XZqUTDeqaNXWHJddJNIVnPHdmx+VR3S4qfGGQijHfFMSQBb7mkQsJ9WjuDVkex1dpc0UkqeqVKknS/1v+b3tzA==}
+  '@storybook/core-webpack@11.0.2':
+    resolution: {integrity: sha512-12ngnOPAYC09PZGVav1Jc20aPNF2MUrDMZOdJ+Nqi8QFhnH3ZuynzoVBMqRhA1orLlhneMyKGj5Y1a/U1s9omw==}
     peerDependencies:
-      storybook: ^11.0.0
+      storybook: ^11.0.2
 
   '@storybook/global@5.0.0':
     resolution: {integrity: sha512-FcOqPAXACP0I3oJ/ws6/rrPT9WGhu915Cg8D02a9YxLo0DE9zI+a9A5gRGvmQ09fiWPukqI8ZAEoQEdWUKMQdQ==}
 
-  '@storybook/html@11.0.0':
-    resolution: {integrity: sha512-6xbIoTb4czZltXhXfXAb+EfnwU/BM0MhMt7peg3kwfJzAAKyMSJNhBGtYvpkTO7Pq9u8Z6J7fEGXq6I5+h3hAA==}
+  '@storybook/html@11.0.2':
+    resolution: {integrity: sha512-CJ3DlvNyCnB/xFnHcreVv+YjRgBg3R35TQnGsbdNTQ8H2YKGU6vR7GkvHyC5kCc2j3uKcdhrGU5v6Dur1Gxzjw==}
     peerDependencies:
-      storybook: ^11.0.0
+      storybook: ^11.0.2
 
   '@storybook/icons@2.1.0':
     resolution: {integrity: sha512-Fxh9vYpX9bQqFeHRiY8h2ApeRGDzRSMLwJwNZ/AIRqnyOKHxRKL+yFe+ctEkVJmuptRE9u1Hrn8ZZNHyfDKKNg==}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  '@storybook/react@11.0.0':
-    resolution: {integrity: sha512-6djzMwLeIFSEj1DrNhw90sbQ0S00R6YLE3yG71rNUSWLRf1Q6F7CW3cjQLwuJrgDKAhn9vweRnPguUdH/xcRCA==}
+  '@storybook/react@11.0.2':
+    resolution: {integrity: sha512-0lwCZcY5vW6B0hr0d77/uAySkmj1GavntXa63OcL2ydnnMN6QsSh33doOMpwN/CdKXRZCb8FeD+h3AcbjnFurA==}
     peerDependencies:
       '@types/react': ^18.0.0 || ^19.0.0
       '@types/react-dom': ^18.0.0 || ^19.0.0
@@ -5516,7 +5512,7 @@ packages:
       react-docgen: ^8.0.2
       react-docgen-typescript: ^2.2.2
       react-dom: ^18.0.0 || ^19.0.0
-      storybook: ^11.0.0
+      storybook: ^11.0.2
       typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
     peerDependenciesMeta:
       '@types/react':
@@ -5528,25 +5524,25 @@ packages:
       react-docgen-typescript:
         optional: true
 
-  '@storybook/test-runner@0.24.5':
-    resolution: {integrity: sha512-U8ib6parBD+wA4z5ZW/JnsR3KkEXoP+sHP8WJdDZeh0GwfTlcWjhbeR6Ij/gxNFEA1bdpBa/P8qYTOs+LKIN1g==}
+  '@storybook/test-runner@0.26.1':
+    resolution: {integrity: sha512-S1606NlO45+6k9Tnc2MV6pz7/s64nF5HpJL66EptPCpUPIvuykggjYIziIcNALOpnESCJZybgD4lxOABnBxwvQ==}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
-      storybook: ^0.0.0-0 || ^10.0.0 || ^10.0.0-0 || ^10.1.0-0 || ^10.2.0-0 || ^10.3.0-0 || ^10.4.0-0 || ^10.5.0-0 || ^10.6.0-0 || ^11.0.0-0
+      storybook: ^0.0.0-0 || ^10.0.0 || ^10.0.0-0 || ^10.1.0-0 || ^10.2.0-0 || ^10.3.0-0 || ^10.4.0-0 || ^10.5.0-0 || ^10.6.0-0
 
-  '@storybook/vue3@11.0.0':
-    resolution: {integrity: sha512-t1GIUEVdxD/11GVQk/bmNZwOlNLkzWYkUlzOEpQ4Sj/9IbeXhz7hE9g1RH4Oj9cmHSGXT4Mh6xr8oVx91gl7bw==}
+  '@storybook/vue3@11.0.2':
+    resolution: {integrity: sha512-qcPnsJhFo9WkuSdG+rsN3qESjOZ58PPy4xsMnuhyFzsvr8gxa3ZandbMGlPtFT0imQpnUriEIJOObqndg7OTxA==}
     peerDependencies:
-      storybook: ^11.0.0
+      storybook: ^11.0.2
       typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
       vue: ^3.0.0
 
-  '@storybook/web-components@11.0.0':
-    resolution: {integrity: sha512-ZZJyHo33eu6jG5VKuK864HS29v+HyR6Pf1TXtKgozv5bSAwGmIEcdi6B2k3eOp8bvXP8JFkI0SQiq3/pujBs0Q==}
+  '@storybook/web-components@11.0.2':
+    resolution: {integrity: sha512-NBf05mM/H6IgldKsaMNRjA4zAcGDhHX9co3qTsqbDcR/SkyvW2i71pvc2oHMBzGS1ZO9S1c650mLJ/57TD/IjA==}
     peerDependencies:
       lit: ^2.0.0 || ^3.0.0
-      storybook: ^11.0.0
+      storybook: ^11.0.2
       typescript: ^5.9.0 || ^6.0.0 || ^7.0.0
 
   '@svgr/babel-plugin-add-jsx-attribute@8.0.0':
@@ -5702,22 +5698,10 @@ packages:
   '@swc-next/types@0.4.1':
     resolution: {integrity: sha512-cK5oQcZVfLXaTqmty67dAyns7O0rgroray4WR2JhoyoDy9kHCD+cDpfTfStp5sO8WWvFHVqeB46mWwzhXwQljQ==}
 
-  '@swc/core-darwin-arm64@1.15.41':
-    resolution: {integrity: sha512-kREh6J5paQFvP3i7f/4FbqRNOJREutVFVOkder4GVyCBQ39YmER55cW/y1NNjwrchzFqgYswFn0mMDCqbqKzrw==}
-    engines: {node: '>=10'}
-    cpu: [arm64]
-    os: [darwin]
-
   '@swc/core-darwin-arm64@1.16.22':
     resolution: {integrity: sha512-PddkOjOK3MK01AVOvqG309iAJ0hn5vK37ug9g5Zt5e2aWF3IhVLdDLjMePXts1zi8yc4ild2h9FYCkVYb5+Qcw==}
     engines: {node: '>=10'}
     cpu: [arm64]
-    os: [darwin]
-
-  '@swc/core-darwin-x64@1.15.41':
-    resolution: {integrity: sha512-N8B56ESFazZAWZyIkecADSPCwlLEinW7QLMEeotCpv4J7VXwfH+OLkmRL8o96UZ+1355fwHxDTS6/wK7yucvkA==}
-    engines: {node: '>=10'}
-    cpu: [x64]
     os: [darwin]
 
   '@swc/core-darwin-x64@1.16.22':
@@ -5726,32 +5710,14 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@swc/core-linux-arm-gnueabihf@1.15.41':
-    resolution: {integrity: sha512-6XrId2fyle0mS5xxON8rU84mPd2Cq1kDJRj+4BnQKTd7u+2kSA6Ww+JkOP0iTNqOqt9OXhPOEAjBHAuonWcdCg==}
-    engines: {node: '>=10'}
-    cpu: [arm]
-    os: [linux]
-
   '@swc/core-linux-arm-gnueabihf@1.16.22':
     resolution: {integrity: sha512-GI6VICiuYc7mb61XenLtiEGoOXTXDdUda8w0bu29Mh3Z6rhuTkAiBAdDFpdww2QNV0iACY5ylUSL127I6Nx8yQ==}
     engines: {node: '>=10'}
     cpu: [arm]
     os: [linux]
 
-  '@swc/core-linux-arm64-gnu@1.15.41':
-    resolution: {integrity: sha512-ynLIarxlkVnqHn1D0fKOVht6mNU5ks6lrH+MY3kkS+XFaGGgDxFZVjWKJlkYTKm3RCvBTfA8Ng5fLufXheMRKQ==}
-    engines: {node: '>=10'}
-    cpu: [arm64]
-    os: [linux]
-
   '@swc/core-linux-arm64-gnu@1.16.22':
     resolution: {integrity: sha512-Ic+qrMmV78QdlG9irJuc/37xSqY7+5ZFhg4kaYbF82UQkaEfWgqGSUbU75Y4To21eaBB07c05kbXmTWTrvPURA==}
-    engines: {node: '>=10'}
-    cpu: [arm64]
-    os: [linux]
-
-  '@swc/core-linux-arm64-musl@1.15.41':
-    resolution: {integrity: sha512-dXu/5vd4gh8symyhRF+4G7gOPkjmb4pONhh7sl+6GSiW0LOKZlfu5kXmyFbTz9smOT7jgr002qY9b1nujjXt2A==}
     engines: {node: '>=10'}
     cpu: [arm64]
     os: [linux]
@@ -5762,22 +5728,10 @@ packages:
     cpu: [arm64]
     os: [linux]
 
-  '@swc/core-linux-ppc64-gnu@1.15.41':
-    resolution: {integrity: sha512-XGO6zVPXoPE0gf/XnI4jBbafNT13AYgoh6ns0JCSdOetI/kqVf0vhpz7NuNgAzZrMVCsmieqjPoTwViDgh4mOQ==}
-    engines: {node: '>=10'}
-    cpu: [ppc64]
-    os: [linux]
-
   '@swc/core-linux-ppc64-gnu@1.16.22':
     resolution: {integrity: sha512-/4kR7SafFsVqY8N4HSepTs4Ni9YA0OY6n/SVBk/V15PhDiw97stG9SVqvgc8EzC+3XOe4pTmwlvFLWzNYfuNWg==}
     engines: {node: '>=10'}
     cpu: [ppc64]
-    os: [linux]
-
-  '@swc/core-linux-s390x-gnu@1.15.41':
-    resolution: {integrity: sha512-0WUglRwyZtW+iMi7J3iFdrCxreZZIKf4egTwEQfIYRsqFax69A0OrFj+NIoFSE03xBT/IFRrg+S8K6f9Ky+4hA==}
-    engines: {node: '>=10'}
-    cpu: [s390x]
     os: [linux]
 
   '@swc/core-linux-s390x-gnu@1.16.22':
@@ -5786,20 +5740,8 @@ packages:
     cpu: [s390x]
     os: [linux]
 
-  '@swc/core-linux-x64-gnu@1.15.41':
-    resolution: {integrity: sha512-VxkuQK59c0tHm6uJZCUrS3cyA2JhGGfdU6e41SZz0x/JS+4Sm7C1mIc97In14vkZJopEt7yXA2TouCqZDSygEA==}
-    engines: {node: '>=10'}
-    cpu: [x64]
-    os: [linux]
-
   '@swc/core-linux-x64-gnu@1.16.22':
     resolution: {integrity: sha512-u9hdfNEI3oI/dTRJ+In8G32EgfFpZDvMoI5elIERl6/XfaIzE9gpv4WomhKblAXA1+EYyLfDCS1EFFKQlBXTQQ==}
-    engines: {node: '>=10'}
-    cpu: [x64]
-    os: [linux]
-
-  '@swc/core-linux-x64-musl@1.15.41':
-    resolution: {integrity: sha512-/0qXIu1ZxggLuovLb22vFfKHq2AA4n6Whw5UwmVCHk4pkw7KWnPIQpMCEqUMPsNkFJig7PPp/TSYFu8ZEb2rtQ==}
     engines: {node: '>=10'}
     cpu: [x64]
     os: [linux]
@@ -5810,22 +5752,10 @@ packages:
     cpu: [x64]
     os: [linux]
 
-  '@swc/core-win32-arm64-msvc@1.15.41':
-    resolution: {integrity: sha512-Y481sMNZM6rECh9VO4+y26N1lWEDAyxnBZskUf37fl90uHE946VHfmiVQWT0uMFOhyJJFovGTRuF4W82dwewUg==}
-    engines: {node: '>=10'}
-    cpu: [arm64]
-    os: [win32]
-
   '@swc/core-win32-arm64-msvc@1.16.22':
     resolution: {integrity: sha512-+MpNuE45LMFo+6RF8vMUqZPmaOfRQIuzCUHJ+jSXwEhiR5KHeZiQ9MaJglZRDeMuML67voCiFLrxqYTqGCbcCQ==}
     engines: {node: '>=10'}
     cpu: [arm64]
-    os: [win32]
-
-  '@swc/core-win32-ia32-msvc@1.15.41':
-    resolution: {integrity: sha512-BAchBD5qeUzy3hiPSLJtaaoSm4blCLyYffOF1bGE4ETcV+OisqjUAwDQMJj++4bTpvMCDzwC+Bj3PmQyBCtscw==}
-    engines: {node: '>=10'}
-    cpu: [ia32]
     os: [win32]
 
   '@swc/core-win32-ia32-msvc@1.16.22':
@@ -5834,26 +5764,11 @@ packages:
     cpu: [ia32]
     os: [win32]
 
-  '@swc/core-win32-x64-msvc@1.15.41':
-    resolution: {integrity: sha512-WOkA+fJ/ViVBQDsSV9JC52NACTe5PhlurA6viASDZGb7HR3KS01ZG7RZ+Bg6SVQFIoq3gSbTsskQVe6EbHFAYw==}
-    engines: {node: '>=10'}
-    cpu: [x64]
-    os: [win32]
-
   '@swc/core-win32-x64-msvc@1.16.22':
     resolution: {integrity: sha512-IyBPJn/SpXsh7i5ZLfQUPJ+R+fuELPI7Sz51igmYMTv2wdnDn/tqnIlAUwQe6AgnclbuJdbOb6crUbyN/zwMzw==}
     engines: {node: '>=10'}
     cpu: [x64]
     os: [win32]
-
-  '@swc/core@1.15.41':
-    resolution: {integrity: sha512-03nQq/082QRJJiOvp3FGbgxTGyyxMxohPTjhk/W9bD2J0tk4ukITI7goOhOO2WbaHn/lsPmo/zf8+DIXhwpgYQ==}
-    engines: {node: '>=10'}
-    peerDependencies:
-      '@swc/helpers': '>=0.5.17'
-    peerDependenciesMeta:
-      '@swc/helpers':
-        optional: true
 
   '@swc/core@1.16.22':
     resolution: {integrity: sha512-kFqhtSmmNSZqJXIK0l9rF+oNg2efaZoeNbN/4qwbNTWfMRKApc6n7rKx827bw8K+4kmu7iH0LZ144QJTQzulHw==}
@@ -5884,9 +5799,6 @@ packages:
 
   '@swc/plugin-loadable-components@12.0.0':
     resolution: {integrity: sha512-3vdbr0k5NQ0W4KgIx6LrFvjKwDyMPWbeHBncfFT7Fo2IKyo7513CXMCkx6KEUEsPzTJZRhHx0pFyt2hPWnfpEA==}
-
-  '@swc/types@0.1.26':
-    resolution: {integrity: sha512-lyMwd7WGgG79RS7EERZV3T8wMdmPq3xwyg+1nmAM64kIhx5yl+juO2PYIHb7vTiPgPCj8LYjsNV2T5wiQHUEaw==}
 
   '@swc/types@0.1.28':
     resolution: {integrity: sha512-V6Mnml8v09QALx6K0elJ7o9K/MkVDtW3t6L+7Ou/JcWtb3xwId2AH4FeOceySd2JaO87IMw4+6vSZxLm34LPbw==}
@@ -10276,11 +10188,6 @@ packages:
     resolution: {integrity: sha512-nDywThFk1i4BQK4twPQ6TA4RT8bDY96yeuCVBWL3ePARCiEKDRSrNGbFIgUJpLp+XeIR65v8ra7WuJOFUBtkMA==}
     engines: {node: '>=8'}
 
-  playwright-core@1.62.1:
-    resolution: {integrity: sha512-wPYSwEBJY9GHraISXqyqtx0na0LpO3XEX7jNDhntbex7tzUS7kLnZsOlFruFJB4Hi/rhDMjXGqHewDZ68nYZVw==}
-    engines: {node: '>=20'}
-    hasBin: true
-
   playwright-core@1.64.1:
     resolution: {integrity: sha512-BC4s8y6SEVA6Q1rSxZTto8hI1KUI3xXlHGZgvGqP4IqPdI/a6FX9H29IDNz7vKo9l21b6LfYosScPL6M3xxyDQ==}
     engines: {node: '>=20'}
@@ -11791,8 +11698,8 @@ packages:
   std-env@3.10.0:
     resolution: {integrity: sha512-5GS12FdOZNliM5mAOxFRg7Ir0pWz8MdpYm6AY6VPkGpbA7ZzmbzNcBJQ0GPvvyWgcY7QAhCgf9Uy89I03faLkg==}
 
-  storybook@11.0.0:
-    resolution: {integrity: sha512-FB2LdpMaD/7NaOQlbVkiDZ61boAjAybGqS4RXFFvfSDimxYyHE9f55T67mBy3Le5AaA2A5HRATS4Nn2BWgGBfg==}
+  storybook@11.0.2:
+    resolution: {integrity: sha512-ds97oE8blz9HyWBpSxHe8e3jMMXKCbcOcYyypQ+pPno/jd1+iBaqIk7J9nc/NLtqPNO1XGvgFntBMIh5OJjcCQ==}
     hasBin: true
     peerDependencies:
       '@types/react': ^18.0.0 || ^19.0.0
@@ -12987,14 +12894,6 @@ snapshots:
       '@jridgewell/trace-mapping': 0.3.31
       jsesc: 3.1.0
 
-  '@babel/generator@7.29.8':
-    dependencies:
-      '@babel/parser': 7.29.9
-      '@babel/types': 7.29.8
-      '@jridgewell/gen-mapping': 0.3.13
-      '@jridgewell/trace-mapping': 0.3.31
-      jsesc: 3.1.0
-
   '@babel/generator@8.0.6':
     dependencies:
       '@babel/parser': 8.0.7
@@ -13006,7 +12905,7 @@ snapshots:
 
   '@babel/helper-annotate-as-pure@7.29.7':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/helper-annotate-as-pure@8.0.0':
     dependencies:
@@ -13069,7 +12968,7 @@ snapshots:
   '@babel/helper-member-expression-to-functions@7.29.7':
     dependencies:
       '@babel/traverse': 7.29.10
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
     transitivePeerDependencies:
       - supports-color
 
@@ -13108,7 +13007,7 @@ snapshots:
 
   '@babel/helper-optimise-call-expression@7.29.7':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/helper-optimise-call-expression@8.0.0':
     dependencies:
@@ -13150,7 +13049,7 @@ snapshots:
   '@babel/helper-skip-transparent-expression-wrappers@7.29.7':
     dependencies:
       '@babel/traverse': 7.29.10
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
     transitivePeerDependencies:
       - supports-color
 
@@ -13192,7 +13091,7 @@ snapshots:
   '@babel/helpers@7.29.7':
     dependencies:
       '@babel/template': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/parser@7.28.6':
     dependencies:
@@ -13204,11 +13103,11 @@ snapshots:
 
   '@babel/parser@7.29.8':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/parser@7.29.9':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@babel/parser@8.0.7':
     dependencies:
@@ -13969,8 +13868,8 @@ snapshots:
   '@babel/template@7.29.7':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/parser': 7.29.9
-      '@babel/types': 7.29.8
+      '@babel/parser': 7.29.15
+      '@babel/types': 7.29.15
 
   '@babel/template@8.0.0':
     dependencies:
@@ -13981,11 +13880,11 @@ snapshots:
   '@babel/traverse@7.29.10':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/generator': 7.29.8
+      '@babel/generator': 7.29.16
       '@babel/helper-globals': 7.29.7
       '@babel/parser': 7.29.9
       '@babel/template': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       debug: 4.4.3
     transitivePeerDependencies:
       - supports-color
@@ -14053,24 +13952,24 @@ snapshots:
 
   '@bufbuild/protobuf@2.6.3': {}
 
-  '@chromatic-com/storybook@5.6.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))':
+  '@chromatic-com/storybook@5.6.0(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))':
     dependencies:
       '@neoconfetti/react': 1.0.0
       chromatic: 18.14.3
       jsonfile: 6.2.0
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       strip-ansi: 7.1.0
     transitivePeerDependencies:
       - '@chromatic-com/cypress'
       - '@chromatic-com/playwright'
       - '@chromatic-com/vitest'
 
-  '@chromatic-com/storybook@5.6.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
+  '@chromatic-com/storybook@5.6.0(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
     dependencies:
       '@neoconfetti/react': 1.0.0
       chromatic: 18.14.3
       jsonfile: 6.2.0
-      storybook: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       strip-ansi: 7.1.0
     transitivePeerDependencies:
       - '@chromatic-com/cypress'
@@ -14407,7 +14306,7 @@ snapshots:
       jest-util: 30.2.0
       slash: 3.0.0
 
-  '@jest/core@29.7.0(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))':
+  '@jest/core@29.7.0(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))':
     dependencies:
       '@jest/console': 29.7.0
       '@jest/reporters': 29.7.0
@@ -14421,7 +14320,7 @@ snapshots:
       exit: 0.1.2
       graceful-fs: 4.2.11
       jest-changed-files: 29.7.0
-      jest-config: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest-config: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-haste-map: 29.7.0
       jest-message-util: 29.7.0
       jest-regex-util: 29.6.3
@@ -14442,7 +14341,7 @@ snapshots:
       - supports-color
       - ts-node
 
-  '@jest/core@30.2.0(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))':
+  '@jest/core@30.2.0(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))':
     dependencies:
       '@jest/console': 30.2.0
       '@jest/pattern': 30.0.1
@@ -14457,7 +14356,7 @@ snapshots:
       exit-x: 0.2.2
       graceful-fs: 4.2.11
       jest-changed-files: 30.2.0
-      jest-config: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest-config: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-haste-map: 30.2.0
       jest-message-util: 30.2.0
       jest-regex-util: 30.0.1
@@ -15044,7 +14943,7 @@ snapshots:
 
   '@microsoft/tsdoc@0.17.0': {}
 
-  '@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)':
+  '@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)':
     dependencies:
       '@babel/parser': 7.29.15
       '@babel/traverse': 7.29.16
@@ -15066,7 +14965,7 @@ snapshots:
       flatted: 3.4.4
       import-meta-resolve: 4.2.0
       mlly: 1.8.2
-      ndepe: 0.1.13(encoding@0.1.13)(rollup@4.60.4)
+      ndepe: 0.1.13(encoding@0.1.14)(rollup@4.60.4)
       pkg-types: 1.3.1
       std-env: 3.10.0
     transitivePeerDependencies:
@@ -15093,7 +14992,7 @@ snapshots:
       - utf-8-validate
       - webpack
 
-  '@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
+  '@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
     dependencies:
       '@babel/parser': 7.29.15
       '@babel/traverse': 7.29.16
@@ -15115,7 +15014,7 @@ snapshots:
       flatted: 3.4.4
       import-meta-resolve: 4.2.0
       mlly: 1.8.2
-      ndepe: 0.1.13(encoding@0.1.14)(rollup@4.60.4)
+      ndepe: 0.1.13(encoding@0.1.13)(rollup@4.60.4)
       pkg-types: 1.3.1
       std-env: 3.10.0
     transitivePeerDependencies:
@@ -15375,10 +15274,10 @@ snapshots:
       - react
       - react-dom
 
-  '@modern-js/plugin-bff@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)':
+  '@modern-js/plugin-bff@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)':
     dependencies:
       '@modern-js/bff-core': 3.14.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      '@modern-js/builder': 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)
+      '@modern-js/builder': 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)
       '@modern-js/create-request': 3.14.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@modern-js/server-core': 3.14.0(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       '@modern-js/server-utils': 3.14.0(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -15593,15 +15492,15 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@modern-js/storybook-addon@3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)':
+  '@modern-js/storybook-addon@3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)':
     dependencies:
-      '@modern-js/app-tools': 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+      '@modern-js/app-tools': 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)
       '@rsbuild/core': 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
       storybook-builder-rsbuild: link:packages/builder-rsbuild
 
-  '@modern-js/storybook-addon@3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)':
+  '@modern-js/storybook-addon@3.14.0(@modern-js/app-tools@3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(storybook-builder-rsbuild@packages+builder-rsbuild)':
     dependencies:
-      '@modern-js/app-tools': 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.14)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1)
+      '@modern-js/app-tools': 3.14.0(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(encoding@0.1.13)(react-dom@18.3.1(react@18.3.1))(react-server-dom-rspack@0.0.1-alpha.3(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(rollup@4.60.4)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@rsbuild/core': 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
       storybook-builder-rsbuild: link:packages/builder-rsbuild
 
@@ -15772,29 +15671,6 @@ snapshots:
       - utf-8-validate
     optional: true
 
-  '@module-federation/enhanced@2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)':
-    dependencies:
-      '@module-federation/bridge-react-webpack-plugin': 2.9.2
-      '@module-federation/cli': 2.9.2(typescript@5.9.3)
-      '@module-federation/dts-plugin': 2.9.2(typescript@5.9.3)
-      '@module-federation/error-codes': 2.9.2
-      '@module-federation/inject-external-runtime-core-plugin': 2.9.2(@module-federation/runtime-tools@2.9.2)
-      '@module-federation/managers': 2.9.2
-      '@module-federation/manifest': 2.9.2(typescript@5.9.3)
-      '@module-federation/rspack': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)
-      '@module-federation/runtime-tools': 2.9.2
-      '@module-federation/sdk': 2.9.2
-      '@module-federation/webpack-bundler-runtime': 2.9.2
-      schema-utils: 4.3.0
-      tapable: 2.3.0
-    optionalDependencies:
-      typescript: 5.9.3
-      webpack: 5.104.1
-    transitivePeerDependencies:
-      - '@rspack/core'
-      - bufferutil
-      - utf-8-validate
-
   '@module-federation/enhanced@2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
     dependencies:
       '@module-federation/bridge-react-webpack-plugin': 2.9.2
@@ -15813,6 +15689,29 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
       webpack: 5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))
+    transitivePeerDependencies:
+      - '@rspack/core'
+      - bufferutil
+      - utf-8-validate
+
+  '@module-federation/enhanced@2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)':
+    dependencies:
+      '@module-federation/bridge-react-webpack-plugin': 2.9.2
+      '@module-federation/cli': 2.9.2(typescript@5.9.3)
+      '@module-federation/dts-plugin': 2.9.2(typescript@5.9.3)
+      '@module-federation/error-codes': 2.9.2
+      '@module-federation/inject-external-runtime-core-plugin': 2.9.2(@module-federation/runtime-tools@2.9.2)
+      '@module-federation/managers': 2.9.2
+      '@module-federation/manifest': 2.9.2(typescript@5.9.3)
+      '@module-federation/rspack': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)
+      '@module-federation/runtime-tools': 2.9.2
+      '@module-federation/sdk': 2.9.2
+      '@module-federation/webpack-bundler-runtime': 2.9.2
+      schema-utils: 4.3.0
+      tapable: 2.3.0
+    optionalDependencies:
+      typescript: 5.9.3
+      webpack: 5.104.1
     transitivePeerDependencies:
       - '@rspack/core'
       - bufferutil
@@ -15870,13 +15769,13 @@ snapshots:
       - utf-8-validate
       - vue-tsc
 
-  '@module-federation/modern-js-v3@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)':
+  '@module-federation/modern-js-v3@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
     dependencies:
       '@module-federation/bridge-react': 2.9.2(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@module-federation/cli': 2.9.2(typescript@5.9.3)
-      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)
-      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)
-      '@module-federation/rsbuild-plugin': 2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)
+      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+      '@module-federation/rsbuild-plugin': 2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@module-federation/runtime': 2.9.2
       '@module-federation/sdk': 2.9.2
       '@swc/helpers': 0.5.17
@@ -15894,13 +15793,13 @@ snapshots:
       - utf-8-validate
       - webpack
 
-  '@module-federation/modern-js-v3@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
+  '@module-federation/modern-js-v3@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(webpack@5.104.1)':
     dependencies:
       '@module-federation/bridge-react': 2.9.2(react-dom@18.3.1(react@18.3.1))(react-router-dom@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react-router@7.18.7(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(react@18.3.1)
       '@module-federation/cli': 2.9.2(typescript@5.9.3)
-      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
-      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
-      '@module-federation/rsbuild-plugin': 2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)
+      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)
+      '@module-federation/rsbuild-plugin': 2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)
       '@module-federation/runtime': 2.9.2
       '@module-federation/sdk': 2.9.2
       '@swc/helpers': 0.5.17
@@ -15936,23 +15835,6 @@ snapshots:
       - vue-tsc
     optional: true
 
-  '@module-federation/node@2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)':
-    dependencies:
-      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)
-      '@module-federation/runtime': 2.9.2
-      '@module-federation/sdk': 2.9.2
-      encoding: 0.1.13
-      node-fetch: 2.7.0(encoding@0.1.13)
-      tapable: 2.3.0
-    optionalDependencies:
-      webpack: 5.104.1
-    transitivePeerDependencies:
-      - '@rspack/core'
-      - bufferutil
-      - typescript
-      - utf-8-validate
-      - vue-tsc
-
   '@module-federation/node@2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
     dependencies:
       '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
@@ -15963,6 +15845,23 @@ snapshots:
       tapable: 2.3.0
     optionalDependencies:
       webpack: 5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))
+    transitivePeerDependencies:
+      - '@rspack/core'
+      - bufferutil
+      - typescript
+      - utf-8-validate
+      - vue-tsc
+
+  '@module-federation/node@2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)':
+    dependencies:
+      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)
+      '@module-federation/runtime': 2.9.2
+      '@module-federation/sdk': 2.9.2
+      encoding: 0.1.13
+      node-fetch: 2.7.0(encoding@0.1.13)
+      tapable: 2.3.0
+    optionalDependencies:
+      webpack: 5.104.1
     transitivePeerDependencies:
       - '@rspack/core'
       - bufferutil
@@ -15985,10 +15884,10 @@ snapshots:
       - vue-tsc
       - webpack
 
-  '@module-federation/rsbuild-plugin@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)':
+  '@module-federation/rsbuild-plugin@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
     dependencies:
-      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)
-      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)(webpack@5.104.1)
+      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
       '@module-federation/sdk': 2.9.2
     optionalDependencies:
       '@rsbuild/core': 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -16000,10 +15899,10 @@ snapshots:
       - vue-tsc
       - webpack
 
-  '@module-federation/rsbuild-plugin@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
+  '@module-federation/rsbuild-plugin@2.9.2(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)':
     dependencies:
-      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
-      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
+      '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)
+      '@module-federation/node': 2.7.52(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1)
       '@module-federation/sdk': 2.9.2
     optionalDependencies:
       '@rsbuild/core': 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -16051,22 +15950,6 @@ snapshots:
       - bufferutil
       - utf-8-validate
     optional: true
-
-  '@module-federation/rspack@2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(typescript@5.9.3)':
-    dependencies:
-      '@module-federation/bridge-react-webpack-plugin': 2.9.2
-      '@module-federation/dts-plugin': 2.9.2(typescript@5.9.3)
-      '@module-federation/inject-external-runtime-core-plugin': 2.9.2(@module-federation/runtime-tools@2.9.2)
-      '@module-federation/managers': 2.9.2
-      '@module-federation/manifest': 2.9.2(typescript@5.9.3)
-      '@module-federation/runtime-tools': 2.9.2
-      '@module-federation/sdk': 2.9.2
-      '@rspack/core': 2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23)
-    optionalDependencies:
-      typescript: 5.9.3
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
 
   '@module-federation/rspack@2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)':
     dependencies:
@@ -16124,14 +16007,14 @@ snapshots:
 
   '@module-federation/sdk@2.9.2': {}
 
-  '@module-federation/storybook-addon@6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
+  '@module-federation/storybook-addon@6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
     dependencies:
       '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
     optionalDependencies:
       '@module-federation/sdk': 2.9.2
       '@nx/module-federation': 22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
       '@rsbuild/core': 2.2.13(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       webpack: 5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))
       webpack-virtual-modules: 0.6.2
     transitivePeerDependencies:
@@ -16141,14 +16024,14 @@ snapshots:
       - utf-8-validate
       - vue-tsc
 
-  '@module-federation/storybook-addon@6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
+  '@module-federation/storybook-addon@6.0.21(@module-federation/sdk@2.9.2)(@nx/module-federation@22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3))(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)(webpack-virtual-modules@0.6.2)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))':
     dependencies:
       '@module-federation/enhanced': 2.9.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(typescript@5.9.3)(webpack@5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24)))
     optionalDependencies:
       '@module-federation/sdk': 2.9.2
       '@nx/module-federation': 22.4.4(@babel/traverse@7.29.16)(@swc/core@1.16.22(@swc/helpers@0.5.24))(@swc/helpers@0.5.24)(nx@22.4.4(@swc/core@1.16.22(@swc/helpers@0.5.24)))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)
       '@rsbuild/core': 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       webpack: 5.104.1(@swc/core@1.16.22(@swc/helpers@0.5.24))
       webpack-virtual-modules: 0.6.2
     transitivePeerDependencies:
@@ -17381,15 +17264,6 @@ snapshots:
     transitivePeerDependencies:
       - '@rspack/core'
 
-  '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))':
-    dependencies:
-      '@rspack/plugin-react-refresh': 2.0.2(@rspack/core@2.2.9(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-refresh@0.19.0)
-      react-refresh: 0.19.0
-    optionalDependencies:
-      '@rsbuild/core': 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
-    transitivePeerDependencies:
-      - '@rspack/core'
-
   '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))':
     dependencies:
       '@rspack/plugin-react-refresh': 2.0.2(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.23))(react-refresh@0.19.0)
@@ -17537,7 +17411,7 @@ snapshots:
   '@rslib/core@1.0.6(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(typescript@5.9.3)':
     dependencies:
       '@rsbuild/core': 2.3.1(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
-      rsbuild-plugin-dts: 1.0.6(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@rsbuild/core@2.3.1(core-js@3.50.0))(typescript@5.9.3)
+      rsbuild-plugin-dts: 1.0.6(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@rsbuild/core@2.3.1(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(typescript@5.9.3)
     optionalDependencies:
       '@microsoft/api-extractor': 7.59.4(@types/node@22.19.1)
       typescript: 5.9.3
@@ -17941,64 +17815,12 @@ snapshots:
       - micromark
       - micromark-util-types
       - supports-color
-    optional: true
 
-  '@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)':
-    dependencies:
-      '@mdx-js/mdx': 3.1.1
-      '@mdx-js/react': 3.1.1(@types/react@19.3.0)(react@19.3.1)
-      '@rsbuild/core': 2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
-      '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.4(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))
-      '@rspress/shared': 2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
-      '@shikijs/rehype': 4.3.0
-      '@shikijs/transformers': 4.5.0
-      '@types/mdast': 4.0.4
-      '@types/react': 19.3.0
-      '@unhead/react': 2.1.19(react@19.3.1)
-      body-scroll-lock: 4.0.0-beta.0
-      clsx: 2.1.1
-      copy-to-clipboard: 3.3.3
-      flexsearch: 0.8.212
-      hast-util-heading-rank: 3.0.0
-      hast-util-to-jsx-runtime: 2.3.7
-      mdast-util-gfm: 3.1.0
-      mdast-util-mdx: 3.0.0
-      mdast-util-mdxjs-esm: 2.0.1
-      mdast-util-to-markdown: 2.1.2
-      medium-zoom: 1.1.2
-      nprogress: 0.2.0
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      react-lazy-with-preload: 2.2.1
-      react-render-to-markdown: 19.2.0(react@19.3.1)
-      react-router-dom: 7.18.7(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      rehype-external-links: 3.0.0
-      rehype-raw: 7.0.0
-      remark-cjk-friendly: 2.3.4(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(unified@11.0.5)
-      remark-cjk-friendly-gfm-strikethrough: 2.3.3(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(unified@11.0.5)
-      remark-gfm: 4.0.1
-      remark-mdx: 3.1.1
-      remark-parse: 11.0.0
-      remark-stringify: 11.0.0
-      scroll-into-view-if-needed: 3.1.0
-      shiki: 4.3.0
-      unified: 11.0.5
-      unist-util-visit: 5.1.0
-      unist-util-visit-children: 3.0.0
-      vfile: 6.0.3
-    transitivePeerDependencies:
-      - '@module-federation/runtime-tools'
-      - '@rspack/core'
-      - core-js
-      - micromark
-      - micromark-util-types
-      - supports-color
-
-  '@rspress/plugin-algolia@2.1.5(@algolia/client-search@5.49.1)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.0)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)':
+  '@rspress/plugin-algolia@2.1.5(@algolia/client-search@5.49.1)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.0)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)':
     dependencies:
       '@docsearch/css': 4.7.1
       '@docsearch/react': 4.7.1(@algolia/client-search@5.49.1)(@types/react@19.3.0)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
-      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -18007,10 +17829,10 @@ snapshots:
       - algoliasearch
       - search-insights
 
-  '@rspress/plugin-twoslash@2.1.5(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)':
+  '@rspress/plugin-twoslash@2.1.5(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       '@floating-ui/dom': 1.8.0
-      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       '@shikijs/twoslash': 4.3.0(typescript@6.0.3)
       mdast-util-from-markdown: 2.1.0
       mdast-util-gfm: 3.1.0
@@ -18073,9 +17895,9 @@ snapshots:
   '@rstackjs/cli-win32-x64-msvc@0.9.0':
     optional: true
 
-  '@rstackjs/doc-ui@1.14.12(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))':
+  '@rstackjs/doc-ui@1.14.12(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))':
     optionalDependencies:
-      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
 
   '@rstest/core@0.12.6(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(jsdom@20.0.3)':
     dependencies:
@@ -18249,46 +18071,46 @@ snapshots:
       - supports-color
       - vite
 
-  '@storybook/addon-docs@11.0.0(@types/react@18.3.31)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))':
+  '@storybook/addon-docs@11.0.2(@types/react@18.3.31)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))':
     dependencies:
       '@mdx-js/react': 3.1.1(@types/react@18.3.31)(react@19.3.1)
       '@storybook/icons': 2.1.0(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       unplugin: 2.3.5
     optionalDependencies:
       '@types/react': 18.3.31
 
-  '@storybook/addon-docs@11.0.0(@types/react@19.3.0)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
+  '@storybook/addon-docs@11.0.2(@types/react@19.3.0)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
     dependencies:
       '@mdx-js/react': 3.1.1(@types/react@19.3.0)(react@19.3.1)
       '@storybook/icons': 2.1.0(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      storybook: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       unplugin: 2.3.5
     optionalDependencies:
       '@types/react': 19.3.0
 
-  '@storybook/addon-onboarding@11.0.0(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))':
+  '@storybook/addon-onboarding@11.0.2(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))':
     dependencies:
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
 
-  '@storybook/addon-onboarding@11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
+  '@storybook/addon-onboarding@11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
     dependencies:
-      storybook: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
 
-  '@storybook/core-webpack@11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
+  '@storybook/core-webpack@11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
     dependencies:
-      storybook: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       ts-dedent: 2.3.0
 
   '@storybook/global@5.0.0': {}
 
-  '@storybook/html@11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
+  '@storybook/html@11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))':
     dependencies:
-      storybook: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       ts-dedent: 2.3.0
 
   '@storybook/icons@2.1.0(react@18.3.1)':
@@ -18299,11 +18121,11 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@storybook/react@11.0.0(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)':
+  '@storybook/react@11.0.2(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)':
     dependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       typescript: 5.9.3
     optionalDependencies:
       '@types/react': 18.3.31
@@ -18311,11 +18133,11 @@ snapshots:
       react-docgen: 8.0.4
       react-docgen-typescript: 2.4.0(typescript@5.9.3)
 
-  '@storybook/react@11.0.0(@types/react-dom@19.3.0(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)':
+  '@storybook/react@11.0.2(@types/react-dom@19.3.0(@types/react@18.3.31))(@types/react@18.3.31)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(typescript@5.9.3)':
     dependencies:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       typescript: 5.9.3
     optionalDependencies:
       '@types/react': 18.3.31
@@ -18323,29 +18145,29 @@ snapshots:
       react-docgen: 8.0.4
       react-docgen-typescript: 2.4.0(typescript@5.9.3)
 
-  '@storybook/test-runner@0.24.5(@swc/helpers@0.5.24)(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))':
+  '@storybook/test-runner@0.26.1(@swc/helpers@0.5.24)(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))':
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.7
+      '@babel/generator': 7.29.16
       '@babel/template': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       '@jest/types': 30.2.0
-      '@swc/core': 1.15.41(@swc/helpers@0.5.24)
-      '@swc/jest': 0.2.39(@swc/core@1.15.41(@swc/helpers@0.5.24))
+      '@swc/core': 1.16.22(@swc/helpers@0.5.24)
+      '@swc/jest': 0.2.39(@swc/core@1.16.22(@swc/helpers@0.5.24))
       expect-playwright: 0.8.0
-      jest: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-circus: 30.2.0(babel-plugin-macros@3.1.0)
       jest-environment-node: 30.2.0
       jest-junit: 16.0.0
       jest-process-manager: 0.4.0
       jest-runner: 30.2.0
       jest-serializer-html: 7.1.0
-      jest-watch-typeahead: 3.0.1(jest@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)))
+      jest-watch-typeahead: 3.0.1(jest@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)))
       nyc: 15.1.0
       playwright: 1.64.1
-      playwright-core: 1.62.1
+      playwright-core: 1.64.1
       rimraf: 3.0.2
-      storybook: 11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
+      storybook: 11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1)
       uuid: 8.3.2
     transitivePeerDependencies:
       - '@swc/helpers'
@@ -18357,12 +18179,12 @@ snapshots:
       - supports-color
       - ts-node
 
-  '@storybook/vue3@11.0.0(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))':
+  '@storybook/vue3@11.0.2(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)(vue@3.5.44(typescript@5.9.3))':
     dependencies:
       '@types/pug': 2.0.10
       '@vue/compiler-dom': 3.5.44
       '@vue/language-core': 3.3.11
-      storybook: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       type-fest: 5.7.0
       typescript: 5.9.3
       vue: 3.5.44(typescript@5.9.3)
@@ -18370,13 +18192,13 @@ snapshots:
       vue-component-type-helpers: 3.3.5
       vue-docgen-api: 4.79.2(vue@3.5.44(typescript@5.9.3))
 
-  '@storybook/web-components@11.0.0(lit@3.3.3)(storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)':
+  '@storybook/web-components@11.0.2(lit@3.3.3)(storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1))(typescript@5.9.3)':
     dependencies:
       '@wc-toolkit/cem-generator': 0.2.1
       '@wc-toolkit/cem-generator-lit': 0.1.16
       custom-elements-manifest: 2.1.0
       lit: 3.3.3
-      storybook: 11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1)
       tiny-invariant: 1.3.3
       ts-dedent: 2.3.0
       typescript: 5.9.3
@@ -18524,96 +18346,41 @@ snapshots:
 
   '@swc-next/types@0.4.1': {}
 
-  '@swc/core-darwin-arm64@1.15.41':
-    optional: true
-
   '@swc/core-darwin-arm64@1.16.22':
-    optional: true
-
-  '@swc/core-darwin-x64@1.15.41':
     optional: true
 
   '@swc/core-darwin-x64@1.16.22':
     optional: true
 
-  '@swc/core-linux-arm-gnueabihf@1.15.41':
-    optional: true
-
   '@swc/core-linux-arm-gnueabihf@1.16.22':
-    optional: true
-
-  '@swc/core-linux-arm64-gnu@1.15.41':
     optional: true
 
   '@swc/core-linux-arm64-gnu@1.16.22':
     optional: true
 
-  '@swc/core-linux-arm64-musl@1.15.41':
-    optional: true
-
   '@swc/core-linux-arm64-musl@1.16.22':
-    optional: true
-
-  '@swc/core-linux-ppc64-gnu@1.15.41':
     optional: true
 
   '@swc/core-linux-ppc64-gnu@1.16.22':
     optional: true
 
-  '@swc/core-linux-s390x-gnu@1.15.41':
-    optional: true
-
   '@swc/core-linux-s390x-gnu@1.16.22':
-    optional: true
-
-  '@swc/core-linux-x64-gnu@1.15.41':
     optional: true
 
   '@swc/core-linux-x64-gnu@1.16.22':
     optional: true
 
-  '@swc/core-linux-x64-musl@1.15.41':
-    optional: true
-
   '@swc/core-linux-x64-musl@1.16.22':
-    optional: true
-
-  '@swc/core-win32-arm64-msvc@1.15.41':
     optional: true
 
   '@swc/core-win32-arm64-msvc@1.16.22':
     optional: true
 
-  '@swc/core-win32-ia32-msvc@1.15.41':
-    optional: true
-
   '@swc/core-win32-ia32-msvc@1.16.22':
-    optional: true
-
-  '@swc/core-win32-x64-msvc@1.15.41':
     optional: true
 
   '@swc/core-win32-x64-msvc@1.16.22':
     optional: true
-
-  '@swc/core@1.15.41(@swc/helpers@0.5.24)':
-    dependencies:
-      '@swc/counter': 0.1.3
-      '@swc/types': 0.1.26
-    optionalDependencies:
-      '@swc/core-darwin-arm64': 1.15.41
-      '@swc/core-darwin-x64': 1.15.41
-      '@swc/core-linux-arm-gnueabihf': 1.15.41
-      '@swc/core-linux-arm64-gnu': 1.15.41
-      '@swc/core-linux-arm64-musl': 1.15.41
-      '@swc/core-linux-ppc64-gnu': 1.15.41
-      '@swc/core-linux-s390x-gnu': 1.15.41
-      '@swc/core-linux-x64-gnu': 1.15.41
-      '@swc/core-linux-x64-musl': 1.15.41
-      '@swc/core-win32-arm64-msvc': 1.15.41
-      '@swc/core-win32-ia32-msvc': 1.15.41
-      '@swc/core-win32-x64-msvc': 1.15.41
-      '@swc/helpers': 0.5.24
 
   '@swc/core@1.16.22(@swc/helpers@0.5.23)':
     dependencies:
@@ -18652,7 +18419,6 @@ snapshots:
       '@swc/core-win32-ia32-msvc': 1.16.22
       '@swc/core-win32-x64-msvc': 1.16.22
       '@swc/helpers': 0.5.24
-    optional: true
 
   '@swc/counter@0.1.3': {}
 
@@ -18666,18 +18432,14 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@swc/jest@0.2.39(@swc/core@1.15.41(@swc/helpers@0.5.24))':
+  '@swc/jest@0.2.39(@swc/core@1.16.22(@swc/helpers@0.5.24))':
     dependencies:
       '@jest/create-cache-key-function': 30.0.5
-      '@swc/core': 1.15.41(@swc/helpers@0.5.24)
+      '@swc/core': 1.16.22(@swc/helpers@0.5.24)
       '@swc/counter': 0.1.3
       jsonc-parser: 3.3.1
 
   '@swc/plugin-loadable-components@12.0.0':
-    dependencies:
-      '@swc/counter': 0.1.3
-
-  '@swc/types@0.1.26':
     dependencies:
       '@swc/counter': 0.1.3
 
@@ -18760,12 +18522,12 @@ snapshots:
 
   '@types/babel__generator@7.27.0':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@types/babel__template@7.4.4':
     dependencies:
       '@babel/parser': 7.29.9
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   '@types/babel__traverse@7.28.0':
     dependencies:
@@ -19687,7 +19449,7 @@ snapshots:
   babel-plugin-jest-hoist@29.6.3:
     dependencies:
       '@babel/template': 7.29.7
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       '@types/babel__core': 7.20.5
       '@types/babel__traverse': 7.28.0
 
@@ -19777,7 +19539,7 @@ snapshots:
 
   babel-walk@3.0.0-canary-5:
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
 
   bail@2.0.2: {}
 
@@ -20191,8 +19953,8 @@ snapshots:
 
   constantinople@4.0.1:
     dependencies:
-      '@babel/parser': 7.29.9
-      '@babel/types': 7.29.8
+      '@babel/parser': 7.29.15
+      '@babel/types': 7.29.15
 
   constants-browserify@1.0.0: {}
 
@@ -20272,13 +20034,13 @@ snapshots:
     optionalDependencies:
       typescript: 5.9.3
 
-  create-jest@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
+  create-jest@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
     dependencies:
       '@jest/types': 29.6.3
       chalk: 4.1.2
       exit: 0.1.2
       graceful-fs: 4.2.11
-      jest-config: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest-config: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-util: 29.7.0
       prompts: 2.4.2
     transitivePeerDependencies:
@@ -21926,7 +21688,7 @@ snapshots:
   istanbul-lib-instrument@5.2.1:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/parser': 7.29.9
+      '@babel/parser': 7.29.15
       '@istanbuljs/schema': 0.1.3
       istanbul-lib-coverage: 3.2.2
       semver: 6.3.1
@@ -22058,16 +21820,16 @@ snapshots:
       - babel-plugin-macros
       - supports-color
 
-  jest-cli@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
+  jest-cli@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
     dependencies:
-      '@jest/core': 29.7.0(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      '@jest/core': 29.7.0(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       '@jest/test-result': 29.7.0
       '@jest/types': 29.6.3
       chalk: 4.1.2
-      create-jest: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      create-jest: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       exit: 0.1.2
       import-local: 3.2.0
-      jest-config: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest-config: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-util: 29.7.0
       jest-validate: 29.7.0
       yargs: 17.7.2
@@ -22077,15 +21839,15 @@ snapshots:
       - supports-color
       - ts-node
 
-  jest-cli@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
+  jest-cli@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
     dependencies:
-      '@jest/core': 30.2.0(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      '@jest/core': 30.2.0(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       '@jest/test-result': 30.2.0
       '@jest/types': 30.2.0
       chalk: 4.1.2
       exit-x: 0.2.2
       import-local: 3.2.0
-      jest-config: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest-config: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-util: 30.2.0
       jest-validate: 30.2.0
       yargs: 17.7.2
@@ -22096,7 +21858,7 @@ snapshots:
       - supports-color
       - ts-node
 
-  jest-config@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
+  jest-config@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
     dependencies:
       '@babel/core': 7.29.7
       '@jest/test-sequencer': 29.7.0
@@ -22122,12 +21884,12 @@ snapshots:
       strip-json-comments: 3.1.1
     optionalDependencies:
       '@types/node': 22.19.1
-      ts-node: 10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)
+      ts-node: 10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
 
-  jest-config@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
+  jest-config@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
     dependencies:
       '@babel/core': 7.29.7
       '@jest/get-type': 30.1.0
@@ -22156,7 +21918,7 @@ snapshots:
     optionalDependencies:
       '@types/node': 22.19.1
       esbuild-register: 3.6.0(esbuild@0.27.0)
-      ts-node: 10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)
+      ts-node: 10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)
     transitivePeerDependencies:
       - babel-plugin-macros
       - supports-color
@@ -22512,10 +22274,10 @@ snapshots:
   jest-snapshot@29.7.0:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
+      '@babel/generator': 7.29.16
       '@babel/plugin-syntax-jsx': 7.29.7(@babel/core@7.29.7)
       '@babel/plugin-syntax-typescript': 7.29.7(@babel/core@7.29.7)
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       '@jest/expect-utils': 29.7.0
       '@jest/transform': 29.7.0
       '@jest/types': 29.6.3
@@ -22537,10 +22299,10 @@ snapshots:
   jest-snapshot@30.2.0:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
+      '@babel/generator': 7.29.16
       '@babel/plugin-syntax-jsx': 7.29.7(@babel/core@7.29.7)
       '@babel/plugin-syntax-typescript': 7.29.7(@babel/core@7.29.7)
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       '@jest/expect-utils': 30.2.0
       '@jest/get-type': 30.1.0
       '@jest/snapshot-utils': 30.2.0
@@ -22596,11 +22358,11 @@ snapshots:
       leven: 3.1.0
       pretty-format: 30.2.0
 
-  jest-watch-typeahead@3.0.1(jest@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))):
+  jest-watch-typeahead@3.0.1(jest@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))):
     dependencies:
       ansi-escapes: 7.0.0
       chalk: 5.5.0
-      jest: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       jest-regex-util: 30.0.1
       jest-watcher: 30.2.0
       slash: 5.1.0
@@ -22650,24 +22412,24 @@ snapshots:
       merge-stream: 2.0.0
       supports-color: 8.1.1
 
-  jest@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
+  jest@29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
     dependencies:
-      '@jest/core': 29.7.0(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      '@jest/core': 29.7.0(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       '@jest/types': 29.6.3
       import-local: 3.2.0
-      jest-cli: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest-cli: 29.7.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
     transitivePeerDependencies:
       - '@types/node'
       - babel-plugin-macros
       - supports-color
       - ts-node
 
-  jest@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
+  jest@30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3)):
     dependencies:
-      '@jest/core': 30.2.0(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      '@jest/core': 30.2.0(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
       '@jest/types': 30.2.0
       import-local: 3.2.0
-      jest-cli: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
+      jest-cli: 30.2.0(@types/node@22.19.1)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.27.0))(ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3))
     transitivePeerDependencies:
       - '@types/node'
       - babel-plugin-macros
@@ -23620,7 +23382,7 @@ snapshots:
   metro-transform-plugins@0.87.1:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
+      '@babel/generator': 7.29.16
       '@babel/template': 7.29.7
       '@babel/traverse': 7.29.10
       flow-enums-runtime: 0.0.6
@@ -23651,9 +23413,9 @@ snapshots:
   metro-transform-worker@0.87.1:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
-      '@babel/parser': 7.29.9
-      '@babel/types': 7.29.8
+      '@babel/generator': 7.29.16
+      '@babel/parser': 7.29.15
+      '@babel/types': 7.29.15
       flow-enums-runtime: 0.0.6
       metro: 0.87.1
       metro-babel-transformer: 0.87.1
@@ -23719,11 +23481,11 @@ snapshots:
     dependencies:
       '@babel/code-frame': 7.29.7
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
+      '@babel/generator': 7.29.16
       '@babel/parser': 7.29.9
       '@babel/template': 7.29.7
       '@babel/traverse': 7.29.10
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.15
       accepts: 2.0.0
       connect: 3.7.0
       debug: 4.4.3
@@ -24644,8 +24406,6 @@ snapshots:
   pkg-up@3.1.0:
     dependencies:
       find-up: 3.0.0
-
-  playwright-core@1.62.1: {}
 
   playwright-core@1.64.1: {}
 
@@ -25882,7 +25642,7 @@ snapshots:
       '@microsoft/api-extractor': 7.59.4(@types/node@22.19.1)
       typescript: 5.9.3
 
-  rsbuild-plugin-dts@1.0.6(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@rsbuild/core@2.3.1(core-js@3.50.0))(typescript@5.9.3):
+  rsbuild-plugin-dts@1.0.6(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@rsbuild/core@2.3.1(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0))(typescript@5.9.3):
     dependencies:
       '@ast-grep/napi': 0.51.0
       '@rsbuild/core': 2.3.1(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
@@ -25955,9 +25715,9 @@ snapshots:
       '@rspack/core': 2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24)
       vue: 3.5.44(typescript@5.9.3)
 
-  rspress-plugin-font-open-sans@1.0.4(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)):
+  rspress-plugin-font-open-sans@1.0.4(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)):
     dependencies:
-      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
 
   rstack@0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3):
     dependencies:
@@ -25970,40 +25730,6 @@ snapshots:
       tinypool: 2.2.0
     optionalDependencies:
       '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(@rspack/core@2.3.5(@module-federation/runtime-tools@2.9.2)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
-      '@rstackjs/cli-darwin-arm64': 0.9.0
-      '@rstackjs/cli-darwin-x64': 0.9.0
-      '@rstackjs/cli-linux-arm64-gnu': 0.9.0
-      '@rstackjs/cli-linux-arm64-musl': 0.9.0
-      '@rstackjs/cli-linux-ppc64-gnu': 0.9.0
-      '@rstackjs/cli-linux-riscv64-gnu': 0.9.0
-      '@rstackjs/cli-linux-riscv64-musl': 0.9.0
-      '@rstackjs/cli-linux-s390x-gnu': 0.9.0
-      '@rstackjs/cli-linux-x64-gnu': 0.9.0
-      '@rstackjs/cli-linux-x64-musl': 0.9.0
-      '@rstackjs/cli-win32-arm64-msvc': 0.9.0
-      '@rstackjs/cli-win32-ia32-msvc': 0.9.0
-      '@rstackjs/cli-win32-x64-msvc': 0.9.0
-    transitivePeerDependencies:
-      - '@microsoft/api-extractor'
-      - '@module-federation/runtime-tools'
-      - '@swc-next/parser-binding-wasm'
-      - core-js
-      - happy-dom
-      - jiti
-      - jsdom
-      - typescript
-
-  rstack@0.9.0(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(@rspress/core@2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3):
-    dependencies:
-      '@rsbuild/core': 2.3.1(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)
-      '@rslib/core': 1.0.6(@microsoft/api-extractor@7.59.4(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(typescript@5.9.3)
-      '@rslint/core': 0.10.0(jiti@2.7.0)
-      '@rstest/core': 0.12.6(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(jsdom@20.0.3)
-      '@swc-next/parser': 0.4.1
-      prettier: 3.9.10
-      tinypool: 2.2.0
-    optionalDependencies:
-      '@rspress/core': 2.1.5(@module-federation/runtime-tools@2.9.2)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       '@rstackjs/cli-darwin-arm64': 0.9.0
       '@rstackjs/cli-darwin-x64': 0.9.0
       '@rstackjs/cli-linux-arm64-gnu': 0.9.0
@@ -26412,7 +26138,7 @@ snapshots:
 
   std-env@3.10.0: {}
 
-  storybook@11.0.0(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1):
+  storybook@11.0.2(@types/react@18.3.31)(prettier@3.9.10)(react@18.3.1):
     dependencies:
       '@storybook/global': 5.0.0
       '@storybook/icons': 2.1.0(react@18.3.1)
@@ -26425,7 +26151,7 @@ snapshots:
     transitivePeerDependencies:
       - react
 
-  storybook@11.0.0(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1):
+  storybook@11.0.2(@types/react@19.3.0)(prettier@3.9.10)(react@19.3.1):
     dependencies:
       '@storybook/global': 5.0.0
       '@storybook/icons': 2.1.0(react@19.3.1)
@@ -26787,7 +26513,7 @@ snapshots:
 
   ts-map@1.0.3: {}
 
-  ts-node@10.9.2(@swc/core@1.15.41(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3):
+  ts-node@10.9.2(@swc/core@1.16.22(@swc/helpers@0.5.24))(@types/node@22.19.1)(typescript@5.9.3):
     dependencies:
       '@cspotcode/source-map-support': 0.8.1
       '@tsconfig/node10': 1.0.11
@@ -26805,7 +26531,7 @@ snapshots:
       v8-compile-cache-lib: 3.0.1
       yn: 3.1.1
     optionalDependencies:
-      '@swc/core': 1.15.41(@swc/helpers@0.5.24)
+      '@swc/core': 1.16.22(@swc/helpers@0.5.24)
     optional: true
 
   tsconfig-paths@4.2.0:
@@ -27334,8 +27060,8 @@ snapshots:
 
   with@7.0.2:
     dependencies:
-      '@babel/parser': 7.29.9
-      '@babel/types': 7.29.8
+      '@babel/parser': 7.29.15
+      '@babel/types': 7.29.15
       assert-never: 1.4.0
       babel-walk: 3.0.0-canary-5
 
