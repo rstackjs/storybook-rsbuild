@@ -103,7 +103,7 @@ export default config
 
 ### React 兼容 alias {#react-compatibility-aliases}
 
-Storybook 的 addons 会导入 `react` 和 `react-dom`。`@storybook/preact` 会将它们指向 `preact/compat`，`storybook-preact-rsbuild` 会基于 Storybook 配置目录（`configDir`）解析裸 `preact/...` alias 目标，因此在 pnpm 等严格的包管理器以及 monorepo 的 `--config-dir` 场景下也能正常工作。
+Storybook 的 addons 会导入 `react` 和 `react-dom`。`@storybook/preact` 与 `@rsbuild/plugin-preact` 会将它们指向 `preact/compat`，`storybook-preact-rsbuild` 会基于 Storybook 配置目录（`configDir`）解析这组 React 兼容 alias（`react`、`react-dom`、`react-dom/test-utils`、`react/jsx-runtime`），因此在 pnpm 等严格的包管理器以及 monorepo 的 `--config-dir` 场景下也能正常工作。
 
 ### 热更新 {#hot-reloading}
 

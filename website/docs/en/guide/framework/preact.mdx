@@ -103,7 +103,7 @@ Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/gui
 
 ### React Compatibility Aliases
 
-Storybook's addons import `react` and `react-dom`. `@storybook/preact` points them at `preact/compat`, and `storybook-preact-rsbuild` resolves bare `preact/...` alias targets from Storybook's configuration directory (`configDir`) so they also work under strict package managers such as pnpm and monorepo `--config-dir` setups.
+Storybook's addons import `react` and `react-dom`. `@storybook/preact` and `@rsbuild/plugin-preact` point them at `preact/compat`, and `storybook-preact-rsbuild` resolves those React compatibility aliases (`react`, `react-dom`, `react-dom/test-utils`, `react/jsx-runtime`) from Storybook's configuration directory (`configDir`) so they also work under strict package managers such as pnpm and monorepo `--config-dir` setups.
 
 ### Hot Reloading
 

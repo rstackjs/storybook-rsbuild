@@ -1,31 +1,26 @@
 import type { Rspack } from '@rsbuild/core'
-import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 
-const BARE_PREACT_REQUEST = /^preact(?=\/|$)/
+// React-compat aliases emitted by `@rsbuild/plugin-preact` (and `@storybook/preact`'s
+// `resolvedReact` via `addon-docs`), matching `@preact/preset-vite`, Preact's Webpack docs,
+// and upstream's former `@storybook/preset-preact-webpack`. Pointing `react` / `react-dom` at
+// the `preact/compat` directory preserves Rspack prefix matching for subpaths such as
+// `react-dom/client`, `react-dom/server`, `react/jsx-dev-runtime`, and `react/compiler-runtime`.
+const PREACT_COMPAT_ALIASES = {
+  react: 'preact/compat',
+  'react-dom/test-utils': 'preact/test-utils',
+  'react-dom': 'preact/compat',
+  'react/jsx-runtime': 'preact/jsx-runtime',
+} as const
 
-type AliasValue = string | false
+type CompatKey = keyof typeof PREACT_COMPAT_ALIASES
 
-const isBarePreactRequest = (value: AliasValue): value is string =>
-  typeof value === 'string' && BARE_PREACT_REQUEST.test(value)
-
-function loadPreactContext(configDir: string) {
-  try {
-    const require = createRequire(resolve(configDir, 'package.json'))
-    const root = dirname(require.resolve('preact/package.json'))
-    return { require, root }
-  } catch {
-    // No preact resolvable from the config dir: keep Rspack's own resolution.
-    return null
-  }
-}
-
-// Points bare `preact/...` alias targets (from @storybook/preact's resolvedReact via addon-docs, and from
-// @rsbuild/plugin-preact) at the preact resolvable from the Storybook config dir, so monorepos started with
-// `--config-dir` find the app's preact. Rspack resolves a bare alias target per importer, and under pnpm
-// Storybook's own packages (docs blocks, icons) cannot reach preact. Call it from a `tools.rspack`
-// handler: the builder merges addon-docs' aliases there, after plugin hooks have run.
+// Resolves bare targets for the known React-compat aliases relative to Storybook's config dir
+// (`options.configDir`), so monorepos started with `--config-dir` find the app's `preact`.
+// Rspack resolves bare alias targets per importer, and under pnpm Storybook's own packages
+// (docs blocks, icons) cannot reach `preact`. Call it from a `tools.rspack` handler: the builder
+// merges addon-docs' aliases there, after plugin hooks have run.
 export function resolvePreactAliases(
   alias: Rspack.ResolveAlias | undefined,
   configDir: string,
@@ -34,43 +29,41 @@ export function resolvePreactAliases(
     return
   }
 
-  const entries = Object.entries(alias)
-  const hasBarePreact = entries.some(([, value]) =>
-    Array.isArray(value)
-      ? value.some(isBarePreactRequest)
-      : isBarePreactRequest(value),
-  )
-  if (!hasBarePreact) {
-    return
-  }
+  let preactRequire: NodeRequire | undefined
+  const resolvedTargets = new Map<string, string | undefined>()
 
-  const preact = loadPreactContext(configDir)
-  if (!preact) {
-    return
-  }
-
-  const toAbsolute = (value: AliasValue): AliasValue => {
-    if (!isBarePreactRequest(value)) {
-      return value
-    }
-
-    // Prefer an on-disk directory/file so prefix aliases like `react-dom` -> `<preact>/compat`
-    // keep matching subpaths (`react-dom/client`). Fall back to package exports resolution for
-    // virtual export targets like `preact/jsx-dev-runtime` that have no matching path on disk.
-    const candidate = join(preact.root, value.slice('preact'.length))
-    if (existsSync(candidate)) {
-      return candidate
+  const resolveDir = (bareTarget: string): string | undefined => {
+    if (resolvedTargets.has(bareTarget)) {
+      return resolvedTargets.get(bareTarget)
     }
     try {
-      return preact.require.resolve(value)
+      preactRequire ??= createRequire(resolve(configDir, 'package.json'))
+      const dir = dirname(preactRequire.resolve(`${bareTarget}/package.json`))
+      resolvedTargets.set(bareTarget, dir)
+      return dir
     } catch {
-      return value
+      resolvedTargets.set(bareTarget, undefined)
+      return undefined
     }
   }
 
-  for (const [key, value] of entries) {
-    alias[key] = Array.isArray(value)
-      ? value.map(toAbsolute)
-      : toAbsolute(value)
+  for (const [key, bareTarget] of Object.entries(PREACT_COMPAT_ALIASES) as [
+    CompatKey,
+    string,
+  ][]) {
+    const current = alias[key]
+    if (current === bareTarget) {
+      const resolved = resolveDir(bareTarget)
+      if (resolved) {
+        alias[key] = resolved
+      }
+    } else if (Array.isArray(current) && current.includes(bareTarget)) {
+      const resolved = resolveDir(bareTarget)
+      if (resolved) {
+        alias[key] = current.map((entry) =>
+          entry === bareTarget ? resolved : entry,
+        )
+      }
+    }
   }
 }

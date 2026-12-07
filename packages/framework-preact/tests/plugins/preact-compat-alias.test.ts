@@ -9,41 +9,35 @@ const packageDir = join(import.meta.dirname, '..', '..')
 const normalize = (value: unknown) => String(value).replaceAll('\\', '/')
 
 describe('resolvePreactAliases', () => {
-  it('points bare preact alias targets at the project preact copy', () => {
+  it('resolves the known React-compat aliases to the project preact directories', () => {
     const alias: Rspack.ResolveAlias = {
       react: 'preact/compat',
       'react-dom': 'preact/compat',
+      'react-dom/test-utils': ['preact/test-utils', false],
       'react/jsx-runtime': 'preact/jsx-runtime',
-      multi: ['preact/hooks', false],
     }
 
     resolvePreactAliases(alias, packageDir)
 
-    expect(isAbsolute(alias.react as string)).toBe(true)
-    expect(normalize(alias.react)).toMatch(/node_modules\/preact\/compat$/)
-    expect(alias['react-dom']).toBe(alias.react)
+    const compatDir = alias.react as string
+    expect(isAbsolute(compatDir)).toBe(true)
+    expect(normalize(compatDir)).toMatch(/node_modules\/preact\/compat$/)
+    expect(alias['react-dom']).toBe(compatDir)
+    // Directory prefix resolution keeps modern subpaths working under Rspack.
+    expect(existsSync(join(compatDir, 'client.mjs'))).toBe(true)
+    expect(existsSync(join(compatDir, 'jsx-dev-runtime.mjs'))).toBe(true)
     expect(normalize(alias['react/jsx-runtime'])).toMatch(
       /node_modules\/preact\/jsx-runtime$/,
     )
-    const [hooks, disabled] = alias.multi as [string, false]
-    expect(normalize(hooks)).toMatch(/node_modules\/preact\/hooks$/)
+    const [testUtils, disabled] = alias['react-dom/test-utils'] as [
+      string,
+      false,
+    ]
+    expect(normalize(testUtils)).toMatch(/node_modules\/preact\/test-utils$/)
     expect(disabled).toBe(false)
   })
 
-  it('falls back to package exports for virtual preact subpaths', () => {
-    const alias: Rspack.ResolveAlias = {
-      'react/jsx-dev-runtime': 'preact/jsx-dev-runtime',
-    }
-
-    resolvePreactAliases(alias, packageDir)
-
-    const resolved = alias['react/jsx-dev-runtime'] as string
-    expect(isAbsolute(resolved)).toBe(true)
-    expect(existsSync(resolved)).toBe(true)
-    expect(normalize(resolved)).toMatch(/node_modules\/preact\/jsx-runtime\//)
-  })
-
-  it('resolves bare targets when configDir is a relative path', () => {
+  it('resolves compat aliases when configDir is a relative path', () => {
     const alias: Rspack.ResolveAlias = {
       react: 'preact/compat',
     }
@@ -51,18 +45,6 @@ describe('resolvePreactAliases', () => {
     resolvePreactAliases(alias, relative(process.cwd(), packageDir))
 
     expect(isAbsolute(alias.react as string)).toBe(true)
-    expect(normalize(alias.react)).toMatch(/node_modules\/preact\/compat$/)
-  })
-
-  it('keeps unresolvable preact subpaths untouched without aborting sibling entries', () => {
-    const alias: Rspack.ResolveAlias = {
-      broken: 'preact/does-not-exist',
-      react: 'preact/compat',
-    }
-
-    resolvePreactAliases(alias, packageDir)
-
-    expect(alias.broken).toBe('preact/does-not-exist')
     expect(normalize(alias.react)).toMatch(/node_modules\/preact\/compat$/)
   })
 
@@ -81,18 +63,20 @@ describe('resolvePreactAliases', () => {
     expect(alias.react).toBe('preact/compat')
   })
 
-  it('leaves other alias targets untouched', () => {
+  it('leaves custom aliases and unrelated entries untouched', () => {
     const alias: Rspack.ResolveAlias = {
+      react: '/custom/react',
+      custom: 'preact/compat',
       '@storybook/global': '/abs/global',
-      'preact-like': 'preactish/lib',
       off: false,
     }
 
     resolvePreactAliases(alias, packageDir)
 
     expect(alias).toEqual({
+      react: '/custom/react',
+      custom: 'preact/compat',
       '@storybook/global': '/abs/global',
-      'preact-like': 'preactish/lib',
       off: false,
     })
   })
