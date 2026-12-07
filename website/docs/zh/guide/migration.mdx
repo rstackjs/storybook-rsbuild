@@ -164,6 +164,7 @@ Rsbuild 会相对于项目根目录解析 `resolve.alias` 路径，因此可以�
 | Vite Framework                     | Rsbuild Framework                    |
 | ---------------------------------- | ------------------------------------ |
 | `@storybook/react-vite`            | `storybook-react-rsbuild`            |
+| `@storybook/preact-vite`           | `storybook-preact-rsbuild`           |
 | `@storybook/vue3-vite`             | `storybook-vue3-rsbuild`             |
 | `@storybook/html-vite`             | `storybook-html-rsbuild`             |
 | `@storybook/web-components-vite`   | `storybook-web-components-rsbuild`   |
@@ -206,14 +207,14 @@ export default config
 
 ### 3. Vite 到 Rsbuild 的模式映射 {#3-vite-to-rsbuild-pattern-mapping}
 
-| Vite 模式                 | Rsbuild 等价方案                                                                                                                                                           |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve.alias`           | `rsbuildFinal` 中的 `resolve.alias`                                                                                                                                        |
-| Vite `plugins`            | 等价的 [Rsbuild plugins](https://rsbuild.rs/plugins/list/)（Vite plugins 不兼容；React/RNW 项目需在 `rsbuild.config.ts` 或 `rsbuildFinal` 中配置 `@rsbuild/plugin-react`） |
-| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) 或 [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                             |
-| `define`                  | `source.define`                                                                                                                                                            |
-| `server.proxy`            | `server.proxy`                                                                                                                                                             |
-| `build.target`            | `output.target`                                                                                                                                                            |
+| Vite 模式                 | Rsbuild 等价方案                                                                                                                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve.alias`           | `rsbuildFinal` 中的 `resolve.alias`                                                                                                                                                                                    |
+| Vite `plugins`            | 等价的 [Rsbuild plugins](https://rsbuild.rs/plugins/list/)（Vite plugins 不兼容；React/RNW 项目需在 `rsbuild.config.ts` 或 `rsbuildFinal` 中配置 `@rsbuild/plugin-react`，Preact 项目则配置 `@rsbuild/plugin-preact`） |
+| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) 或 [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                                                                         |
+| `define`                  | `source.define`                                                                                                                                                                                                        |
+| `server.proxy`            | `server.proxy`                                                                                                                                                                                                         |
+| `build.target`            | `output.target`                                                                                                                                                                                                        |
 
 ## 版本历史 {#version-history}
 

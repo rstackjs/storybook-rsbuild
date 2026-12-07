@@ -1,7 +1,7 @@
 # Project Structure
 
 - **`packages/builder-rsbuild`**: The Rsbuild builder — the core package. The `Release` workflow reads the release version from its `package.json`.
-- **`packages/framework-*`**: Renderer packages (`html`, `react`, `react-native-web`, `vue3`, `web-components`). Runtime logic stays in `src/`.
+- **`packages/framework-*`**: Renderer packages (`html`, `preact`, `react`, `react-native-web`, `vue3`, `web-components`). Runtime logic stays in `src/`.
 - **`packages/addon-*`**: Storybook addons (`rslib`, `rstack`).
 - **`packages/rsbuild-plugin-react-native-web`**: Standalone Rsbuild plugin consumed by `framework-react-native-web`.
 - **`scripts/`**: Shared package-build helpers and check tooling (`build/create-rslib-config.ts`, `build/utils/`, `check-dependency-version.mts`). A `pnpm-workspace.yaml` member — see [release.md](release.md) on `"private": true`.
@@ -20,7 +20,7 @@
 
 ## Ported files are tracked in a manifest
 
-`.agents/skills/storybook-check/manifest.json` records the upstream origin of every non-test source file under `packages/builder-rsbuild/src` and `packages/framework-{html,react,vue3,web-components}/src` (field semantics and audit codes: [.agents/skills/storybook-check/SKILL.md](../.agents/skills/storybook-check/SKILL.md)). It carries two obligations, each in the same commit as the code change:
+`.agents/skills/storybook-check/manifest.json` records the upstream origin of every non-test source file under `packages/builder-rsbuild/src` and `packages/framework-{html,preact,react,vue3,web-components}/src` (field semantics and audit codes: [.agents/skills/storybook-check/SKILL.md](../.agents/skills/storybook-check/SKILL.md)). It carries two obligations, each in the same commit as the code change:
 
 - **File set changes** — adding, renaming, moving, or deleting a file in those trees needs a `mappings` entry or a `localOnlyFiles` entry.
 - **Content changes** — editing a mapped file so it deliberately departs from its upstream counterpart needs a line in that mapping's `intentionalDivergences` saying why. The audit diffs file contents, so an undocumented divergence is indistinguishable from a bug; no lint or check command catches it.

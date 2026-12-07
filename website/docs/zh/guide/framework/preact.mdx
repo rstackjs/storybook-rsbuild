@@ -1,0 +1,112 @@
+import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
+
+# Preact
+
+<ApiMeta addedVersion="4.0.1" />
+
+`storybook-preact-rsbuild` 使用 Storybook 和 Rsbuild 构建 Preact 组件 stories。完整示例可参考 [Preact sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/preact)。
+
+## 环境要求 {#requirements}
+
+<table>
+  <thead>
+    <tr>
+      <th>要求</th>
+      <th>版本</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`preact`</td>
+      <td>`^10.9.0` 或 `>=11.0.0-0`</td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+`storybook-preact-rsbuild` 不声明 `typescript` peer dependency，也不执行组件 docgen。如果启用了 `typescript.check` 进行类型检查，请参阅 [`typescript.checkOptions`](/guide/configuration#typescriptcheckoptions)。
+
+## 安装与配置 {#setup}
+
+安装 `storybook-preact-rsbuild`、`@rsbuild/core` 和 `@rsbuild/plugin-preact`：
+
+<PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-preact storybook-preact-rsbuild -D" />
+
+`storybook-preact-rsbuild` 不会自动注册 [`@rsbuild/plugin-preact`](https://rsbuild.rs/zh/plugins/list/plugin-preact)。请确保在项目的 `rsbuild.config.ts` 或 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中注册了 `pluginPreact()`。它负责编译 Preact JSX，并通过 Prefresh 提供热更新。
+
+配置 `.storybook/main.ts`：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import type { StorybookConfig } from 'storybook-preact-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-preact-rsbuild', // [!code highlight]
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+}
+
+export default config
+```
+
+如果项目没有 `rsbuild.config.ts`（例如直接使用 Rspack 构建），可以改为在 `rsbuildFinal` 中注册该插件：
+
+```ts twoslash title=".storybook/main.ts"
+// @noErrors
+import { mergeRsbuildConfig } from '@rsbuild/core'
+import { pluginPreact } from '@rsbuild/plugin-preact'
+import type { StorybookConfig } from 'storybook-preact-rsbuild'
+
+const config: StorybookConfig = {
+  framework: 'storybook-preact-rsbuild',
+  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  // [!code highlight:4]
+  rsbuildFinal: (config) =>
+    mergeRsbuildConfig(config, {
+      plugins: [pluginPreact()],
+    }),
+}
+
+export default config
+```
+
+:::warning
+如果两处都没有注册 `pluginPreact()`，构建仍会成功，但 JSX 会被编译为 `React.createElement`，导致 Preact 组件无法渲染。
+:::
+
+通用的 `main.ts` 配置和 CSF 用法请参阅 [Storybook Configure](https://storybook.js.org/docs/configure) 和 [Writing Stories](https://storybook.js.org/docs/writing-stories)。
+
+## 配置 {#options}
+
+在 `.storybook/main.ts` 中配置 `framework.options`：
+
+### builder
+
+- **类型：** `BuilderOptions`
+- **默认值：** `{}`
+
+传递给 `storybook-builder-rsbuild` 的选项。请参阅 [`core.builder.options`](/guide/configuration#corebuilderoptions)。
+
+## Framework 行为 {#framework-behavior}
+
+### React 兼容 alias {#react-compatibility-aliases}
+
+Storybook 的 addons 会导入 `react` 和 `react-dom`。`@storybook/preact` 与 `@rsbuild/plugin-preact` 会将它们指向 `preact/compat`，`storybook-preact-rsbuild` 会基于 Storybook 配置目录（`configDir`）解析这组 React 兼容 alias（`react`、`react-dom`、`react-dom/test-utils`、`react/jsx-runtime`），因此在 pnpm 等严格的包管理器以及 monorepo 的 `--config-dir` 场景下也能正常工作。
+
+### 热更新 {#hot-reloading}
+
+组件文件通过 Prefresh 热更新，并保留 hook 状态。Story 文件（`*.stories.*` 和 `*.story.*`）不经过 Prefresh，而是通过 Storybook 自身的 story HMR 更新。

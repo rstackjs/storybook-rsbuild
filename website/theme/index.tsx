@@ -8,6 +8,7 @@ import { NavIcon } from '@rstackjs/doc-ui/nav-icon'
 import './index.css'
 
 export * from '@rspress/core/theme-original'
+export { ApiMeta, type ApiMetaProps } from './api-meta'
 export { PeerRange } from './peer-range'
 
 export const Layout = () => {

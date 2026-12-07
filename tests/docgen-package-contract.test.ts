@@ -52,6 +52,16 @@ describe('docgen package contract', () => {
     expect(pkg.peerDependenciesMeta?.typescript?.optional).not.toBe(true)
   })
 
+  it.each(['framework-html', 'framework-preact'])(
+    '%s does not declare typescript as a peer dependency',
+    (dir) => {
+      const pkg = readPackageJson(dir)
+
+      expect(pkg.peerDependencies?.typescript).toBeUndefined()
+      expect(pkg.peerDependenciesMeta?.typescript).toBeUndefined()
+    },
+  )
+
   it.each(['framework-react', 'framework-react-native-web'])(
     '%s declares the builder docgen packages as optional peers with the supported ranges',
     (dir) => {
