@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { sandboxes } from '../sandboxes'
 import {
   expectDocsStorybookTitle,
@@ -15,6 +15,22 @@ if (!sandbox) {
 test.describe(sandbox.name, () => {
   let server: Awaited<ReturnType<typeof launchSandbox>> | null = null
 
+  const getServerUrl = () => {
+    if (!server) {
+      throw new Error('Storybook server failed to start')
+    }
+    return server.url
+  }
+
+  const openPreview = async (page: Page, query: string) => {
+    // Use 'domcontentloaded' instead of 'networkidle' to avoid flakiness
+    // with HMR/WebSocket connections that keep the network active
+    await page.goto(`${getServerUrl()}${query}`, {
+      waitUntil: 'domcontentloaded',
+    })
+    return waitForPreviewReady(page)
+  }
+
   test.beforeAll(async () => {
     server = await launchSandbox(sandbox)
   })
@@ -27,28 +43,15 @@ test.describe(sandbox.name, () => {
   })
 
   test('should load the home page', async ({ page }) => {
-    const currentServer = server
-    if (!currentServer) {
-      throw new Error('Storybook server failed to start')
-    }
-
-    // Use 'domcontentloaded' instead of 'networkidle' to avoid flakiness
-    // with HMR/WebSocket connections that keep the network active
-    await page.goto(currentServer.url, { waitUntil: 'domcontentloaded' })
+    await page.goto(getServerUrl(), { waitUntil: 'domcontentloaded' })
     await expectDocsStorybookTitle(page)
   })
 
   test('should render a Preact story from args', async ({ page }) => {
-    const currentServer = server
-    if (!currentServer) {
-      throw new Error('Storybook server failed to start')
-    }
-
-    await page.goto(
-      `${currentServer.url}?path=/story/example-button--primary&args=label:Preact`,
-      { waitUntil: 'domcontentloaded' },
+    const frame = await openPreview(
+      page,
+      '?path=/story/example-button--primary&args=label:Preact',
     )
-    const frame = await waitForPreviewReady(page)
 
     const button = frame.locator('#storybook-root button')
     await expect(button).toHaveText('Preact')
@@ -56,18 +59,10 @@ test.describe(sandbox.name, () => {
   })
 
   test('should run hooks in a Preact story', async ({ page }) => {
-    const currentServer = server
-    if (!currentServer) {
-      throw new Error('Storybook server failed to start')
-    }
-
-    await page.goto(
-      `${currentServer.url}?path=/story/example-page--logged-out`,
-      {
-        waitUntil: 'domcontentloaded',
-      },
+    const frame = await openPreview(
+      page,
+      '?path=/story/example-page--logged-out',
     )
-    const frame = await waitForPreviewReady(page)
 
     await frame.getByRole('button', { name: 'Log in' }).click()
     await expect(frame.getByText('Jane Doe')).toBeVisible()
@@ -76,16 +71,10 @@ test.describe(sandbox.name, () => {
   test('should render a Preact story with inline JSX render', async ({
     page,
   }) => {
-    const currentServer = server
-    if (!currentServer) {
-      throw new Error('Storybook server failed to start')
-    }
-
-    await page.goto(
-      `${currentServer.url}?path=/story/example-button--custom-render`,
-      { waitUntil: 'domcontentloaded' },
+    const frame = await openPreview(
+      page,
+      '?path=/story/example-button--custom-render',
     )
-    const frame = await waitForPreviewReady(page)
 
     const button = frame.locator('#storybook-root button')
     await expect(button).toHaveText('Custom Render')
@@ -93,15 +82,7 @@ test.describe(sandbox.name, () => {
   })
 
   test('should render an autodocs page', async ({ page }) => {
-    const currentServer = server
-    if (!currentServer) {
-      throw new Error('Storybook server failed to start')
-    }
-
-    await page.goto(`${currentServer.url}?path=/docs/example-button--docs`, {
-      waitUntil: 'domcontentloaded',
-    })
-    const frame = await waitForPreviewReady(page)
+    const frame = await openPreview(page, '?path=/docs/example-button--docs')
     const docsRoot = frame.locator('#storybook-docs:not([hidden])')
 
     await expect(docsRoot).toBeVisible()
@@ -114,16 +95,10 @@ test.describe(sandbox.name, () => {
   })
 
   test('should run a play function in a Preact story', async ({ page }) => {
-    const currentServer = server
-    if (!currentServer) {
-      throw new Error('Storybook server failed to start')
-    }
-
-    await page.goto(
-      `${currentServer.url}?path=/story/example-page--logged-in`,
-      { waitUntil: 'domcontentloaded' },
+    const frame = await openPreview(
+      page,
+      '?path=/story/example-page--logged-in',
     )
-    const frame = await waitForPreviewReady(page)
 
     await expect(frame.getByRole('button', { name: 'Log out' })).toBeVisible()
     await expect(frame.getByText('Jane Doe')).toBeVisible()
