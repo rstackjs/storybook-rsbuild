@@ -18,7 +18,7 @@
     "test:watch": "cross-env NODE_OPTIONS=--max_old_space_size=4096 rs test watch"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.65.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@types/node": "^22.12.0",
     "bumpp": "^10.4.1",
@@ -26,10 +26,10 @@
     "cross-env": "^10.1.0",
     "get-port": "^7.2.0",
     "jiti": "^2.7.0",
-    "path-serializer": "^0.7.0",
-    "picomatch": "^4.0.4",
+    "path-serializer": "^0.8.1",
+    "picomatch": "^4.0.7",
     "prettier-plugin-organize-imports": "^4.3.0",
-    "rstack": "0.9.0",
+    "rstack": "0.10.1",
     "storybook-rsbuild-scripts": "workspace:*",
     "tree-kill": "^1.2.2",
     "ts-dedent": "^2.3.0",
