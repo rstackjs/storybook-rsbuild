@@ -1,10 +1,9 @@
 # React v18 (Rsbuild | TypeScript)
 
-Run Storybook and Coverage
+Run Storybook
 
 ```bash
 pnpm storybook
-pnpm coverage # In a separate terminal
 ```
 
 Build Storybook
