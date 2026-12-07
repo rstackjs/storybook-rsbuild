@@ -1,6 +1,6 @@
 {
   "name": "rsbuild-plugin-react-native-web",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Rsbuild plugin for React Native Web support",
   "keywords": [
     "rsbuild",

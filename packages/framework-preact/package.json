@@ -1,6 +1,6 @@
 {
   "name": "storybook-preact-rsbuild",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Storybook for Preact and Rsbuild: Develop Preact components in isolation with Hot Reloading.",
   "keywords": [
     "storybook",

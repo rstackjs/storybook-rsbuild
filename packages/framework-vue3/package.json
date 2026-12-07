@@ -1,6 +1,6 @@
 {
   "name": "storybook-vue3-rsbuild",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Storybook for Vue 3 and Rsbuild: Develop Vue 3 components in isolation with Hot Reloading.",
   "keywords": [
     "storybook",

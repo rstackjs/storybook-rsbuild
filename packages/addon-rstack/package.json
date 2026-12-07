@@ -1,6 +1,6 @@
 {
   "name": "storybook-addon-rstack",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Storybook addon for loading configuration of Rstack CLI",
   "keywords": [
     "storybook",
