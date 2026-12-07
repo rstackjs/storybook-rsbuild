@@ -227,14 +227,14 @@ importers:
   packages/framework-preact:
     dependencies:
       '@storybook/preact':
-        specifier: ^11.0.0
-        version: 11.0.0(preact@11.3.0)(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: ^11.0.2
+        version: 11.0.2(preact@11.3.0)(storybook@11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../builder-rsbuild
     devDependencies:
       '@microsoft/api-extractor':
-        specifier: ^7.59.4
+        specifier: ^7.60.2
         version: 7.60.2(@types/node@22.19.1)
       '@rsbuild/core':
         specifier: ^2.2.13
@@ -246,8 +246,8 @@ importers:
         specifier: ^11.2.0
         version: 11.3.0
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -700,8 +700,8 @@ importers:
         version: 11.3.0
     devDependencies:
       '@chromatic-com/storybook':
-        specifier: ^5.6.0
-        version: 5.6.1(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: ^5.6.1
+        version: 5.6.1(storybook@11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@rsbuild/core':
         specifier: ^2.2.13
         version: 2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
@@ -709,20 +709,20 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0(@rsbuild/core@2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0))(@rspack/core@2.3.6(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(preact@11.3.0)
       '@storybook/addon-docs':
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.3)(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.3)(storybook@11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/addon-onboarding':
-        specifier: 11.0.0
-        version: 11.0.0(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(storybook@11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@storybook/preact':
-        specifier: 11.0.0
-        version: 11.0.0(preact@11.3.0)(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
+        specifier: 11.0.2
+        version: 11.0.2(preact@11.3.0)(storybook@11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
       storybook:
-        specifier: 11.0.0
-        version: 11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
+        specifier: 11.0.2
+        version: 11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
       storybook-preact-rsbuild:
         specifier: workspace:*
         version: link:../../packages/framework-preact
@@ -5424,15 +5424,6 @@ packages:
   '@storybook/addon-coverage@3.0.2':
     resolution: {integrity: sha512-QSWogA2gBSk1cHGnW/GNgO/OljcbI24PYr6fJKR8rNL0iusL84Sckbb4l2EjbMTotUx9NqSQUK2YKZr88EOpeQ==}
 
-  '@storybook/addon-docs@11.0.0':
-    resolution: {integrity: sha512-1pT3nhqWJ3RKhlvIOsvAMDeAzc4jK5pi+Ka+TgFkb3nBGAT97E46t5I9eWueCTGT0wLDgfzFqawWUyQESZIE2w==}
-    peerDependencies:
-      '@types/react': ^18.0.0 || ^19.0.0
-      storybook: ^11.0.0
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   '@storybook/addon-docs@11.0.2':
     resolution: {integrity: sha512-nnnMrGkfP9UdLhmo8dhqojI1A9Cdp+NNClB1BO7Q8ElGUCcr5wlBEqrGuNKVLqtsuN5YDgoBOptiPI+NH/+i0w==}
     peerDependencies:
@@ -5441,11 +5432,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  '@storybook/addon-onboarding@11.0.0':
-    resolution: {integrity: sha512-lAoC+0yhMDmIDxqvQlzG4Rq6miSo8m/f0cm7iJp7jZZotQSaAihkcmxD789bCsQPE5roemH22R144I0sepBrDw==}
-    peerDependencies:
-      storybook: ^11.0.0
 
   '@storybook/addon-onboarding@11.0.2':
     resolution: {integrity: sha512-eiEMvfA79KEKMkloKnuuLCanqUOnVkhZBpTpQiUsvhGPDRSwRfBT89YlBqKfApozua8LfIlinfZN+hb8Fcf1cQ==}
@@ -5470,11 +5456,11 @@ packages:
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
 
-  '@storybook/preact@11.0.0':
-    resolution: {integrity: sha512-6vrd+abiZXkOJdY8Z8InOSOebzy5V2ZKLgsGWJdh3iAjxdYvJM0XV7rt3pJARIriETG/aMlQ8EWsA/W5g0ebIA==}
+  '@storybook/preact@11.0.2':
+    resolution: {integrity: sha512-E0Em3bvYBkiz/TXBvJVtFx5L5RkcJ7X1m5KdpabsAUl+fA8WlUWnE+EJWVa+FijFqQV9pQ3B78rEARThUzSO3A==}
     peerDependencies:
       preact: ^10.9.0 || >= 11.0.0-0
-      storybook: ^11.0.0
+      storybook: ^11.0.2
 
   '@storybook/react@11.0.2':
     resolution: {integrity: sha512-0lwCZcY5vW6B0hr0d77/uAySkmj1GavntXa63OcL2ydnnMN6QsSh33doOMpwN/CdKXRZCb8FeD+h3AcbjnFurA==}
@@ -11154,18 +11140,6 @@ packages:
   std-env@3.10.0:
     resolution: {integrity: sha512-5GS12FdOZNliM5mAOxFRg7Ir0pWz8MdpYm6AY6VPkGpbA7ZzmbzNcBJQ0GPvvyWgcY7QAhCgf9Uy89I03faLkg==}
 
-  storybook@11.0.0:
-    resolution: {integrity: sha512-FB2LdpMaD/7NaOQlbVkiDZ61boAjAybGqS4RXFFvfSDimxYyHE9f55T67mBy3Le5AaA2A5HRATS4Nn2BWgGBfg==}
-    hasBin: true
-    peerDependencies:
-      '@types/react': ^18.0.0 || ^19.0.0
-      prettier: ^2 || ^3
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-      prettier:
-        optional: true
-
   storybook@11.0.2:
     resolution: {integrity: sha512-ds97oE8blz9HyWBpSxHe8e3jMMXKCbcOcYyypQ+pPno/jd1+iBaqIk7J9nc/NLtqPNO1XGvgFntBMIh5OJjcCQ==}
     hasBin: true
@@ -13260,18 +13234,6 @@ snapshots:
   '@bcoe/v8-coverage@0.2.3': {}
 
   '@bufbuild/protobuf@2.6.3': {}
-
-  '@chromatic-com/storybook@5.6.1(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
-    dependencies:
-      '@neoconfetti/react': 1.0.0
-      chromatic: 18.17.0
-      jsonfile: 6.2.0
-      storybook: 11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
-      strip-ansi: 7.1.0
-    transitivePeerDependencies:
-      - '@chromatic-com/cypress'
-      - '@chromatic-com/playwright'
-      - '@chromatic-com/vitest'
 
   '@chromatic-com/storybook@5.6.1(storybook@11.0.2(@types/react@18.3.32)(prettier@3.10.2)(react@18.3.1))':
     dependencies:
@@ -16404,7 +16366,7 @@ snapshots:
   '@rslib/core@1.1.1(@microsoft/api-extractor@7.60.2(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(typescript@5.9.3)':
     dependencies:
       '@rsbuild/core': 2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
-      rsbuild-plugin-dts: 1.1.1(@microsoft/api-extractor@7.60.2(@types/node@22.19.1))(@rsbuild/core@2.3.8(core-js@3.50.0))(typescript@5.9.3)
+      rsbuild-plugin-dts: 1.1.1(@microsoft/api-extractor@7.60.2(@types/node@22.19.1))(@rsbuild/core@2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0))(typescript@5.9.3)
     optionalDependencies:
       '@microsoft/api-extractor': 7.60.2(@types/node@22.19.1)
       typescript: 5.9.3
@@ -17184,17 +17146,6 @@ snapshots:
       - supports-color
       - vite
 
-  '@storybook/addon-docs@11.0.0(@types/react@19.3.3)(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
-    dependencies:
-      '@mdx-js/react': 3.1.1(@types/react@19.3.3)(react@19.3.1)
-      '@storybook/icons': 2.1.0(react@19.3.1)
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-      storybook: 11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
-      unplugin: 2.3.5
-    optionalDependencies:
-      '@types/react': 19.3.3
-
   '@storybook/addon-docs@11.0.2(@types/react@18.3.32)(storybook@11.0.2(@types/react@18.3.32)(prettier@3.10.2)(react@18.3.1))':
     dependencies:
       '@mdx-js/react': 3.1.1(@types/react@18.3.32)(react@19.3.1)
@@ -17216,10 +17167,6 @@ snapshots:
       unplugin: 2.3.5
     optionalDependencies:
       '@types/react': 19.3.3
-
-  '@storybook/addon-onboarding@11.0.0(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
-    dependencies:
-      storybook: 11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
 
   '@storybook/addon-onboarding@11.0.2(storybook@11.0.2(@types/react@18.3.32)(prettier@3.10.2)(react@18.3.1))':
     dependencies:
@@ -17249,10 +17196,10 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  '@storybook/preact@11.0.0(preact@11.3.0)(storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
+  '@storybook/preact@11.0.2(preact@11.3.0)(storybook@11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))':
     dependencies:
       preact: 11.3.0
-      storybook: 11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
+      storybook: 11.0.2(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
       ts-dedent: 2.3.0
 
   '@storybook/react@11.0.2(@types/react-dom@18.3.7(@types/react@18.3.32))(@types/react@18.3.32)(react-docgen-typescript@2.4.0(typescript@5.9.3))(react-docgen@8.0.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(storybook@11.0.2(@types/react@18.3.32)(prettier@3.10.2)(react@18.3.1))(typescript@5.9.3)':
@@ -23957,7 +23904,7 @@ snapshots:
       '@rollup/rollup-win32-x64-msvc': 4.70.0
       fsevents: 2.3.3
 
-  rsbuild-plugin-dts@1.1.1(@microsoft/api-extractor@7.60.2(@types/node@22.19.1))(@rsbuild/core@2.3.8(core-js@3.50.0))(typescript@5.9.3):
+  rsbuild-plugin-dts@1.1.1(@microsoft/api-extractor@7.60.2(@types/node@22.19.1))(@rsbuild/core@2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0))(typescript@5.9.3):
     dependencies:
       '@rsbuild/core': 2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
       '@swc-next/parser': 0.9.1
@@ -24464,19 +24411,6 @@ snapshots:
     optional: true
 
   std-env@3.10.0: {}
-
-  storybook@11.0.0(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1):
-    dependencies:
-      '@storybook/global': 5.0.0
-      '@storybook/icons': 2.1.0(react@19.3.1)
-      esbuild: 0.28.0
-      oxc-parser: 0.155.0
-      oxc-resolver: 11.21.2
-    optionalDependencies:
-      '@types/react': 19.3.3
-      prettier: 3.10.2
-    transitivePeerDependencies:
-      - react
 
   storybook@11.0.2(@types/react@18.3.32)(prettier@3.10.2)(react@18.3.1):
     dependencies:

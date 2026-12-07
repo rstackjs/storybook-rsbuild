@@ -34,14 +34,10 @@ import { PackageManagerTabs, PeerRange } from '@theme'
         <PeerRange name="storybook" cell />
       </td>
     </tr>
-    <tr>
-      <td>`typescript`</td>
-      <td>
-        <PeerRange name="typescript" cell />
-      </td>
-    </tr>
   </tbody>
 </table>
+
+`storybook-preact-rsbuild` 不声明 `typescript` peer dependency，也不执行组件 docgen。如果启用了 `typescript.check` 进行类型检查，请参阅 [`typescript.checkOptions`](/guide/configuration#typescriptcheckoptions)。
 
 ## 安装与配置 {#setup}
 
@@ -107,7 +103,7 @@ export default config
 
 ### React 兼容 alias {#react-compatibility-aliases}
 
-Storybook 的 addons 会导入 `react` 和 `react-dom`。`@storybook/preact` 会将它们指向 `preact/compat`，`storybook-preact-rsbuild` 会从项目根目录解析这些 alias，因此在 pnpm 等严格的包管理器下也能正常工作。
+Storybook 的 addons 会导入 `react` 和 `react-dom`。`@storybook/preact` 会将它们指向 `preact/compat`，`storybook-preact-rsbuild` 会基于 Storybook 配置目录（`configDir`）解析裸 `preact/...` alias 目标，因此在 pnpm 等严格的包管理器以及 monorepo 的 `--config-dir` 场景下也能正常工作。
 
 ### 热更新 {#hot-reloading}
 

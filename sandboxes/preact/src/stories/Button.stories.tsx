@@ -42,3 +42,11 @@ export const Small: Story = {
     label: 'Button',
   },
 }
+
+export const CustomRender: Story = {
+  args: {
+    primary: true,
+    label: 'Custom Render',
+  },
+  render: (args) => <Button {...args} />,
+}

@@ -1,6 +1,7 @@
 import type { Rspack } from '@rsbuild/core'
+import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 const BARE_PREACT_REQUEST = /^preact(?=\/|$)/
 
@@ -19,26 +20,42 @@ export function resolvePreactAliases(
     return
   }
 
-  let preactRoot: string | undefined
+  let preactRequire: NodeRequire | undefined
+  let preactRoot: string | null | undefined
   const toAbsolute = (value: AliasValue): AliasValue => {
     if (typeof value !== 'string' || !BARE_PREACT_REQUEST.test(value)) {
       return value
     }
-    preactRoot ??= dirname(
-      createRequire(join(configDir, 'package.json')).resolve(
-        'preact/package.json',
-      ),
-    )
-    return join(preactRoot, value.slice('preact'.length))
+    if (preactRoot === undefined) {
+      try {
+        preactRequire = createRequire(resolve(configDir, 'package.json'))
+        preactRoot = dirname(preactRequire.resolve('preact/package.json'))
+      } catch {
+        // No preact resolvable from the config dir: keep Rspack's own resolution.
+        preactRoot = null
+      }
+    }
+    if (!preactRoot || !preactRequire) {
+      return value
+    }
+
+    // Prefer an on-disk directory/file so prefix aliases like `react-dom` -> `<preact>/compat`
+    // keep matching subpaths (`react-dom/client`). Fall back to package exports resolution for
+    // virtual export targets like `preact/jsx-dev-runtime` that have no matching path on disk.
+    const candidate = join(preactRoot, value.slice('preact'.length))
+    if (existsSync(candidate)) {
+      return candidate
+    }
+    try {
+      return preactRequire.resolve(value)
+    } catch {
+      return value
+    }
   }
 
-  try {
-    for (const [key, value] of Object.entries(alias)) {
-      alias[key] = Array.isArray(value)
-        ? value.map(toAbsolute)
-        : toAbsolute(value)
-    }
-  } catch {
-    // No preact resolvable from the config dir: keep Rspack's own resolution.
+  for (const [key, value] of Object.entries(alias)) {
+    alias[key] = Array.isArray(value)
+      ? value.map(toAbsolute)
+      : toAbsolute(value)
   }
 }

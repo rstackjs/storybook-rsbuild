@@ -34,14 +34,10 @@ import { PackageManagerTabs, PeerRange } from '@theme'
         <PeerRange name="storybook" cell />
       </td>
     </tr>
-    <tr>
-      <td>`typescript`</td>
-      <td>
-        <PeerRange name="typescript" cell />
-      </td>
-    </tr>
   </tbody>
 </table>
+
+`storybook-preact-rsbuild` does not declare a `typescript` peer dependency and performs no component docgen. See [`typescript.checkOptions`](/guide/configuration#typescriptcheckoptions) if you enable `typescript.check` for type checking.
 
 ## Setup
 
@@ -107,7 +103,7 @@ Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/gui
 
 ### React Compatibility Aliases
 
-Storybook's addons import `react` and `react-dom`. `@storybook/preact` points them at `preact/compat`, and `storybook-preact-rsbuild` resolves those aliases from the project root so they also work under strict package managers such as pnpm.
+Storybook's addons import `react` and `react-dom`. `@storybook/preact` points them at `preact/compat`, and `storybook-preact-rsbuild` resolves bare `preact/...` alias targets from Storybook's configuration directory (`configDir`) so they also work under strict package managers such as pnpm and monorepo `--config-dir` setups.
 
 ### Hot Reloading
 

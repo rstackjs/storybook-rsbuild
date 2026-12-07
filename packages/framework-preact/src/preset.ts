@@ -31,7 +31,7 @@ export const rsbuildFinal: StorybookConfig['rsbuildFinal'] = (
     plugins: [preactPrefreshStoriesPlugin()],
     tools: {
       rspack: (rspackConfig) => {
-        resolvePreactAliases(rspackConfig.resolve.alias, options.configDir)
+        resolvePreactAliases(rspackConfig.resolve?.alias, options.configDir)
       },
     },
   })

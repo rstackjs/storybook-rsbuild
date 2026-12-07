@@ -72,4 +72,60 @@ test.describe(sandbox.name, () => {
     await frame.getByRole('button', { name: 'Log in' }).click()
     await expect(frame.getByText('Jane Doe')).toBeVisible()
   })
+
+  test('should render a Preact story with inline JSX render', async ({
+    page,
+  }) => {
+    const currentServer = server
+    if (!currentServer) {
+      throw new Error('Storybook server failed to start')
+    }
+
+    await page.goto(
+      `${currentServer.url}?path=/story/example-button--custom-render`,
+      { waitUntil: 'domcontentloaded' },
+    )
+    const frame = await waitForPreviewReady(page)
+
+    const button = frame.locator('#storybook-root button')
+    await expect(button).toHaveText('Custom Render')
+    await expect(button).toHaveClass(/storybook-button--primary/)
+  })
+
+  test('should render an autodocs page', async ({ page }) => {
+    const currentServer = server
+    if (!currentServer) {
+      throw new Error('Storybook server failed to start')
+    }
+
+    await page.goto(`${currentServer.url}?path=/docs/example-button--docs`, {
+      waitUntil: 'domcontentloaded',
+    })
+    const frame = await waitForPreviewReady(page)
+    const docsRoot = frame.locator('#storybook-docs:not([hidden])')
+
+    await expect(docsRoot).toBeVisible()
+    await expect(
+      docsRoot.getByRole('heading', { name: 'Button' }),
+    ).toBeVisible()
+    await expect(
+      docsRoot.locator('button.storybook-button--primary').first(),
+    ).toBeVisible()
+  })
+
+  test('should run a play function in a Preact story', async ({ page }) => {
+    const currentServer = server
+    if (!currentServer) {
+      throw new Error('Storybook server failed to start')
+    }
+
+    await page.goto(
+      `${currentServer.url}?path=/story/example-page--logged-in`,
+      { waitUntil: 'domcontentloaded' },
+    )
+    const frame = await waitForPreviewReady(page)
+
+    await expect(frame.getByRole('button', { name: 'Log out' })).toBeVisible()
+    await expect(frame.getByText('Jane Doe')).toBeVisible()
+  })
 })
