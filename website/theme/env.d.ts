@@ -8,3 +8,11 @@ declare const __PEER_RANGES__: Record<
   | 'rstack',
   string
 >
+
+interface ImportMetaEnv {
+  readonly SSG_MD: boolean
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}
