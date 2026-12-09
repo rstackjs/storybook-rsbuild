@@ -5,8 +5,8 @@
  * `source.define`, so docs never drift from what is published.
  *
  * Set `cell` when rendering inside a table cell: GFM splits cells on `|` even
- * inside code spans, so the `.md` / llms.txt build (Rspress sets `__SSR_MD__`
- * for its `node_md` environment) must escape the `||` of a union such as
+ * inside code spans, so the `.md` / llms.txt build (`import.meta.env.SSG_MD`)
+ * must escape the `||` of a union such as
  * `^18.0.0 || ^19.0.0`. Outside a table that backslash would be literal.
  */
 export const PeerRange = ({
@@ -19,7 +19,7 @@ export const PeerRange = ({
   const range = __PEER_RANGES__[name]
   return (
     <code>
-      {cell && process.env.__SSR_MD__ ? range.split('|').join('\\|') : range}
+      {cell && import.meta.env.SSG_MD ? range.split('|').join('\\|') : range}
     </code>
   )
 }
