@@ -2,7 +2,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Rstack
 
-`storybook-addon-rstack` 从 `rstack.config.*` 加载应用（app）或库（library）定义，并将适用于 Storybook 的 Rsbuild 配置合并到 preview 构建中。
+`storybook-addon-rstack` 从 `rstack.config.*` 加载应用或库定义，并将适用于 Storybook 的 Rsbuild 配置合并到 preview 构建中。
 
 示例：[rstack-react](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react)（应用）和 [rstack-react-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rstack-react-component)（组件库）。
 
@@ -107,11 +107,11 @@ Rstack 配置文件路径，支持绝对路径或相对于当前工作目录的�
 指定要继承到 preview 构建中的 `rstack.config.*` 定义。
 
 - **缺失定义**：未设置 `stack` 且 `define.app()` 与 `define.lib()` 均不存在时会抛出错误；显式设置 `stack` 时，若对应定义不存在同样会抛出错误。
-- **App stack（`{ type: 'app', environment? }`）**：继承 `define.app()`。当存在多个 Rsbuild environments 时，必须指定 `environment` 且需匹配已有的 environment 名称（参见 [`environment`](/guide/configuration#environment)）。
-- **Lib stack（`{ type: 'lib', libIndex? }`）**：继承 `define.lib()`。`libIndex` 默认为 `0`；设为 `false` 时仅继承顶层 library 配置（`lib` 和 `environments` 会被移除）。若省略 `lib`，索引 `0` 解析为 `{}`；而显式配置空数组 `lib: []` 会因索引 `0` 不存在而报错。
+- **App stack（`{ type: 'app', environment? }`）**：继承 `define.app()`。当存在多个 Rsbuild environment 时，必须指定 `environment` 且需匹配已有的 environment 名称（参见 [`environment`](/guide/configuration#environment)）。
+- **Lib stack（`{ type: 'lib', libIndex? }`）**：继承 `define.lib()`。`libIndex` 默认为 `0`；设为 `false` 时仅继承顶层库配置（`lib` 和 `environments` 会被移除）。若省略 `lib`，索引 `0` 解析为 `{}`；而显式配置空数组 `lib: []` 会因索引 `0` 不存在而报错。
 
 ## 继承的配置 {#inherited-configuration}
 
 仅选中的 `rstack.config.*` 定义会被执行；若该定义为函数，则会收到 `{ env, command, envMode }` 参数（其中 `env` 和 `envMode` 取自 `process.env.NODE_ENV || ''`，`command` 取自 `process.argv[2]`）。
 
-在合并到 Storybook 之前，解析出的 Rstack 配置会经过统一的[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)剥离边界。与 `storybook-addon-rslib` 不同，`storybook-addon-rstack` 不提供 `modify*` hooks——如需调整合并后的 Rsbuild 配置或恢复被剥离的字段，请使用 Storybook 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)。
+在合并到 Storybook 前，解析出的 Rstack 配置会按[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)中的规则统一过滤不兼容字段。与 `storybook-addon-rslib` 不同，`storybook-addon-rstack` 不提供 `modify*` Hook——如需调整合并后的 Rsbuild 配置或恢复被移除的字段，请使用 Storybook 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)。

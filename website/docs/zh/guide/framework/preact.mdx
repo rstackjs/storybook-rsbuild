@@ -39,7 +39,7 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
   </tbody>
 </table>
 
-`storybook-preact-rsbuild` 不声明 `typescript` peer dependency，也不执行组件 docgen。如果启用了 `typescript.check` 进行类型检查，请参阅 [`typescript.checkOptions`](/guide/configuration#typescriptcheckoptions)。
+`storybook-preact-rsbuild` 不声明 `typescript` 作为 peer 依赖，也不执行组件 docgen。如果启用了 `typescript.check` 进行类型检查，请参阅 [`typescript.checkOptions`](/guide/configuration#typescriptcheckoptions)。
 
 ## 安装与配置 {#setup}
 
@@ -105,8 +105,8 @@ export default config
 
 ### React 兼容 alias {#react-compatibility-aliases}
 
-Storybook 的 addons 会导入 `react` 和 `react-dom`。`@storybook/preact` 与 `@rsbuild/plugin-preact` 会将它们指向 `preact/compat`，`storybook-preact-rsbuild` 会基于 Storybook 配置目录（`configDir`）解析这组 React 兼容 alias（`react`、`react-dom`、`react-dom/test-utils`、`react/jsx-runtime`），因此在 pnpm 等严格的包管理器以及 monorepo 的 `--config-dir` 场景下也能正常工作。
+Storybook 的 addon 会导入 `react` 和 `react-dom`。`@storybook/preact` 与 `@rsbuild/plugin-preact` 会将它们指向 `preact/compat`，`storybook-preact-rsbuild` 会基于 Storybook 配置目录（`configDir`）解析这组 React 兼容 alias（`react`、`react-dom`、`react-dom/test-utils`、`react/jsx-runtime`），因此在 pnpm 等依赖隔离严格的包管理器以及 monorepo 的 `--config-dir` 场景下也能正常工作。
 
 ### 热更新 {#hot-reloading}
 
-组件文件通过 Prefresh 热更新，并保留 hook 状态。Story 文件（`*.stories.*` 和 `*.story.*`）不经过 Prefresh，而是通过 Storybook 自身的 story HMR 更新。
+组件文件通过 Prefresh 热更新，并保留 Hook 状态。Story 文件（`*.stories.*` 和 `*.story.*`）不经过 Prefresh，而是通过 Storybook 自身的 story HMR 更新。

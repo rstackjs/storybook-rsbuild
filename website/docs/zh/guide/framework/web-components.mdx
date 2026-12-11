@@ -81,7 +81,7 @@ export default config
 - **类型：** `string | string[]`
 - **默认值：** `undefined`
 
-Custom Elements Manifest 文件路径，相对于 `.storybook/` 解析。未设置时回退读取最近 `package.json` 中的 `customElements` 字段。
+Custom Elements Manifest 文件路径，相对于 `.storybook/` 解析。未设置时默认读取最近一层 `package.json` 中的 `customElements` 字段。
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -104,8 +104,8 @@ export default config
 
 ### Custom Elements Manifest 与 docgen {#custom-elements-manifest-and-docgen}
 
-只要 `customElementsManifest`（或 `package.json` 中的 `customElements`）成功解析出 manifest（即使未安装 TypeScript），或者项目安装了兼容的 TypeScript 版本，Storybook 就会默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，详见 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。未在 manifest 中声明的 custom elements 会直接从源码进行分析。`customElementsManifest` 取代了已废弃的运行时辅助函数 `setCustomElementsManifest`（将在 Storybook 12 中移除）。
+只要 `customElementsManifest`（或 `package.json` 中的 `customElements`）成功解析出 manifest（即使未安装 TypeScript），或者项目安装了兼容的 TypeScript 版本，Storybook 就会默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，详见 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。未在 manifest 中声明的 Custom Elements 会直接从源码解析。`customElementsManifest` 取代了已废弃的运行时辅助函数 `setCustomElementsManifest`（将在 Storybook 12 中移除）。
 
-### 剥离继承的 HTML 配置 {#inherited-html-stripping}
+### 移除继承的 HTML 配置 {#inherited-html-stripping}
 
-`storybook-web-components-rsbuild` 会在自身的 `rsbuildFinal` hook 中删除从 `rsbuild.config.ts` 继承的 `config.html`，以防止应用的 HTML 模板（如自定义 `html.template`）污染 Storybook 的 preview iframe。如有需要作用于 preview 的 `html` 自定义配置，请在随后执行的 `.storybook/main.ts` [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中设置。
+`storybook-web-components-rsbuild` 会在自身的 `rsbuildFinal` Hook 中删除从 `rsbuild.config.ts` 继承的 `config.html`，防止应用的 HTML 模板（如自定义 `html.template`）混入 Storybook 的 preview iframe。如需为 preview 自定义 `html` 配置，请在 `.storybook/main.ts` 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中设置（它会在 framework 的 `rsbuildFinal` 之后执行）。

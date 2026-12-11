@@ -89,11 +89,11 @@ export default config
 
 ### 运行时模板 alias {#runtime-template-alias}
 
-`storybook-vue3-rsbuild` 会将 `vue$` alias 到 `vue/dist/vue.esm-bundler.js`，以确保依赖运行时模板编译的组件或 stories 在 preview 构建中正常工作。
+`storybook-vue3-rsbuild` 会通过 alias 将 `vue$` 指向 `vue/dist/vue.esm-bundler.js`，以确保依赖运行时模板编译的组件或 stories 在 preview 构建中正常工作。
 
 ### 对 `.vue` SFC 进行类型检查 {#type-checking-vue-sfcs}
 
-`storybook-vue3-rsbuild` 默认将 `typescript.skipCompiler` 设为 `true`，使通用的 `@rsbuild/plugin-type-check`（`ts-checker-rspack-plugin`）跳过 `.vue` 单文件组件。如需在 Storybook 构建期间对 `.vue` 文件进行类型检查，请安装 `@esctn/vue-tsc-api` 并在 `.storybook/main.ts` 中覆盖 `typescript` 配置：
+`storybook-vue3-rsbuild` 默认将 `typescript.skipCompiler` 设为 `true`，避免通用的 `@rsbuild/plugin-type-check`（`ts-checker-rspack-plugin`）处理 `.vue` 单文件组件。如需在 Storybook 构建期间对 `.vue` 文件进行类型检查，请安装 `@esctn/vue-tsc-api` 并在 `.storybook/main.ts` 中覆盖 `typescript` 配置：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors

@@ -11,12 +11,12 @@
 - **类型：** `(config: RsbuildConfig, options: Options) => RsbuildConfig | Promise<RsbuildConfig>`
 - **默认值：** `undefined`
 
-自定义 Storybook preview 构建最终使用的 Rsbuild 配置。`rsbuildFinal` 会在 builder、framework 与集成 addon 的 preset 组装完 Rsbuild 配置之后执行，并在 `storybook-builder-rsbuild` 追加 `pluginStorybookMock`（驱动 `sb.mock()` 的 plugin）之前运行。
+自定义 Storybook preview 构建最终使用的 Rsbuild 配置。`rsbuildFinal` 会在 builder、framework 与集成 addon 的 preset 合并生成 Rsbuild 配置之后执行，并在 `storybook-builder-rsbuild` 追加 `pluginStorybookMock`（支持 `sb.mock()` 的插件）之前运行。
 
 :::warning 使用 mergeRsbuildConfig 并保留 tools.rspack
-请始终使用 `@rsbuild/core` 提供的 [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) 来修改配置。直接赋值 `config.tools.rspack = ...` 会覆盖 builder 自身的 `tools.rspack` 钩子（破坏 preview wiring），而在内部 preset 将其存为函数或数组时，直接修改 `config.tools.rspack.*` 会失败或被静默忽略。
+请始终使用 `@rsbuild/core` 提供的 [`mergeRsbuildConfig`](https://rsbuild.rs/api/javascript-api/core#mergersbuildconfig) 来修改配置。直接赋值 `config.tools.rspack = ...` 会覆盖 builder 自身的 `tools.rspack` Hook，导致 preview 所需的内置构建配置失效；而当内部 preset 将其存为函数或数组时，直接修改 `config.tools.rspack.*` 会报错或无法生效。
 
-在函数形式的 `tools.rspack(rspackConfig, { mergeConfig })` 中，请原地修改 `rspackConfig` 或返回 `mergeConfig(rspackConfig, ...)`。返回全新的对象会丢失 builder 注入的 Rspack wiring，包括 `pluginStorybookMock`、`export-order-loader` 以及 virtual story modules。
+在函数形式的 `tools.rspack(rspackConfig, { mergeConfig })` 中，请直接修改 `rspackConfig` 或返回 `mergeConfig(rspackConfig, ...)`。返回全新对象会丢失 builder 注入的 Rspack 内置配置，包括 `pluginStorybookMock`、`export-order-loader` 以及虚拟 story 模块。
 :::
 
 ```ts twoslash title=".storybook/main.ts"
@@ -84,7 +84,7 @@ export default config
 #### rsbuildConfigPath
 
 - **类型：** `string`
-- **默认值：** `undefined`（自动探测 `cwd` 中的 `rsbuild.config.*`）
+- **默认值：** `undefined`（自动查找 `cwd` 中的 `rsbuild.config.*`）
 
 指定需要加载并合并到 preview 构建中的 Rsbuild 配置文件路径，传给 `@rsbuild/core` 的 `loadConfig({ cwd, path })`。
 
@@ -93,13 +93,13 @@ export default config
 - **类型：** `string`
 - **默认值：** `undefined`
 
-从加载的 Rsbuild 配置中选择一个 [Rsbuild environment](https://rsbuild.rs/config/environments) 并合并到顶层设置之上。
+从加载的 Rsbuild 配置中选择一个 [Rsbuild environment](https://rsbuild.rs/config/environments)，覆盖合并到顶层配置中。
 
 省略该项时的行为：
 
 - 无 environment：使用顶层配置。
 - 仅有一个 environment：自动合并该 environment。
-- 存在多个 environment：抛出错误，直到显式指定 `environment`。
+- 存在多个 environment：会抛出错误，必须显式指定 `environment`。
 
 指定 `environments` 中不存在的名称同样会报错。
 
@@ -108,23 +108,23 @@ export default config
 - **类型：** `boolean`
 - **默认值：** `false`
 
-为真时设置 Rsbuild 的 `performance.buildCache: true`，启用跨构建的持久化文件系统缓存。
+设为 `true` 时会自动配置 Rsbuild 的 `performance.buildCache: true`，启用跨构建的持久化文件缓存。
 
 #### lazyCompilation
 
 - **类型：** `boolean |` [`LazyCompilationOptions`](https://rspack.rs/config/lazy-compilation)
 - **默认值：** `storybook dev` 下为 `{ entries: false }`（检测到 MSW 时为 `false`）；`storybook build` 中会被忽略
 
-在开发模式下传给 Rspack 的 `lazyCompilation`。默认值 `{ entries: false }` 会急切编译入口 chunk，并对动态导入的 story module 启用按需编译。
+在开发模式下传给 Rspack 的 `lazyCompilation`。默认值 `{ entries: false }` 会在启动时直接编译入口 chunk，仅对动态导入的 story 模块启用按需编译。
 
-若任意 `staticDirs` 目录中存在 `mockServiceWorker.js` 且未显式配置 `lazyCompilation`，builder 会自动禁用 lazy compilation（设为 `false`）并在启动时输出警告。请参阅 [MSW 集成与按需编译](/guide/troubleshooting#msw-integration-and-lazy-compilation)。
+若任意 `staticDirs` 目录中存在 `mockServiceWorker.js` 且未显式配置 `lazyCompilation`，builder 会自动禁用按需编译（设为 `false`）并在启动时输出警告。请参阅 [MSW 集成与按需编译](/guide/troubleshooting#msw-integration-and-lazy-compilation)。
 
 ### webpackAddons
 
 - **类型：** `StorybookConfigRaw['addons']`
 - **默认值：** `undefined`
 
-列出需要对组装后的 Rspack 配置执行 `webpackFinal` 钩子的 webpack 生态 Storybook addons。
+指定需要执行 `webpackFinal` Hook 的 webpack Storybook addon，这些 Hook 会作用于合并后的 Rspack 配置。
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -140,11 +140,11 @@ const config: StorybookConfig = {
 export default config
 ```
 
-- **执行边界**：只有列在 `webpackAddons` 中的 addon 才会执行其 `webpackFinal` 钩子。列在 `addons` 中的项或 `.storybook/main.ts` 中直接导出的 `webpackFinal` 均不会执行。
-- **完整的 Rspack 配置**：每个 `webpackFinal` 钩子会在 builder 默认配置与 `webpack` preset 组装完成后的 Rspack 配置上运行（且位于用户在 `rsbuildFinal` 中添加的 `tools.rspack` 钩子之前）。
-- **其他 preset 钩子**：对于 `webpackAddons` 中的条目，系统只会读取 `webpackFinal`；`managerEntries`、`previewAnnotations` 等其他钩子将被忽略。如果某个 addon 同时提供 UI 或运行时钩子，请将其同时添加到 `addons` 和 `webpackAddons` 中。
+- **生效范围**：只有列在 `webpackAddons` 中的 addon 才会执行其 `webpackFinal` Hook。列在 `addons` 中的项或 `.storybook/main.ts` 中直接导出的 `webpackFinal` 均不会执行。
+- **完整的 Rspack 配置**：每个 `webpackFinal` Hook 都会在 builder 默认配置与 `webpack` preset 合并完成后的 Rspack 配置上运行（早于用户在 `rsbuildFinal` 中添加的 `tools.rspack` Hook）。
+- **其他 preset Hook**：对 `webpackAddons` 中的配置项，仅读取 `webpackFinal`，忽略 `managerEntries`、`previewAnnotations` 等其他 Hook。如果某个 addon 同时提供 UI 或运行时 Hook，请将其同时添加到 `addons` 和 `webpackAddons` 中。
 
-参考 [`react-testing`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing) sandbox 查看配合 `@storybook/addon-coverage` 使用的完整示例。
+参考 [`react-testing`](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing) 示例查看配合 `@storybook/addon-coverage` 使用的完整配置。
 
 ### typescript.checkOptions
 
@@ -182,7 +182,7 @@ export default config
 
 ### 继承的 Rsbuild 配置 {#inherited-rsbuild-configuration}
 
-在将加载到的 Rsbuild 配置（来自 `rsbuildConfigPath`、默认自动探测、`storybook-addon-rslib`、`storybook-addon-rstack` 或 `@modern-js/storybook-addon`）合并进 preview 构建前，builder 会剥离以下 15 个仅适用于应用的配置路径，以防破坏 preview 打包或 HMR：
+在将加载到的 Rsbuild 配置（来自 `rsbuildConfigPath`、默认自动查找、`storybook-addon-rslib`、`storybook-addon-rstack` 或 `@modern-js/storybook-addon`）合并进 preview 构建前，builder 会自动移除以下 15 个仅适用于应用的配置项，防止破坏 preview 打包或 HMR：
 
 - `source.entry`
 - `output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals`、`output.assetPrefix`
@@ -191,15 +191,15 @@ export default config
 - `tools.htmlPlugin`
 - `tools.rspack.output.library`、`tools.rspack.output.globalObject`、`tools.rspack.output.umdNamedDefine`
 
-函数形式的 `tools.rspack` 是不透明的，无法被检查或剥离。当应用使用了函数形式的 `tools.rspack` 时，建议在 Rsbuild 配置中定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 [`environment`](#environment) 选中它来隔离适合 Storybook 的配置。
+函数形式的 `tools.rspack` 无法在合并前静态分析或过滤。当应用使用了函数形式的 `tools.rspack` 时，建议在 Rsbuild 配置中定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 [`environment`](#environment) 指定该环境，以隔离适用于 Storybook 的配置。
 
-继承配置中的 plugins 会保持启用状态，以确保 preview 构建拥有相同的代码转换能力。Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`，因此可以使用 `process.env.STORYBOOK !== 'true'` 来跳过仅限应用使用的 plugins。
+继承配置中的插件会保持启用状态，确保 preview 构建具备一致的代码转换能力。Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`，因此可通过 `process.env.STORYBOOK !== 'true'` 跳过仅限应用使用的插件。
 
-如果确实需要恢复某个被剥离的字段（例如用于 CDN 托管的 `output.assetPrefix`），请在 [`rsbuildFinal`](#rsbuildfinal) 中重新设置，它在剥离逻辑之后执行。
+如果确实需要恢复某个被移除的字段（例如用于 CDN 托管的 `output.assetPrefix`），可在 [`rsbuildFinal`](#rsbuildfinal) 中重新设置——该 Hook 会在继承配置过滤之后执行。
 
 ### 预览构建输出 {#preview-output}
 
-`storybook build` 会将扁平结构的输出文件写入 `storybook-static/`（或 `--output-dir` 指定的目录）：
+`storybook build` 会以扁平目录结构将构建产物写入 `storybook-static/`（或 `--output-dir` 指定的目录）：
 
 ```text
 storybook-static/
@@ -213,7 +213,7 @@ storybook-static/
 
 内置的 preview 构建行为：
 
-- **相对路径 `assetPrefix` 与 CDN 托管**：默认将 `output.assetPrefix` 和 `dev.assetPrefix` 设为 `''`，确保根路径与子路径部署均可直接解析。如需将静态资源托管到独立 CDN，请在 [`rsbuildFinal`](#rsbuildfinal) 中设置 `output.assetPrefix`（继承配置中的 `output.assetPrefix` 会被剥离），并在 CDN 返回 CORS 响应头（`Access-Control-Allow-Origin`）；preview 模板会保留 `https://`、`http://` 和 `/` 开头的模块 URL。
-- **Raw 与 Markdown 导入**：`.md` 文件和 `?raw` 查询开箱即用，通过 Rspack 的 `asset/source` 规则处理。
+- **相对路径 `assetPrefix` 与 CDN 托管**：默认将 `output.assetPrefix` 和 `dev.assetPrefix` 设为 `''`，确保根路径与子路径部署均可直接解析。如需将静态资源托管到独立 CDN，请在 [`rsbuildFinal`](#rsbuildfinal) 中设置 `output.assetPrefix`（继承配置中的 `output.assetPrefix` 会被自动移除），并在 CDN 侧配置 CORS 响应头（`Access-Control-Allow-Origin`）；preview 模板会保留 `https://`、`http://` 和 `/` 开头的模块 URL。
+- **Raw 与 Markdown 导入**：默认支持 `.md` 文件和 `?raw` 后缀导入，通过 Rspack 的 `asset/source` 规则直接处理。
 - **生产环境压缩**：默认保留 `keep_classnames: true` 和 `keep_fnames: true` 以保证 Docs 标题和 Show code 正常显示，除非继承的 Rsbuild 配置设置了 `output.minify: false` 或提供了自定义的 `js` / `jsOptions` 压缩配置。
-- **Chromatic TurboSnap（`--stats-json`）**：`storybook build --stats-json` 会通过 `withStatsJsonCompat` 对模块路径、`reasons` 和 concatenated modules 进行归一化处理，以兼容 Chromatic TurboSnap。
+- **Chromatic TurboSnap（`--stats-json`）**：`storybook build --stats-json` 会通过 `withStatsJsonCompat` 对模块路径、`reasons` 和 concatenated modules 进行格式规范化处理，以兼容 Chromatic TurboSnap。

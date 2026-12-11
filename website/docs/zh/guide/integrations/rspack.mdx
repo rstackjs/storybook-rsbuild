@@ -8,7 +8,7 @@ import { PackageManagerTabs } from '@theme'
 
 ## 安装与配置 {#setup}
 
-安装 `@rsbuild/core`、对应的 Rsbuild 框架 plugin 与 Storybook framework 包（以 React 为例，其他框架见 [React](/guide/framework/react) / [Vue](/guide/framework/vue)）：
+安装 `@rsbuild/core`、对应的 Rsbuild 框架插件与 Storybook framework 包（以 React 为例，其他框架见 [React](/guide/framework/react) / [Vue](/guide/framework/vue)）：
 
 <PackageManagerTabs command="install @rsbuild/core @rsbuild/plugin-react storybook-react-rsbuild -D" />
 
@@ -30,7 +30,7 @@ const config: StorybookConfig = {
       tools: {
         rspack(rspackConfig, { mergeConfig }) {
           return mergeConfig(rspackConfig, {
-            // 传入自定义 Rspack / webpack rules 或 plugins
+            // 传入自定义 Rspack / webpack 规则或插件
           })
         },
       },
@@ -45,10 +45,10 @@ export default config
 不要合并整份 `rspack.config.*` / `webpack.config.*`，按类别处理：
 
 - **不要复制**：`entry`、`output`、`devServer`、`HtmlRspackPlugin` / `HtmlWebpackPlugin`。
-- **通常无需迁移**：常规 JS/TS/JSX（`builtin:swc-loader`、`babel-loader`、`ts-loader`）、CSS（`css-loader`、`style-loader`、`mini-css-extract-plugin`、`postcss-loader`）与静态资源 loader——Rsbuild 与框架 plugin 已覆盖。
-- **改用 Rsbuild 官方 plugin**：Sass / Less / Stylus / SVGR（如 `@rsbuild/plugin-sass`、`@rsbuild/plugin-less`、`@rsbuild/plugin-svgr`）。
+- **通常无需迁移**：常规 JS/TS/JSX（`builtin:swc-loader`、`babel-loader`、`ts-loader`）、CSS（`css-loader`、`style-loader`、`mini-css-extract-plugin`、`postcss-loader`）与静态资源 loader——Rsbuild 与框架插件已覆盖。
+- **改用 Rsbuild 官方插件**：Sass / Less / Stylus / SVGR（如 `@rsbuild/plugin-sass`、`@rsbuild/plugin-less`、`@rsbuild/plugin-svgr`）。
 - **映射到 Rsbuild 配置**：`resolve.alias`、`resolve.extensions`、`DefinePlugin`（→ `source.define`）。
-- **通过 [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) 传入**：自定义 loader / `module.rules`、自定义 plugin、`experiments`。
+- **通过 [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) 传入**：自定义 loader / `module.rules`、自定义插件、`experiments`。
 
 从共享模块或原配置中具名导出需要复用的部分，在 `rsbuildFinal` 中引入（避免依赖 `module.rules[n]` 下标）：
 
@@ -71,7 +71,7 @@ export const customRules = [
 
 // [!code highlight:3]
 export const customPlugins = [
-  // 编译 stories 所需的项目自定义 plugins
+  // 编译 stories 所需的项目自定义插件
 ]
 
 export default defineConfig({
@@ -117,13 +117,13 @@ const config: StorybookConfig = {
 export default config
 ```
 
-如果原配置导出函数 `(env, argv) => config`，可在 `rsbuildFinal` 中调用后按条件挑选所需的 rules 或 plugins。
+如果原配置导出函数 `(env, argv) => config`，可在 `rsbuildFinal` 中调用后按条件挑选所需的 rule 或插件。
 
 ## 注意事项 {#caveats}
 
-- **webpack 内置 plugins**：不要把 `webpack.DefinePlugin`、`webpack.ProvidePlugin`、`webpack.IgnorePlugin`、`MiniCssExtractPlugin` 直接传给 `tools.rspack`，改用 Rsbuild 配置或 `@rspack/core` 对应内置 plugin（见 [Rspack 从 webpack 迁移指南](https://rspack.rs/guide/migration/webpack)）。
-- **社区 webpack plugins**：兼容情况与替代方案见 [Rspack 社区插件兼容性](https://rspack.rs/plugins/community-plugin-compatibility)；`unplugin` 插件优先使用 `/rspack` 入口。
-- **Webpack Storybook addons**：如 `@storybook/addon-coverage`，配置在 [`webpackAddons`](/guide/configuration#webpackaddons) 中。
-- **保留 builder 配置**：在函数形式的 `tools.rspack` 中请就地修改或返回 `mergeConfig(rspackConfig, ...)`，返回全新对象会丢失 preview loaders 与 `sb.mock()` 支持（详见 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)）。
-- **避免覆盖 `output.publicPath` / `output.library`**：函数形式的 `tools.rspack` 不会经过[继承配置剥离](/guide/configuration#inherited-rsbuild-configuration)；CDN 前缀请在 `rsbuildFinal` 中设置 `output.assetPrefix`。
-- **Rspack 版本**：复用的自定义 Rspack plugin / loader 需与当前 `@rsbuild/core` 内置的 `@rspack/core` 主版本兼容。
+- **webpack 内置插件**：不要把 `webpack.DefinePlugin`、`webpack.ProvidePlugin`、`webpack.IgnorePlugin`、`MiniCssExtractPlugin` 直接传给 `tools.rspack`，改用 Rsbuild 配置或 `@rspack/core` 对应的内置插件（见 [Rspack 从 webpack 迁移指南](https://rspack.rs/guide/migration/webpack)）。
+- **社区 webpack 插件**：兼容情况与替代方案见 [Rspack 社区插件兼容性](https://rspack.rs/plugins/community-plugin-compatibility)；`unplugin` 插件优先使用 `/rspack` 入口。
+- **webpack Storybook addon**：如 `@storybook/addon-coverage`，配置在 [`webpackAddons`](/guide/configuration#webpackaddons) 中。
+- **保留 builder 配置**：在函数形式的 `tools.rspack` 中请直接修改 `rspackConfig` 或返回 `mergeConfig(rspackConfig, ...)`，返回全新对象会丢失 preview loader 与 `sb.mock()` 支持（详见 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)）。
+- **避免覆盖 `output.publicPath` / `output.library`**：函数形式的 `tools.rspack` 不会经过[继承配置过滤](/guide/configuration#inherited-rsbuild-configuration)；CDN 前缀请在 `rsbuildFinal` 中设置 `output.assetPrefix`。
+- **Rspack 版本**：复用的自定义 Rspack 插件 / loader 需与当前 `@rsbuild/core` 内置的 `@rspack/core` 主版本兼容。

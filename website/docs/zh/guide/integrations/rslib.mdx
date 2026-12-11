@@ -2,7 +2,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Rslib
 
-`storybook-addon-rslib` 从 `rslib.config.*` 加载单个 library 入口的 Rsbuild 配置，同时从 Storybook preview 构建中剥离仅用于产物输出的 library 字段。
+`storybook-addon-rslib` 从 `rslib.config.*` 加载单个库入口的 Rsbuild 配置，同时移除仅用于库产物输出的字段，避免影响 Storybook preview 构建。
 
 示例：[rslib-react-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-component)、[rslib-vue3-component](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-vue3-component) 和 [rslib-react-mf](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf)。
 
@@ -102,25 +102,25 @@ export default config
 
 要合并到顶层配置中的 `lib` 数组索引。设为 `false` 时仅继承顶层配置。
 
-当省略 `lib` 或 `lib` 不是数组时，索引 `0` 解析为隐式的 `{}`。显式配置空数组（`lib: []`）或 `libIndex` 越界时会抛出错误。转换为 Rsbuild 配置时，`lib` 和 `environments` 均会被移除。
+当省略 `lib` 或 `lib` 不是数组时，索引 `0` 会默认解析为 `{}`。显式配置空数组（`lib: []`）或 `libIndex` 越界时会抛出错误。转换为 Rsbuild 配置时，`lib` 和 `environments` 均会被移除。
 
 ### modifyLibConfig
 
 - **类型：** `(config: LibConfig) => void`
 - **默认值：** `undefined`
 
-**实验性：** 在转换为 Rsbuild 配置及剥离不兼容字段之前，就地修改选中的 `LibConfig`。
+**实验性：** 在转换为 Rsbuild 配置及移除不兼容字段之前，直接修改选中的 `LibConfig`。
 
 ### modifyLibRsbuildConfig
 
 - **类型：** `(config: RsbuildConfig) => void`
 - **默认值：** `undefined`
 
-**实验性：** 在剥离不兼容字段之后、合并到 Storybook 之前，就地修改转换后的 Rsbuild 配置，可用于为 Storybook 显式恢复被剥离的字段。
+**实验性：** 在移除不兼容字段之后、合并到 Storybook 之前，直接修改转换后的 Rsbuild 配置，可用于为 Storybook 显式恢复被移除的字段。
 
 ## 继承的配置 {#inherited-configuration}
 
-转换后的配置在合并进 Storybook 之前，会经过[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)剥离边界。你也可以使用 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 调整合并后的配置，或在 `rslib.config.ts` 中判断 `process.env.STORYBOOK` 来跳过仅用于 library 构建的 plugins。
+转换后的配置在合并进 Storybook 之前，会按[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)中的规则过滤不兼容字段。你也可以使用 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 调整合并后的配置，或在 `rslib.config.ts` 中通过 `process.env.STORYBOOK` 跳过仅用于库构建的插件。
 
 ## 在 Vue 3 中使用 `unplugin-vue` {#vue-3-with-unplugin-vue}
 
@@ -158,7 +158,7 @@ export default config
 
 ## Module Federation
 
-`storybook-addon-rslib` 仅加载常规的 `lib` 入口（如 `libIndex: 0`）用于本地构建转换，本身不会提供 `format: 'mf'` 产物的服务。如需在 stories 中消费 Rslib Module Federation 入口，请与 Storybook 并行启动 `rslib mf-dev`，并注册 `@module-federation/storybook-addon/preset` 且配置 `remotes`。
+`storybook-addon-rslib` 仅加载常规的 `lib` 入口（如 `libIndex: 0`）用于本地构建转换，本身不会启动 `format: 'mf'` 产物的开发服务。如需在 stories 中消费 Rslib 的 Module Federation 入口，请与 Storybook 并行启动 `rslib mf-dev`，并注册 `@module-federation/storybook-addon/preset` 且配置 `remotes`。
 
 请参阅 [Rslib Module Federation 文档](https://rslib.rs/guide/advanced/module-federation)和 [rslib-react-mf 示例](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/rslib-react-mf)。
 

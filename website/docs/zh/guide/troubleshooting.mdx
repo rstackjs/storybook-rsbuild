@@ -1,8 +1,8 @@
 # 故障排查
 
-面向 builder、Rsbuild 与 Rspack 的诊断方法与常见问题解决方案。
+builder、Rsbuild 与 Rspack 相关的排查方法与常见问题解决方案。
 
-## 检查解析后的 Rsbuild 与 Rspack 配置 {#inspecting-the-resolved-rsbuild-and-rspack-config}
+## 查看解析后的 Rsbuild 与 Rspack 配置 {#inspecting-the-resolved-rsbuild-and-rspack-config}
 
 启用 Rsbuild 的 [CLI 调试模式](https://rsbuild.rs/guide/debug/debug-mode)，将解析后的 Rsbuild 与 Rspack 配置写入磁盘并输出文件路径：
 
@@ -15,9 +15,9 @@ DEBUG=rsbuild storybook build
 
 当任意 `staticDirs` 目录中存在 `mockServiceWorker.js` 时，builder 会在 `storybook dev` 期间自动禁用 `lazyCompilation`（设为 `false`），并在启动时输出警告。
 
-MSW 的 Service Worker 会拦截 preview iframe 发出的每一个 `fetch` 请求，包括 Rspack 的 lazy-compilation RPC（`POST /_rspack/lazy/trigger`）。通过 Service Worker 重新发起克隆后的请求会导致 dev server 中止连接，进而可能使冷加载的 story 页面停留在空白状态。
+MSW 的 Service Worker 会拦截 preview iframe 发出的每一个 `fetch` 请求，包括 Rspack 的按需编译 RPC 请求（`POST /_rspack/lazy/trigger`）。通过 Service Worker 转发克隆后的请求会导致 dev server 中断连接，进而可能使首次加载的 story 页面一直处于白屏状态。
 
-如果项目中未显式配置 `lazyCompilation`，保持这一自动回退行为是最稳妥的做法。若你需要在启用 MSW 的同时重新开启 lazy compilation，请在 builder 选项中显式设置 `lazyCompilation`（显式配置会覆盖 MSW 的自动禁用逻辑）：
+如果项目中未显式配置 `lazyCompilation`，保持这一自动禁用行为是最稳妥的做法。若需在启用 MSW 的同时重新开启按需编译，请在 builder 选项中显式设置 `lazyCompilation`（显式配置会覆盖 MSW 的自动禁用逻辑）：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -38,7 +38,7 @@ const config: StorybookConfig = {
 export default config
 ```
 
-然后，在 `public/mockServiceWorker.js` 的 `fetch` 事件监听器顶部绕过 `/_rspack/lazy/trigger` 请求：
+然后，在 `public/mockServiceWorker.js` 的 `fetch` 事件监听函数开头直接放行 `/_rspack/lazy/trigger` 请求：
 
 ```js title="public/mockServiceWorker.js"
 self.addEventListener('fetch', function (event) {
@@ -50,13 +50,13 @@ self.addEventListener('fetch', function (event) {
 })
 ```
 
-运行 `msw init` 会覆盖 `mockServiceWorker.js`，因此在升级 MSW 后请重新应用或自动化补充这一守卫逻辑。
+运行 `msw init` 会覆盖 `mockServiceWorker.js`，因此在升级 MSW 后请重新加上这段放行逻辑，或通过脚本自动写入。
 
 ## 子路径部署与 CDN 静态资源托管 {#subpath-deployment-and-cdn-asset-hosting}
 
 `storybook-builder-rsbuild` 默认将 `output.assetPrefix` 和 `dev.assetPrefix` 设为 `''`，从而确保相对资源 URL 在任意子路径（例如 `https://example.com/storybook/`）下均可正常解析。
 
-如果希望将 JS 和 CSS 产物托管在独立的 CDN 源上，同时将 `iframe.html` 保留在应用同源下，请在 `rsbuildFinal` 中设置 [`output.assetPrefix`](https://rsbuild.rs/config/output/asset-prefix)（注意继承配置中的 `output.assetPrefix` 在合并前会被剥离）：
+如果希望将 JS 和 CSS 产物托管在独立的 CDN 域名下，同时将 `iframe.html` 保留在应用同源下，请在 `rsbuildFinal` 中设置 [`output.assetPrefix`](https://rsbuild.rs/config/output/asset-prefix)（注意继承配置中的 `output.assetPrefix` 在合并前会被自动移除）：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -77,13 +77,13 @@ const config: StorybookConfig = {
 export default config
 ```
 
-`preview.ejs` 会保留以 `https://`、`http://` 和 `/` 开头的 module 导入路径。由于产物通过 ES module import 加载，请确保 CDN 返回正确的 [CORS 响应头](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)（`Access-Control-Allow-Origin`）。
+`preview.ejs` 会保留以 `https://`、`http://` 和 `/` 开头的模块导入路径。由于产物通过 ESM 方式加载，请确保 CDN 返回正确的 [CORS 响应头](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS)（`Access-Control-Allow-Origin`）。
 
-## 仅限应用的 plugins 或被剥离的继承配置 {#app-only-plugins-or-stripped-inherited-config}
+## 仅限应用的插件或被移除的继承配置 {#app-only-plugins-or-stripped-inherited-config}
 
-- **跳过仅限应用的 plugins**：Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`。请在 `rsbuild.config.ts` 中使用 `if (!process.env.STORYBOOK)` 包裹仅限应用的 plugins 或函数形式的 `tools.rspack` 逻辑。
-- **隔离适合 Storybook 的配置**：函数形式的 `tools.rspack` 无法被 `stripInheritedConfig` 检查。请定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 `core.builder.options.environment`（或 `framework.options.builder.environment`）选中它。
-- **恢复被剥离的字段**：从继承配置中剥离的字段（`source.entry`、`output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals`、`output.assetPrefix`、`server.publicDir`、`dev.*`、`tools.htmlPlugin`、`tools.rspack.output.*`）可以在 `rsbuildFinal` 中重新配置。请参阅[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)。
+- **跳过仅限应用的插件**：Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`。可在 `rsbuild.config.ts` 中通过 `if (!process.env.STORYBOOK)` 条件控制仅限应用使用的插件或函数形式的 `tools.rspack` 逻辑。
+- **隔离适用于 Storybook 的配置**：函数形式的 `tools.rspack` 无法由 `stripInheritedConfig` 自动分析和过滤。请定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 `core.builder.options.environment`（或 `framework.options.builder.environment`）指定该环境。
+- **恢复被移除的字段**：从继承配置中移除的字段（`source.entry`、`output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals`、`output.assetPrefix`、`server.publicDir`、`dev.*`、`tools.htmlPlugin`、`tools.rspack.output.*`）可以在 `rsbuildFinal` 中重新配置。请参阅[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)。
 
 ## Monorepo 中的模块解析 {#module-resolution-in-monorepos}
 
