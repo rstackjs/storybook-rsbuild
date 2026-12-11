@@ -13,10 +13,15 @@
  *
  * Ships uncompiled; resolves `next/dist/compiled/*` from `projectDir`.
  */
+const crypto = require('node:crypto')
 const fs = require('node:fs')
 const { createRequire } = require('node:module')
 const path = require('node:path')
 const { promisify } = require('node:util')
+
+function md5Hex(input, length) {
+  return crypto.createHash('md5').update(input).digest('hex').slice(0, length)
+}
 
 const GOOGLE_FONT_CONTEXT_RE = /(^|[\\/])next[\\/]font[\\/]google$/
 const LOCAL_FONT_CONTEXT_RE = /(^|[\\/])next[\\/]font[\\/]local$/
@@ -58,7 +63,6 @@ async function getGoogleFontFaceDeclarations(options, isDev, loadNextDep) {
   const { fetchCSSFromGoogleFonts } = loadNextDep(
     'next/dist/compiled/@next/font/dist/google/fetch-css-from-google-fonts.js',
   )
-  const loaderUtils = loadNextDep('next/dist/compiled/loader-utils3/index.js')
 
   const {
     fontFamily,
@@ -91,14 +95,9 @@ async function getGoogleFontFaceDeclarations(options, isDev, loadNextDep) {
       throw new Error(`Failed to fetch \`${fontFamily}\` from Google Fonts.`)
     }
 
-    const fontFaceId = loaderUtils.getHashDigest(url, 'md5', 'hex', 6)
+    const fontFaceId = md5Hex(url, 6)
     const classNamesId = variable
-      ? loaderUtils.getHashDigest(
-          Buffer.from(JSON.stringify({ url, variable })),
-          'md5',
-          'hex',
-          6,
-        )
+      ? md5Hex(JSON.stringify({ url, variable }), 6)
       : fontFaceId
 
     return {
@@ -152,7 +151,6 @@ async function getLocalFontFaceDeclarations(
   const { validateLocalFontFunctionCall } = loadNextDep(
     'next/dist/compiled/@next/font/dist/local/validate-local-font-function-call.js',
   )
-  const loaderUtils = loadNextDep('next/dist/compiled/loader-utils3/index.js')
 
   const {
     src,
@@ -165,20 +163,16 @@ async function getLocalFontFaceDeclarations(
 
   const issuerDir = path.dirname(path.resolve(projectDir, options.filename))
 
-  const id = `font-${loaderUtils.getHashDigest(
-    Buffer.from(
-      JSON.stringify({
-        filename: options.filename,
-        src,
-        display,
-        weight,
-        style,
-        variable,
-        declarations,
-      }),
-    ),
-    'md5',
-    'hex',
+  const id = `font-${md5Hex(
+    JSON.stringify({
+      filename: options.filename,
+      src,
+      display,
+      weight,
+      style,
+      variable,
+      declarations,
+    }),
     6,
   )}`
 
@@ -201,7 +195,7 @@ async function getLocalFontFaceDeclarations(
       }
       const content = await readFontFile(loaderContext, resolved)
       const baseName = path.basename(resolved, path.extname(resolved))
-      const hash = loaderUtils.getHashDigest(content, 'md5', 'hex', 8)
+      const hash = md5Hex(content, 8)
       const emittedPath = `static/media/${baseName}.${hash}.${font.ext}`
 
       if (typeof loaderContext.emitFile === 'function') {

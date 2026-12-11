@@ -9,7 +9,6 @@ import {
   isRuntimeCssUrl,
   makeBarrelRule,
   makeFontRule,
-  mergeFallback,
   NODE_BUILTINS_FALLBACK,
   resolveNodeProtocolRequest,
   rulesHandleLess,
@@ -248,20 +247,10 @@ describe('TARGET_CSS_RE, makeFontRule, BARREL_OPTIMIZE_RE, makeBarrelRule', () =
   })
 })
 
-describe('mergeFallback & resolveNodeProtocolRequest', () => {
-  it('lets Next.js polyfills override false/undefined while preserving explicit values', () => {
-    const out = mergeFallback(
-      { stream: false, fs: false, util: false },
-      { stream: false, fs: false, util: '/custom/util' },
-      { stream: '/poly/stream', util: '/poly/util', buffer: '/poly/buffer' },
-    )
-    expect(out).toEqual({
-      stream: '/poly/stream',
-      fs: false,
-      util: '/custom/util',
-      buffer: '/poly/buffer',
-    })
+describe('NODE_BUILTINS_FALLBACK & resolveNodeProtocolRequest', () => {
+  it('maps every bare Node builtin to false without node:-prefixed keys', () => {
     expect(NODE_BUILTINS_FALLBACK.path).toBe(false)
+    expect(NODE_BUILTINS_FALLBACK.fs).toBe(false)
     expect(NODE_BUILTINS_FALLBACK['node:path']).toBeUndefined()
   })
 

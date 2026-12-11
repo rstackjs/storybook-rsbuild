@@ -54,7 +54,7 @@ const config: BuildEntries = {
     './next-legacy-image-mock': './loaders/next-legacy-image-mock.js',
     './storybook-nextjs-font-loader':
       './loaders/storybook-nextjs-font-loader.cjs',
-    './swc-loader-shim': './loaders/swc-loader-shim.cjs',
+    './next-swc-loader': './loaders/next-swc-loader.cjs',
   },
 }
 

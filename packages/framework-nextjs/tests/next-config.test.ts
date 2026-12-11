@@ -5,13 +5,11 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, rs } from 'rstack/test'
 import { logger } from 'storybook/internal/node-logger'
 import {
-  buildNodePolyfillFallback,
   configLoadPhase,
   detectNextConfigCaveats,
   getNextVersion,
@@ -103,25 +101,6 @@ describe('isWebpackOnlyConfigError', () => {
       false,
     )
     expect(isWebpackOnlyConfigError('not an error')).toBe(false)
-  })
-})
-
-describe('buildNodePolyfillFallback', () => {
-  const pkgRequire = createRequire(resolve(__dirname, '../package.json'))
-
-  it('resolves all 22 Next.js browser polyfills when enabled', () => {
-    const fallback = buildNodePolyfillFallback(pkgRequire, false)
-    expect(Object.keys(fallback)).toHaveLength(22)
-    expect(fallback.buffer).toContain('next')
-    expect(fallback.stream).toContain('stream-browserify')
-    expect(fallback.process).toContain('polyfills')
-    expect(fallback.setImmediate).toContain('setimmediate')
-  })
-
-  it('maps all 22 entries to false when fallbackNodePolyfills is disabled', () => {
-    const fallback = buildNodePolyfillFallback(pkgRequire, true)
-    expect(Object.keys(fallback)).toHaveLength(22)
-    expect(Object.values(fallback).every((v) => v === false)).toBe(true)
   })
 })
 
@@ -242,7 +221,7 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
     }
   })
 
-  it('loads build data standalone without next-rspack in dev & prod, including env, defines, aliases, and finalTranspilePackages', async () => {
+  it('loads build data standalone in dev & prod, including env, defines, aliases, and finalTranspilePackages', async () => {
     const fixtureDir = createFixture({
       withAppDir: true,
       envFile: 'NEXT_PUBLIC_FROM_DOTENV=hello-dotenv\n',
@@ -282,14 +261,10 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
 
     const saved = {
       TURBOPACK: process.env.TURBOPACK,
-      NEXT_RSPACK: process.env.NEXT_RSPACK,
-      RSPACK_CONFIG_VALIDATE: process.env.RSPACK_CONFIG_VALIDATE,
       __NEXT_PRIVATE_RENDER_WORKER: process.env.__NEXT_PRIVATE_RENDER_WORKER,
       NEXT_PUBLIC_FROM_DOTENV: process.env.NEXT_PUBLIC_FROM_DOTENV,
     }
     delete process.env.TURBOPACK
-    delete process.env.NEXT_RSPACK
-    delete process.env.RSPACK_CONFIG_VALIDATE
     delete process.env.__NEXT_PRIVATE_RENDER_WORKER
     delete process.env.NEXT_PUBLIC_FROM_DOTENV
 
@@ -298,8 +273,6 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
 
       // Env guards restored cleanly
       expect(process.env.TURBOPACK).toBeUndefined()
-      expect(process.env.NEXT_RSPACK).toBeUndefined()
-      expect(process.env.RSPACK_CONFIG_VALIDATE).toBeUndefined()
       expect(process.env.__NEXT_PRIVATE_RENDER_WORKER).toBeUndefined()
 
       // Defines from getDefineEnv(): NEXT_PUBLIC_*, nextConfig.env, compiler.define, __NEXT_*
@@ -316,15 +289,15 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
       expect(devData.defines['process.env.__NEXT_IMAGE_OPTS']).toBeDefined()
       expect(devData.defines['process.browser']).toBe('true')
 
-      // Aliases (upstream-aligned + loaderFile + browserVariantModules)
+      // Aliases (shared-runtime + loaderFile + browserVariantModules; no webpack-only polyfill aliases)
       expect(devData.alias['@opentelemetry/api']).toContain(
         join('next', 'dist', 'compiled', '@opentelemetry', 'api'),
       )
       expect(
         devData.alias['next/dist/shared/lib/app-router-context'],
       ).toContain('app-router-context.shared-runtime')
-      expect(devData.alias.url).toContain('native-url')
-      expect(devData.alias.setimmediate).toContain('setimmediate')
+      expect(devData.alias.url).toBeUndefined()
+      expect(devData.alias.setimmediate).toBeUndefined()
       expect(devData.alias['next/dist/shared/lib/image-loader']).toBe(
         join(fixtureDir, 'custom-image-loader.js'),
       )
@@ -337,11 +310,8 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
         ),
       ).toBe(true)
 
-      // Fallbacks & bufferModulePath
-      expect(Object.keys(devData.fallback)).toHaveLength(22)
-      expect(devData.bufferModulePath).toContain(
-        join('next', 'dist', 'compiled', 'buffer'),
-      )
+      // Node polyfill toggle defaults to true
+      expect(devData.fallbackNodePolyfills).toBe(true)
 
       // tsconfig path & images flag
       expect(devData.jsConfigPath).toBe(join(fixtureDir, 'tsconfig.json'))
@@ -352,9 +322,6 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
       expect(devData.clientSwcOptions.transpilePackages).toEqual(
         expect.arrayContaining(['acme-ui', 'geist', '@acme/barrel-pkg']),
       )
-      expect(devData.clientSwcOptions.compilerType).toBe('client')
-      expect(devData.clientSwcOptions.isServer).toBe(false)
-      expect(devData.clientSwcOptions.serverComponents).toBe(false)
       expect(devData.clientSwcOptions.esm).toBe(false)
       expect(devData.clientSwcOptions.hasReactRefresh).toBe(true)
       expect(devData.clientSwcOptions.rootDir).toBe(fixtureDir)
@@ -370,50 +337,6 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
       // Production mode check
       const prodData = await loadNextBuildData(fixtureDir, { dev: false })
       expect(prodData.clientSwcOptions.hasReactRefresh).toBe(false)
-      expect(prodData.clientSwcOptions.serverComponents).toBe(false)
-    } finally {
-      for (const [key, val] of Object.entries(saved)) {
-        if (val === undefined) delete process.env[key]
-        else process.env[key] = val
-      }
-    }
-  })
-
-  it('tolerates withRspack()-style configs via TURBOPACK=auto and restores mutated env vars', async () => {
-    const fixtureDir = createFixture({
-      nextConfigMjs: `function mockWithRspack(config) {
-  if (process.env.TURBOPACK !== 'auto' && !process.env.NEXT_RSPACK) {
-    throw new Error('withRspack requires TURBOPACK=auto or NEXT_RSPACK')
-  }
-  delete process.env.TURBOPACK
-  process.env.NEXT_RSPACK = 'true'
-  process.env.RSPACK_CONFIG_VALIDATE = 'loose'
-  return config
-}
-export default mockWithRspack({
-  transpilePackages: ['wallet-ui'],
-})\n`,
-    })
-
-    const saved = {
-      TURBOPACK: process.env.TURBOPACK,
-      NEXT_RSPACK: process.env.NEXT_RSPACK,
-      RSPACK_CONFIG_VALIDATE: process.env.RSPACK_CONFIG_VALIDATE,
-      __NEXT_PRIVATE_RENDER_WORKER: process.env.__NEXT_PRIVATE_RENDER_WORKER,
-    }
-    delete process.env.TURBOPACK
-    delete process.env.NEXT_RSPACK
-    delete process.env.RSPACK_CONFIG_VALIDATE
-    delete process.env.__NEXT_PRIVATE_RENDER_WORKER
-
-    try {
-      const data = await loadNextBuildData(fixtureDir, { dev: true })
-      expect(data.transpilePackages).toEqual(['wallet-ui'])
-      // Mutations performed by withRspack inside next.config must NOT leak out
-      expect(process.env.TURBOPACK).toBeUndefined()
-      expect(process.env.NEXT_RSPACK).toBeUndefined()
-      expect(process.env.RSPACK_CONFIG_VALIDATE).toBeUndefined()
-      expect(process.env.__NEXT_PRIVATE_RENDER_WORKER).toBeUndefined()
     } finally {
       for (const [key, val] of Object.entries(saved)) {
         if (val === undefined) delete process.env[key]
@@ -466,7 +389,7 @@ export default mockWithRspack({
     }
   })
 
-  it('maps all 22 Node fallbacks to false when experimental.fallbackNodePolyfills is false', async () => {
+  it('sets fallbackNodePolyfills to false when experimental.fallbackNodePolyfills is false', async () => {
     const fixtureDir = createFixture({
       nextConfigMjs: `export default {
   experimental: {
@@ -476,11 +399,7 @@ export default mockWithRspack({
     })
 
     const data = await loadNextBuildData(fixtureDir, { dev: true })
-    expect(Object.keys(data.fallback)).toHaveLength(22)
-    expect(Object.values(data.fallback).every((v) => v === false)).toBe(true)
-    expect(data.bufferModulePath).toContain(
-      join('next', 'dist', 'compiled', 'buffer'),
-    )
+    expect(data.fallbackNodePolyfills).toBe(false)
   })
 
   it('loads cleanly in a component-library repo without pages/ or app/ directories', async () => {

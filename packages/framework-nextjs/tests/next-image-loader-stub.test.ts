@@ -103,4 +103,46 @@ describe('next-image-loader-stub', () => {
       "https://cdn.example.com/sb/static/media/src/assets/user's-banner.png",
     )
   })
+
+  it('sanitizes parent-directory traversal and supports root-level files and hash placeholders without loader-utils3', () => {
+    const emitted: Array<{ filename: string; content: Buffer }> = []
+
+    // File directly in rootContext
+    stubLoader.call(
+      {
+        rootContext: PACKAGE_DIR,
+        resourcePath: resolve(PACKAGE_DIR, 'hero.png'),
+        getOptions: () => ({
+          filename: 'static/media/[path][name][ext]',
+          disableStaticImages: true,
+          projectDir: PACKAGE_DIR,
+        }),
+        emitFile(filename: string, content: Buffer) {
+          emitted.push({ filename, content })
+        },
+      },
+      TINY_PNG,
+    )
+    expect(emitted[0].filename).toBe('static/media/hero.png')
+
+    // File outside rootContext (`..` sanitized to `_`)
+    stubLoader.call(
+      {
+        rootContext: resolve(PACKAGE_DIR, 'src'),
+        resourcePath: resolve(PACKAGE_DIR, 'shared/icon.png'),
+        getOptions: () => ({
+          filename: 'static/media/[path][name].[hash:8].[ext]',
+          disableStaticImages: true,
+          projectDir: PACKAGE_DIR,
+        }),
+        emitFile(filename: string, content: Buffer) {
+          emitted.push({ filename, content })
+        },
+      },
+      TINY_PNG,
+    )
+    expect(emitted[1].filename).toMatch(
+      /^static\/media\/_\/shared\/icon\.[a-f0-9]{8}\.png$/,
+    )
+  })
 })

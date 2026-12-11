@@ -2,7 +2,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Next.js
 
-`storybook-nextjs-rsbuild` 使用 Storybook 和 Rsbuild 构建 Next.js 16 组件 stories，组合了 `storybook-react-rsbuild`、Next.js 独立的配置辅助模块、`next-swc-loader` 以及内置运行时 mock。无论你的 Next.js 16 应用使用 **Turbopack**、**Webpack** 还是 **`next-rspack`** 构建，均无需安装 `next-rspack` 即可开箱即用。完整可运行示例可参考 [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs)。
+`storybook-nextjs-rsbuild` 使用 Storybook 和 Rsbuild 构建 Next.js 16 组件 stories，组合了 `storybook-react-rsbuild`、Next.js 独立于 bundler 的配置辅助模块、原生 SWC bindings（`next/dist/build/swc`）以及内置运行时 mock。支持使用 **Turbopack** 或 **Webpack** 构建的 Next.js 16 应用。完整可运行示例可参考 [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs)。
 
 ## 环境要求 {#requirements}
 
@@ -59,7 +59,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 <PackageManagerTabs command="install @rsbuild/core storybook-nextjs-rsbuild -D" />
 
-无需安装 `@rsbuild/plugin-react` 或 `next-rspack`——`storybook-nextjs-rsbuild` 会直接向 Rsbuild 接入 Next.js 的 `next-swc-loader` 和 `@rspack/plugin-react-refresh`。
+无需安装 `@rsbuild/plugin-react`——`storybook-nextjs-rsbuild` 会直接调用 Next.js 的 SWC bindings 并在 Rsbuild 中注册 `@rspack/plugin-react-refresh`。
 
 配置 `.storybook/main.ts`：
 
@@ -81,8 +81,8 @@ export default config
 ## Framework 默认配置 {#what-the-framework-configures}
 
 - **声明式 `next.config.*` 与 `.env.*`**：直接通过 `next` 读取项目配置和环境变量文件，桥接 `compiler.*`（Styled Components、Emotion、`removeConsole`、`reactRemoveProperties`、`define`）、`modularizeImports`、`transpilePackages`、`experimental.optimizePackageImports`、`env` / `NEXT_PUBLIC_*`、`images.disableStaticImages`、`images.loaderFile`、`trailingSlash` 以及 `tsconfig.json` / `jsconfig.json` 路径别名。
-- **Next.js SWC 编译与 Fast Refresh**：将 Rsbuild 默认的 JS SWC loader 替换为 Next.js 的 `next-swc-loader`（保持 `?raw` / worker / data-URI 等规则不受影响），并在开发模式下注册 `@rspack/plugin-react-refresh`。
-- **Node.js 浏览器 polyfills 与 `node:` 协议**：接入 Next.js 的客户端 polyfill fallback（遵循 `experimental.fallbackNodePolyfills`），注入 `Buffer`，并在 Rspack fallback 解析前处理 `node:` 前缀导入。
+- **Next.js SWC 编译与 Fast Refresh**：将 Rsbuild 默认的 JS SWC loader 替换为直接调用 Next.js `next/dist/build/swc` bindings 的独立 loader（保持 `?raw` / worker / data-URI 等规则不受影响，且不耦合 Next.js 的 webpack loader 栈），并在开发模式下注册 `@rspack/plugin-react-refresh`。
+- **Node.js 浏览器 polyfills 与 `node:` 协议**：通过 `@rsbuild/plugin-node-polyfill` 提供浏览器端 polyfill（遵循 `experimental.fallbackNodePolyfills`），注入 `Buffer`，并在 Rspack fallback 解析前处理 `node:` 前缀导入。
 - **内置运行时 mock**：开箱提供 `next/image`、`next/legacy/image`、`next/link`、`next/navigation`、`next/router`、`next/headers`、`next/cache`、`next/font/google`、`next/font/local`、`next/head` 和 `styled-jsx` 支持。
 - **组合 React framework 能力**：组合 `storybook-react-rsbuild`，包含 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) 及 React docgen 配置。
 - **清晰的自定义构建边界**：不会执行 `next.config.webpack()`、`turbopack.*` 或自动转发 `sassOptions`。所有面向 Storybook 的构建自定义请统一放在 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中。
