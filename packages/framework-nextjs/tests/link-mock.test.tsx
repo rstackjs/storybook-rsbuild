@@ -1,0 +1,351 @@
+// Port: @storybook/nextjs-vite/src/export-mocks/link/index.test.tsx
+import React from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { afterEach, describe, expect, it, rs } from 'rstack/test'
+import { onMockCall } from 'storybook/test'
+import MockLink, { Link, useLinkStatus } from '../src/export-mocks/link/index'
+
+const renderMarkup = (element: React.ReactElement) => {
+  const warnSpy = rs.spyOn(console, 'warn').mockImplementation((message) => {
+    if (String(message).includes('outdated JSX transform')) {
+      return
+    }
+    throw new Error(`Unexpected console.warn: ${String(message)}`)
+  })
+  try {
+    return renderToStaticMarkup(element)
+  } finally {
+    warnSpy.mockRestore()
+  }
+}
+
+const renderHref = (props: Record<string, unknown>) => {
+  const html = renderMarkup(React.createElement(MockLink, props, 'User'))
+  return /href="([^"]*)"/.exec(html)?.[1]
+}
+
+const makeClickEvent = () => {
+  const e = {
+    defaultPrevented: false,
+    preventDefault() {
+      e.defaultPrevented = true
+    },
+  }
+  return e as unknown as React.MouseEvent<HTMLAnchorElement>
+}
+
+const getAnchorOnClick = (
+  props: Record<string, unknown>,
+  children: React.ReactNode = 'User',
+) =>
+  (MockLink as any).render({ ...props, children }, null).props.onClick as (
+    e: React.MouseEvent<HTMLAnchorElement>,
+  ) => void
+
+describe('next/link mock', () => {
+  const originalTrailingSlash = process.env.__NEXT_TRAILING_SLASH
+  const originalManualTrailingSlash = process.env.__NEXT_MANUAL_TRAILING_SLASH
+
+  afterEach(() => {
+    if (originalTrailingSlash === undefined) {
+      delete process.env.__NEXT_TRAILING_SLASH
+    } else {
+      process.env.__NEXT_TRAILING_SLASH = originalTrailingSlash
+    }
+    if (originalManualTrailingSlash === undefined) {
+      delete process.env.__NEXT_MANUAL_TRAILING_SLASH
+    } else {
+      process.env.__NEXT_MANUAL_TRAILING_SLASH = originalManualTrailingSlash
+    }
+  })
+
+  it('exports Link as an alias for default MockLink and provides useLinkStatus()', () => {
+    expect(Link).toBe(MockLink)
+    expect(MockLink.displayName).toBe('NextLink')
+    expect(useLinkStatus()).toEqual({ pending: false })
+    expect(useLinkStatus.getMockName()).toBe('next/link::useLinkStatus')
+  })
+
+  it('renders the resolved `as` URL instead of the `href` template when `as` is provided', () => {
+    expect(renderHref({ href: '/users/[id]', as: '/users/123' })).toBe(
+      '/users/123',
+    )
+  })
+
+  it('resolves an `as` UrlObject the same way it resolves `href`', () => {
+    expect(
+      renderHref({
+        href: '/users/[id]',
+        as: { pathname: '/users/123', query: { tab: 'x' } },
+      }),
+    ).toBe('/users/123?tab=x')
+  })
+
+  it('falls back to `href` when `as` is not provided', () => {
+    expect(renderHref({ href: '/about' })).toBe('/about')
+    expect(
+      renderHref({ href: { pathname: '/about', query: { ref: 'nav' } } }),
+    ).toBe('/about?ref=nav')
+  })
+
+  it('preserves array and string query parameters in UrlObject hrefs', () => {
+    expect(
+      renderHref({
+        href: { pathname: '/search', query: { tag: ['a', 'b'], page: 2 } },
+      }),
+    ).toBe('/search?tag=a&amp;tag=b&amp;page=2')
+    expect(
+      renderHref({
+        href: { pathname: '/search', query: 'tag=a&tag=b' },
+      }),
+    ).toBe('/search?tag=a&amp;tag=b')
+    expect(
+      renderHref({
+        href: { pathname: '/search', query: { empty: null, flag: true } },
+      }),
+    ).toBe('/search?empty=&amp;flag=true')
+  })
+
+  it('prefixes the hash of a UrlObject href with `#` without doubling', () => {
+    expect(
+      renderHref({
+        href: { pathname: '/blog', query: { page: '2' }, hash: 'list' },
+      }),
+    ).toBe('/blog?page=2#list')
+    expect(renderHref({ href: { hash: 'section' } })).toBe('#section')
+    expect(renderHref({ href: { hash: '#x' } })).toBe('#x')
+    expect(renderHref({ href: { pathname: '/blog', hash: '#list' } })).toBe(
+      '/blog#list',
+    )
+  })
+
+  it('preserves search, protocol, hostname, port, host, auth, and URL instances via Next.js formatUrl', () => {
+    expect(
+      renderHref({
+        href: { pathname: '/search', search: '?q=test' },
+      }),
+    ).toBe('/search?q=test')
+    expect(
+      renderHref({
+        href: { pathname: '/search', search: 'q=test', query: { ignored: 1 } },
+      }),
+    ).toBe('/search?q=test')
+    expect(
+      renderHref({
+        href: {
+          protocol: 'https:',
+          hostname: 'example.com',
+          port: '8443',
+          pathname: '/docs',
+          search: '?v=1',
+          hash: '#top',
+        },
+      }),
+    ).toBe('https://example.com:8443/docs?v=1#top')
+    expect(
+      renderHref({
+        href: {
+          protocol: 'http',
+          auth: 'user:pass',
+          host: 'example.com:8080',
+          pathname: 'api',
+          query: { a: '1' },
+        },
+      }),
+    ).toBe('http://user:pass@example.com:8080/api?a=1')
+    expect(
+      renderHref({
+        href: new URL('https://example.com:8443/docs?q=1#top'),
+      }),
+    ).toBe('https://example.com:8443/docs?q=1#top')
+    expect(
+      renderHref({
+        href: '/users/[id]',
+        as: { pathname: '/users/123', search: '?tab=profile', hash: 'bio' },
+      }),
+    ).toBe('/users/123?tab=profile#bio')
+  })
+
+  it('calls onClick before preventing default', () => {
+    let defaultPreventedWhenHandlerRan: boolean | undefined
+    const onClick = rs.fn((e: React.MouseEvent<HTMLAnchorElement>) => {
+      defaultPreventedWhenHandlerRan = e.defaultPrevented
+    })
+    const event = makeClickEvent()
+
+    getAnchorOnClick({ href: '/about', onClick })(event)
+
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(defaultPreventedWhenHandlerRan).toBe(false)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('still runs a handler that bails when the event was already default-prevented', () => {
+    const userOnClick = rs.fn()
+    const mergedOnClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+      if (e.defaultPrevented) {
+        return
+      }
+      userOnClick()
+    }
+
+    getAnchorOnClick({ href: '/about', onClick: mergedOnClick })(
+      makeClickEvent(),
+    )
+
+    expect(userOnClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('invokes onNavigate before recording navigation and lets it cancel linkAction', () => {
+    const recorded: unknown[][] = []
+    const unsubscribe = onMockCall((mock, args) => {
+      if (mock.getMockName() === 'next/link::Link') {
+        recorded.push(args)
+      }
+    })
+
+    try {
+      const onNavigateAllow = rs.fn()
+      // Rendering must not leak Next-specific props onto the DOM anchor
+      const html = renderMarkup(
+        <MockLink
+          href="/dashboard"
+          onNavigate={onNavigateAllow}
+          transitionTypes={['slide-in']}
+        >
+          Dashboard
+        </MockLink>,
+      )
+      expect(html).toBe('<a href="/dashboard">Dashboard</a>')
+
+      const allowEvent = makeClickEvent()
+      getAnchorOnClick({ href: '/dashboard', onNavigate: onNavigateAllow })(
+        allowEvent,
+      )
+      expect(onNavigateAllow).toHaveBeenCalledTimes(1)
+      expect(allowEvent.defaultPrevented).toBe(true)
+      expect(recorded).toHaveLength(1)
+      expect(recorded[0][0]).toBe('/dashboard')
+
+      const onNavigateBlock = rs.fn(
+        (navEvent: { preventDefault: () => void }) => navEvent.preventDefault(),
+      )
+      const blockEvent = makeClickEvent()
+      getAnchorOnClick({ href: '/blocked', onNavigate: onNavigateBlock })(
+        blockEvent,
+      )
+      expect(onNavigateBlock).toHaveBeenCalledTimes(1)
+      expect(blockEvent.defaultPrevented).toBe(true)
+      expect(recorded).toHaveLength(1)
+
+      // When onClick already prevented default, onNavigate and linkAction both skip
+      const onNavigateAfterPrevent = rs.fn()
+      getAnchorOnClick({
+        href: '/skipped',
+        onClick: (e: React.MouseEvent<HTMLAnchorElement>) => e.preventDefault(),
+        onNavigate: onNavigateAfterPrevent,
+      })(makeClickEvent())
+      expect(onNavigateAfterPrevent).not.toHaveBeenCalled()
+      expect(recorded).toHaveLength(1)
+    } finally {
+      unsubscribe()
+    }
+  })
+
+  it('supports legacyBehavior with passHref and child onClick', () => {
+    const childClick = rs.fn()
+    const html = renderMarkup(
+      <MockLink href="/legacy" legacyBehavior passHref>
+        <a className="custom">Legacy</a>
+      </MockLink>,
+    )
+    expect(html).toBe('<a class="custom" href="/legacy">Legacy</a>')
+
+    const event = makeClickEvent()
+    const cloned = (MockLink as any).render(
+      {
+        href: '/legacy',
+        legacyBehavior: true,
+        passHref: true,
+        children: <a onClick={childClick}>Legacy</a>,
+      },
+      null,
+    )
+    cloned.props.onClick(event)
+
+    expect(childClick).toHaveBeenCalledTimes(1)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  describe('trailingSlash', () => {
+    it('appends a trailing slash when `trailingSlash` is enabled', () => {
+      process.env.__NEXT_TRAILING_SLASH = 'true'
+
+      expect(renderHref({ href: '/about' })).toBe('/about/')
+      expect(renderHref({ href: '/users/[id]', as: '/users/123' })).toBe(
+        '/users/123/',
+      )
+      expect(renderHref({ href: { pathname: '/about' } })).toBe('/about/')
+    })
+
+    it('keeps the slash before the query and hash', () => {
+      process.env.__NEXT_TRAILING_SLASH = 'true'
+
+      expect(renderHref({ href: '/about?ref=nav' })).toBe('/about/?ref=nav')
+      expect(renderHref({ href: '/about#team' })).toBe('/about/#team')
+      expect(renderHref({ href: '/about?ref=nav#team' })).toBe(
+        '/about/?ref=nav#team',
+      )
+    })
+
+    it('does not append a slash to a path that looks like a file', () => {
+      process.env.__NEXT_TRAILING_SLASH = 'true'
+
+      expect(renderHref({ href: '/logo.png' })).toBe('/logo.png')
+      expect(renderHref({ href: '/logo.png/' })).toBe('/logo.png')
+      expect(renderHref({ href: '/.well-known' })).toBe('/.well-known')
+      expect(renderHref({ href: '/a/file.' })).toBe('/a/file./')
+      expect(renderHref({ href: `/${'.'.repeat(500)}` })).toBe(
+        `/${'.'.repeat(500)}`,
+      )
+    })
+
+    it('does not touch the root path or double up an existing slash', () => {
+      process.env.__NEXT_TRAILING_SLASH = 'true'
+
+      expect(renderHref({ href: '/' })).toBe('/')
+      expect(renderHref({ href: '/about/' })).toBe('/about/')
+    })
+
+    it('strips a trailing slash when `trailingSlash` is disabled', () => {
+      expect(renderHref({ href: '/about/' })).toBe('/about')
+      expect(renderHref({ href: '/' })).toBe('/')
+    })
+
+    it('is a no-op when `skipTrailingSlashRedirect` is enabled', () => {
+      process.env.__NEXT_TRAILING_SLASH = 'true'
+      process.env.__NEXT_MANUAL_TRAILING_SLASH = 'true'
+
+      expect(renderHref({ href: '/about' })).toBe('/about')
+      expect(renderHref({ href: '/about/' })).toBe('/about/')
+    })
+
+    it('leaves hrefs that are not absolute paths alone', () => {
+      process.env.__NEXT_TRAILING_SLASH = 'true'
+
+      expect(renderHref({ href: 'https://example.com/about' })).toBe(
+        'https://example.com/about',
+      )
+      expect(
+        renderHref({
+          href: {
+            protocol: 'https:',
+            hostname: 'example.com',
+            pathname: '/about',
+          },
+        }),
+      ).toBe('https://example.com/about')
+      expect(renderHref({ href: '#section' })).toBe('#section')
+    })
+  })
+})

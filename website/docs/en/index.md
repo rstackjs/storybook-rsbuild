@@ -23,7 +23,7 @@ features:
     details: Powered by Rspack with lazy compilation in dev and optional persistent filesystem caching.
     icon: 🚀
   - title: Multi-Framework Support
-    details: Framework packages for React, Vue 3, Web Components, React Native Web, and HTML.
+    details: Framework packages for React, Vue 3, Web Components, React Native Web, Next.js, and HTML.
     icon: 🌈
   - title: Rstack Ecosystem
     details: Dedicated addons to reuse configuration from Rstack, Rslib, and Modern.js projects.

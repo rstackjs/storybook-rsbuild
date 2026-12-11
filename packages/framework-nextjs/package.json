@@ -1,0 +1,132 @@
+{
+  "name": "storybook-nextjs-rsbuild",
+  "version": "4.0.1",
+  "description": "Storybook for Next.js and Rsbuild: Develop Next.js components in isolation with Hot Reloading.",
+  "keywords": [
+    "storybook",
+    "rsbuild",
+    "rspack",
+    "next",
+    "next.js",
+    "nextjs",
+    "react"
+  ],
+  "homepage": "https://storybook.rsbuild.rs",
+  "bugs": {
+    "url": "https://github.com/rstackjs/storybook-rsbuild/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rstackjs/storybook-rsbuild",
+    "directory": "packages/framework-nextjs"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./cache.mock": {
+      "types": "./dist/export-mocks/cache/index.d.ts",
+      "default": "./dist/export-mocks/cache/index.js"
+    },
+    "./empty-module": "./loaders/empty-module.cjs",
+    "./headers.mock": {
+      "types": "./dist/export-mocks/headers/index.d.ts",
+      "default": "./dist/export-mocks/headers/index.js"
+    },
+    "./image-context": {
+      "types": "./dist/image-context.d.ts",
+      "default": "./dist/image-context.js"
+    },
+    "./link.mock": {
+      "types": "./dist/export-mocks/link/index.d.ts",
+      "default": "./dist/export-mocks/link/index.js"
+    },
+    "./navigation.mock": {
+      "types": "./dist/export-mocks/navigation/index.d.ts",
+      "default": "./dist/export-mocks/navigation/index.js"
+    },
+    "./next-image-loader-stub": "./loaders/next-image-loader-stub.cjs",
+    "./next-image-mock": "./loaders/next-image-mock.js",
+    "./next-legacy-image-mock": "./loaders/next-legacy-image-mock.js",
+    "./next-swc-loader": "./loaders/next-swc-loader.cjs",
+    "./node": {
+      "types": "./dist/node/index.d.ts",
+      "default": "./dist/node/index.js"
+    },
+    "./package.json": "./package.json",
+    "./preset": {
+      "types": "./dist/preset.d.ts",
+      "default": "./dist/preset.js"
+    },
+    "./preview": {
+      "types": "./dist/preview.d.ts",
+      "default": "./dist/preview.js"
+    },
+    "./router.mock": {
+      "types": "./dist/export-mocks/router/index.d.ts",
+      "default": "./dist/export-mocks/router/index.js"
+    },
+    "./storybook-nextjs-font-loader": "./loaders/storybook-nextjs-font-loader.cjs"
+  },
+  "files": [
+    "dist/**/*",
+    "loaders/**/*",
+    "README.md",
+    "*.js",
+    "*.d.ts",
+    "!src/**/*"
+  ],
+  "scripts": {
+    "build": "rs lib",
+    "dev": "rs lib --watch",
+    "prepare": "pnpm run build"
+  },
+  "dependencies": {
+    "@rsbuild/plugin-node-polyfill": "^1.4.6",
+    "@rspack/plugin-react-refresh": "^2.0.2",
+    "@storybook/react": "^11.0.2",
+    "react-refresh": "^0.19.0",
+    "storybook-builder-rsbuild": "workspace:*",
+    "storybook-react-rsbuild": "workspace:*",
+    "styled-jsx": "5.1.6"
+  },
+  "devDependencies": {
+    "@microsoft/api-extractor": "^7.60.2",
+    "@rsbuild/core": "^2.2.13",
+    "@types/node": "^22.12.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "next": "16.4.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "storybook": "11.0.2",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@rsbuild/core": "^2.0.0",
+    "next": ">=16.0.0 <17.0.0",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-docgen": "^8.0.2",
+    "react-docgen-typescript": "^2.2.2",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "storybook": "^11.0.2",
+    "typescript": "^5.9.0 || ^6.0.0 || ^7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react-docgen": {
+      "optional": true
+    },
+    "react-docgen-typescript": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

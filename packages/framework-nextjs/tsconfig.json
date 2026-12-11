@@ -1,0 +1,27 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "rootDir": ".",
+    "paths": {
+      "storybook-nextjs-rsbuild/image-context": ["./src/image-context.ts"],
+      "storybook-nextjs-rsbuild/cache.mock": [
+        "./src/export-mocks/cache/index.ts"
+      ],
+      "storybook-nextjs-rsbuild/headers.mock": [
+        "./src/export-mocks/headers/index.ts"
+      ],
+      "storybook-nextjs-rsbuild/link.mock": [
+        "./src/export-mocks/link/index.tsx"
+      ],
+      "storybook-nextjs-rsbuild/navigation.mock": [
+        "./src/export-mocks/navigation/index.ts"
+      ],
+      "storybook-nextjs-rsbuild/router.mock": [
+        "./src/export-mocks/router/index.ts"
+      ]
+    }
+  },
+  "include": ["src/**/*", "tests/**/*"],
+  "exclude": ["**/__tests__/**"]
+}
