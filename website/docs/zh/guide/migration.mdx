@@ -8,7 +8,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 在将 `storybook-rsbuild` 升级到 v4 前，请先阅读 Storybook 官方的 [v10 到 v11 迁移指南](https://github.com/storybookjs/storybook/blob/main/MIGRATION.md#from-version-10x-to-1100)。
 
-### 提高的依赖版本下限 {#raised-support-floors}
+### 依赖最低版本要求提升 {#raised-support-floors}
 
 <table>
   <thead>
@@ -67,7 +67,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
   </tbody>
 </table>
 
-`typescript` 现已成为 `storybook-react-rsbuild`、`storybook-vue3-rsbuild`、`storybook-web-components-rsbuild` 和 `storybook-react-native-web-rsbuild` 的必需 peer dependency，同时已从 `storybook-html-rsbuild` 移除（并清理了 `storybook-builder-rsbuild` 中残留的 `peerDependenciesMeta.typescript`）。TypeScript `7.0` 不提供 docgen API；React 原生支持 `7.1+`（当 `typescript` 保持在 `6.x`/`7.0` 时也可通过 `typescript.docgenSpecifier` 指定），而 Vue 3 和 Web Components 需要 `5.9` 或 `6.x`（Web Components 在使用 Custom Elements Manifest 时也可不安装 TypeScript）。
+`typescript` 现已成为 `storybook-react-rsbuild`、`storybook-vue3-rsbuild`、`storybook-web-components-rsbuild` 和 `storybook-react-native-web-rsbuild` 的必需 peer 依赖，同时已从 `storybook-html-rsbuild` 移除（并清理了 `storybook-builder-rsbuild` 中残留的 `peerDependenciesMeta.typescript`）。TypeScript `7.0` 不提供 docgen API；React 直接支持 `7.1+`（当 `typescript` 保持在 `6.x`/`7.0` 时也可通过 `typescript.docgenSpecifier` 指定），而 Vue 3 和 Web Components 需要 `5.9` 或 `6.x`（Web Components 在使用 Custom Elements Manifest 时也可不安装 TypeScript）。
 
 ### 已移除的选项与导出 {#removed-options-and-exports}
 
@@ -76,20 +76,20 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 - **`core.builder.options.addonDocs` / `framework.options.builder.addonDocs`**：已从 `BuilderOptions` 中移除。
 - **`previewUrl` / `PREVIEW_URL`**：preset 选项与 preview 全局变量均已移除。
 - **`--no-open`**：已在 Storybook 11 中移除（`storybook dev` [默认不再自动打开浏览器](https://github.com/storybookjs/storybook/blob/main/MIGRATION.md#storybook-dev-no-longer-opens-a-browser-by-default)）。
-- **`@storybook/global` alias**：已移除；virtual preview entry 现直接使用 `globalThis`。
-- **`excludeNodeModulesFromStoryContext`**：已从 `storybook-builder-rsbuild` 中移除导出；Rspack `>= 2.1.0` 已原生处理 `node_modules` 上下文排除。
-- **遗留模板导出**：已从 `storybook-builder-rsbuild` 中移除无效导出 `virtualModuleEntry.template.js` 和 `virtualModuleStory.template.js`。
+- **`@storybook/global` alias**：已移除；虚拟 preview 入口现直接使用 `globalThis`。
+- **`excludeNodeModulesFromStoryContext`**：已从 `storybook-builder-rsbuild` 中移除导出；Rspack `>= 2.1.0` 已内置支持在 story 上下文中排除 `node_modules`。
+- **旧版模板导出**：已从 `storybook-builder-rsbuild` 中移除无效导出 `virtualModuleEntry.template.js` 和 `virtualModuleStory.template.js`。
 
 ### 行为变更 {#behavioral-changes}
 
-- **服务端 docgen 与可选 peer 依赖**：Storybook 11 默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，builder docgen 已废弃（计划在 Storybook 12 中移除）。`react-docgen` 和 `react-docgen-typescript` 现为 `storybook-react-rsbuild` 与 `storybook-react-native-web-rsbuild` 的可选 peer dependencies。使用服务端 docgen 的项目无需安装它们；显式设置 `features.docgenServer: false` 的项目则必须将 `react-docgen` 或 `react-docgen-typescript` 添加到 `devDependencies` 中以匹配 `typescript.reactDocgen`。若缺少 TypeScript compiler API，`react-docgen-typescript` 会回退到 `react-docgen`（而 React 的 `docgenServer` 可支持 TypeScript `7.1+`）。
-- **移除 `storybook-addon-modernjs`，迁移至 `@modern-js/storybook-addon`**：v4 不再发布 `storybook-addon-modernjs`（同时移除 Modern.js v2、`@modern-js/plugin-v2` 与 `environments.web` 支持）。Modern.js v3 项目请将依赖和 `.storybook/main.ts` 中的 `storybook-addon-modernjs` 替换为 `@modern-js/storybook-addon`，直接安装 `storybook-builder-rsbuild` 以满足该外部 addon 的 peer dependency，并确保 `@modern-js/app-tools` 满足其 peer 版本范围（如 `^3.14.0`）。该 addon 将 `environments.client` 合并到公共配置之上。参见 [Modern.js 指南](/guide/integrations/modernjs)。
-- **从继承配置中剥离 `dev.client`**：`stripInheritedConfig` 现会连同 `dev.progressBar`、`dev.assetPrefix` 和 `dev.writeToDisk` 一起移除 `dev.client`，防止应用的 HMR socket 设置与 preview server 产生冲突。
-- **`webpackAddons` 执行顺序调整**：`webpackAddons` 中的 `webpackFinal` 钩子现会在完整组装后的 Rspack 配置上运行（位于 builder 默认配置与 `webpack` preset 之后）。
+- **服务端 docgen 与可选 peer 依赖**：Storybook 11 默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，builder 侧 docgen 已废弃（计划在 Storybook 12 中移除）。`react-docgen` 和 `react-docgen-typescript` 现为 `storybook-react-rsbuild` 与 `storybook-react-native-web-rsbuild` 的可选 peer 依赖。使用服务端 docgen 的项目无需安装它们；显式设置 `features.docgenServer: false` 的项目则必须按 `typescript.reactDocgen` 的配置将 `react-docgen` 或 `react-docgen-typescript` 添加到 `devDependencies` 中。若缺少 TypeScript compiler API，`react-docgen-typescript` 会回退到 `react-docgen`（而 React 的 `docgenServer` 可支持 TypeScript `7.1+`）。
+- **移除 `storybook-addon-modernjs`，迁移至 `@modern-js/storybook-addon`**：v4 不再发布 `storybook-addon-modernjs`（同时移除 Modern.js v2、`@modern-js/plugin-v2` 与 `environments.web` 支持）。Modern.js v3 项目请将依赖和 `.storybook/main.ts` 中的 `storybook-addon-modernjs` 替换为 `@modern-js/storybook-addon`，直接安装 `storybook-builder-rsbuild` 以满足该外部 addon 的 peer 依赖，并确保 `@modern-js/app-tools` 符合其 peer 版本要求（如 `^3.14.0`）。该 addon 会将 `environments.client` 覆盖合并到公共配置中。参见 [Modern.js 指南](/guide/integrations/modernjs)。
+- **从继承配置中移除 `dev.client`**：`stripInheritedConfig` 现会连同 `dev.progressBar`、`dev.assetPrefix` 和 `dev.writeToDisk` 一起移除 `dev.client`，防止应用的 HMR socket 配置与 preview server 冲突。
+- **`webpackAddons` 执行顺序调整**：`webpackAddons` 中的 `webpackFinal` Hook 现会在完整合并后的 Rspack 配置上运行（在 builder 默认配置与 `webpack` preset 生效之后）。
 
 ## 从 Webpack 5 迁移 {#migrating-from-webpack-5}
 
-关于上游 webpack 的相关行为，请参阅 Storybook 的 [Webpack builder 文档](https://storybook.js.org/docs/builders/webpack#override-the-default-configuration)与 [`webpackFinal` 参考](https://storybook.js.org/docs/api/main-config/main-config-webpack-final)。
+关于 Storybook 官方 Webpack builder 的行为说明，请参阅 [Webpack builder 文档](https://storybook.js.org/docs/builders/webpack#override-the-default-configuration)与 [`webpackFinal` 参考](https://storybook.js.org/docs/api/main-config/main-config-webpack-final)。
 
 ### 1. 替换包 {#1-replace-packages}
 
@@ -139,25 +139,25 @@ export default config
 
 Rsbuild 会相对于项目根目录解析 `resolve.alias` 路径，因此可以直接用 `'./src/components'` 替代 `path.resolve(__dirname, '../src/components')`。
 
-### 3. Webpack 到 Rsbuild 的模式映射 {#3-webpack-to-rsbuild-pattern-mapping}
+### 3. Webpack 到 Rsbuild 的配置对照 {#3-webpack-to-rsbuild-pattern-mapping}
 
-| Webpack 模式                       | Rsbuild 等价方案                                                                                                                              |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `config.resolve.alias`             | `rsbuildFinal` 中的 `resolve.alias`                                                                                                           |
-| `config.resolve.extensions`        | `rsbuildFinal` 中的 `resolve.extensions`                                                                                                      |
-| `config.module.rules` (loaders)    | `tools.rspack` 或 Rsbuild plugin                                                                                                              |
-| `config.plugins` (webpack plugins) | `tools.rspack`（请在 [Rspack 社区插件兼容性](https://rspack.rs/plugins/community-plugin-compatibility)中确认兼容性）                          |
-| `DefinePlugin`                     | `source.define`                                                                                                                               |
-| `css-loader` / `style-loader`      | 内置支持（需要自定义时使用 `tools.cssLoader`）                                                                                                |
-| `sass-loader` / `less-loader`      | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) / [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less) |
-| `file-loader` / `url-loader`       | 内置 Rspack asset modules                                                                                                                     |
-| `@svgr/webpack`                    | [`@rsbuild/plugin-svgr`](https://rsbuild.rs/plugins/list/plugin-svgr)                                                                         |
+| Webpack 配置                     | Rsbuild 对应方案                                                                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `config.resolve.alias`           | `rsbuildFinal` 中的 `resolve.alias`                                                                                                           |
+| `config.resolve.extensions`      | `rsbuildFinal` 中的 `resolve.extensions`                                                                                                      |
+| `config.module.rules`（loader）  | `tools.rspack` 或 Rsbuild 插件                                                                                                                |
+| `config.plugins`（webpack 插件） | `tools.rspack`（请在 [Rspack 社区插件兼容性](https://rspack.rs/plugins/community-plugin-compatibility)中确认兼容性）                          |
+| `DefinePlugin`                   | `source.define`                                                                                                                               |
+| `css-loader` / `style-loader`    | 内置支持（需要自定义时使用 `tools.cssLoader`）                                                                                                |
+| `sass-loader` / `less-loader`    | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) / [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less) |
+| `file-loader` / `url-loader`     | 内置 Rspack asset modules                                                                                                                     |
+| `@svgr/webpack`                  | [`@rsbuild/plugin-svgr`](https://rsbuild.rs/plugins/list/plugin-svgr)                                                                         |
 
-对于 `@storybook/addon-coverage` 或 `@storybook/addon-styling-webpack` 等基于 webpack 的 addon，请将其列入 `webpackAddons`（如果它同时注册了 UI 或 preset 钩子，也请保留在 `addons` 中）。请参阅 [`webpackAddons`](/guide/configuration#webpackaddons)。
+对于 `@storybook/addon-coverage` 或 `@storybook/addon-styling-webpack` 等基于 webpack 的 addon，请将其列入 `webpackAddons`（如果它同时注册了 UI 或 preset Hook，也请保留在 `addons` 中）。请参阅 [`webpackAddons`](/guide/configuration#webpackaddons)。
 
 ## 从 Vite 迁移 {#migrating-from-vite}
 
-关于上游 Vite 的相关行为，请参阅 Storybook 的 [Vite builder 文档](https://storybook.js.org/docs/builders/vite)与 [`viteFinal` 参考](https://storybook.js.org/docs/api/main-config/main-config-vite-final)。
+关于 Storybook 官方 Vite builder 的行为说明，请参阅 [Vite builder 文档](https://storybook.js.org/docs/builders/vite)与 [`viteFinal` 参考](https://storybook.js.org/docs/api/main-config/main-config-vite-final)。
 
 ### 1. 替换包 {#1-replace-packages-1}
 
@@ -205,16 +205,16 @@ const config: StorybookConfig = {
 export default config
 ```
 
-### 3. Vite 到 Rsbuild 的模式映射 {#3-vite-to-rsbuild-pattern-mapping}
+### 3. Vite 到 Rsbuild 的配置对照 {#3-vite-to-rsbuild-pattern-mapping}
 
-| Vite 模式                 | Rsbuild 等价方案                                                                                                                                                                                                       |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve.alias`           | `rsbuildFinal` 中的 `resolve.alias`                                                                                                                                                                                    |
-| Vite `plugins`            | 等价的 [Rsbuild plugins](https://rsbuild.rs/plugins/list/)（Vite plugins 不兼容；React/RNW 项目需在 `rsbuild.config.ts` 或 `rsbuildFinal` 中配置 `@rsbuild/plugin-react`，Preact 项目则配置 `@rsbuild/plugin-preact`） |
-| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) 或 [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                                                                         |
-| `define`                  | `source.define`                                                                                                                                                                                                        |
-| `server.proxy`            | `server.proxy`                                                                                                                                                                                                         |
-| `build.target`            | `output.target`                                                                                                                                                                                                        |
+| Vite 配置                 | Rsbuild 对应方案                                                                                                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve.alias`           | `rsbuildFinal` 中的 `resolve.alias`                                                                                                                                                                             |
+| Vite `plugins`            | 对应的 [Rsbuild 插件](https://rsbuild.rs/plugins/list/)（Vite 插件不兼容；React/RNW 项目需在 `rsbuild.config.ts` 或 `rsbuildFinal` 中配置 `@rsbuild/plugin-react`，Preact 项目则配置 `@rsbuild/plugin-preact`） |
+| `css.preprocessorOptions` | [`@rsbuild/plugin-sass`](https://rsbuild.rs/plugins/list/plugin-sass) 或 [`@rsbuild/plugin-less`](https://rsbuild.rs/plugins/list/plugin-less)                                                                  |
+| `define`                  | `source.define`                                                                                                                                                                                                 |
+| `server.proxy`            | `server.proxy`                                                                                                                                                                                                  |
+| `build.target`            | `output.target`                                                                                                                                                                                                 |
 
 ## 版本历史 {#version-history}
 

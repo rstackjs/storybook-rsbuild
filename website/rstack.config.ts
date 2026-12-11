@@ -7,7 +7,7 @@ import { define } from 'rstack'
 
 const siteOrigin = 'https://storybook.rsbuild.rs'
 const siteDescription = 'Storybook builder and frameworks powered by Rsbuild.'
-const siteDescriptionZh = '由 Rsbuild 驱动的 Storybook builder 与 frameworks。'
+const siteDescriptionZh = '基于 Rsbuild 的 Storybook builder 与框架。'
 const siteOgImage =
   'https://assets.rspack.rs/storybook-rsbuild/storybook-rsbuild-og-image.png'
 
