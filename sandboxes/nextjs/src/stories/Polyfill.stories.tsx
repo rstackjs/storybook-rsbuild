@@ -2,8 +2,8 @@ import { Buffer as BufferImported } from 'buffer'
 import qs from 'querystring'
 import type { Meta, StoryObj } from 'storybook-nextjs-rsbuild'
 
-// `Buffer` referenced bare — relies on Next.js's ProvidePlugin data being
-// re-instantiated through Rsbuild's own `rspack.ProvidePlugin`.
+// `Buffer` referenced bare — relies on `@rsbuild/plugin-node-polyfill`
+// providing `Buffer` globally without overlapping `process`.
 declare const Buffer: { from(s: string): { toString(enc: string): string } }
 
 function PolyfillProbe() {

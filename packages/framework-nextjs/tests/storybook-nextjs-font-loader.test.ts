@@ -307,12 +307,7 @@ describe('storybook-nextjs-font-loader', () => {
       projectDir,
       'node_modules/next/dist/compiled/@next/font/dist/google',
     )
-    const utilsDir = join(
-      projectDir,
-      'node_modules/next/dist/compiled/loader-utils3',
-    )
     mkdirSync(googleDir, { recursive: true })
-    mkdirSync(utilsDir, { recursive: true })
     writeFileSync(join(projectDir, 'package.json'), '{"name":"gfont-proj"}\n')
     writeFileSync(
       join(googleDir, 'validate-google-font-function-call.js'),
@@ -338,10 +333,6 @@ describe('storybook-nextjs-font-loader', () => {
       join(googleDir, 'fetch-css-from-google-fonts.js'),
       `exports.fetchCSSFromGoogleFonts = (...args) => globalThis.__SB_TEST_FETCH_GFONT(...args)\n`,
     )
-    writeFileSync(
-      join(utilsDir, 'index.js'),
-      `exports.getHashDigest = () => 'abc123'\n`,
-    )
 
     try {
       const makeCtx = () =>
@@ -364,7 +355,9 @@ describe('storybook-nextjs-font-loader', () => {
       expect(fetchSpy).toHaveBeenCalledTimes(1)
       expect(out1).toBe(out2)
       expect(out2).toBe(out3)
-      expect(out1).toContain('document.getElementById("font-face-abc123")')
+      expect(out1).toMatch(
+        /document\.getElementById\("font-face-[a-f0-9]{6}"\)/,
+      )
       expect(out1).not.toContain('__webpack_public_path__')
     } finally {
       delete (globalThis as any).__SB_TEST_FETCH_GFONT
@@ -381,12 +374,7 @@ describe('storybook-nextjs-font-loader', () => {
       projectDir,
       'node_modules/next/dist/compiled/@next/font/dist/google',
     )
-    const utilsDir = join(
-      projectDir,
-      'node_modules/next/dist/compiled/loader-utils3',
-    )
     mkdirSync(googleDir, { recursive: true })
-    mkdirSync(utilsDir, { recursive: true })
     writeFileSync(join(projectDir, 'package.json'), '{"name":"gfont-vars"}\n')
     writeFileSync(
       join(googleDir, 'validate-google-font-function-call.js'),
@@ -411,12 +399,6 @@ describe('storybook-nextjs-font-loader', () => {
     writeFileSync(
       join(googleDir, 'fetch-css-from-google-fonts.js'),
       `exports.fetchCSSFromGoogleFonts = (...args) => globalThis.__SB_TEST_FETCH_GFONT_VARS(...args)\n`,
-    )
-    writeFileSync(
-      join(utilsDir, 'index.js'),
-      `const crypto = require('node:crypto')
-      exports.getHashDigest = (input, alg, enc, len) =>
-        crypto.createHash(alg).update(input).digest(enc).slice(0, len)\n`,
     )
 
     try {
@@ -492,12 +474,7 @@ describe('storybook-nextjs-font-loader', () => {
       projectDir,
       'node_modules/next/dist/compiled/@next/font/dist/google',
     )
-    const utilsDir = join(
-      projectDir,
-      'node_modules/next/dist/compiled/loader-utils3',
-    )
     mkdirSync(googleDir, { recursive: true })
-    mkdirSync(utilsDir, { recursive: true })
     writeFileSync(join(projectDir, 'package.json'), '{"name":"gfont-mode"}\n')
     writeFileSync(
       join(googleDir, 'validate-google-font-function-call.js'),
@@ -521,10 +498,6 @@ describe('storybook-nextjs-font-loader', () => {
     writeFileSync(
       join(googleDir, 'fetch-css-from-google-fonts.js'),
       `exports.fetchCSSFromGoogleFonts = (...args) => globalThis.__SB_TEST_FETCH_GFONT_MODE(...args)\n`,
-    )
-    writeFileSync(
-      join(utilsDir, 'index.js'),
-      `exports.getHashDigest = () => 'mode01'\n`,
     )
 
     try {

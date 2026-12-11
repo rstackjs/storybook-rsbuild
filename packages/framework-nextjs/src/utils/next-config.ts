@@ -11,27 +11,25 @@ const SASS_DOCS_URL =
  * Pure-data Next.js 16 build configuration assembled directly from Next.js's
  * standalone helpers (`loadConfig`, `loadJsConfig`, `getSupportedBrowsers`,
  * `findDir`, `getDefineEnv`) — with zero `getBaseWebpackConfig()` or
- * `next-rspack` coupling.
+ * `next/dist/build/webpack/*` coupling.
  */
 export interface NextBuildData {
   projectDir: string
   configFile?: string
-  /** Upstream-aligned Next.js client module aliases */
+  /** Next.js client module aliases (including `images.loaderFile` & browser variants) */
   alias: Record<string, string | string[] | false>
-  /** 22-entry Node browser polyfill fallback map (or all `false` if disabled) */
-  fallback: Record<string, string | string[] | false>
+  /** Whether Node.js browser polyfills are enabled (`experimental.fallbackNodePolyfills !== false`) */
+  fallbackNodePolyfills: boolean
   /** Client DefinePlugin definitions from `getDefineEnv()` */
   defines: Record<string, string>
   /** Resolved `tsconfig.json` or `jsconfig.json` path, if present */
   jsConfigPath?: string
-  /** Client `next-swc-loader` options */
+  /** Options passed to our standalone `loaders/next-swc-loader.cjs` */
   clientSwcOptions: Record<string, any>
   /** User-declared `nextConfig.transpilePackages` */
   transpilePackages: string[]
   /** `nextConfig.images.disableStaticImages` (default false) */
   imagesDisableStaticImports: boolean
-  /** Absolute path to Next.js's vendored `buffer` polyfill module */
-  bufferModulePath: string
 }
 
 export interface NextConfigCaveats {
@@ -145,46 +143,15 @@ export function isWebpackOnlyConfigError(err: unknown): boolean {
   return err instanceof Error && WEBPACK_ONLY_CONFIG_ERROR_RE.test(err.message)
 }
 
-/**
- * 22-entry Node browser polyfill fallback map matching
- * `next/dist/build/webpack-config.js` (client compiler). All entries resolve
- * from Next.js's own vendored `next/dist/compiled/*` + `polyfills/process`,
- * requiring zero extra npm dependencies.
- */
-const NODE_POLYFILL_FALLBACK_TARGETS: Record<string, string> = {
-  assert: 'next/dist/compiled/assert',
-  buffer: 'next/dist/compiled/buffer',
-  constants: 'next/dist/compiled/constants-browserify',
-  crypto: 'next/dist/compiled/crypto-browserify',
-  domain: 'next/dist/compiled/domain-browser',
-  http: 'next/dist/compiled/stream-http',
-  https: 'next/dist/compiled/https-browserify',
-  os: 'next/dist/compiled/os-browserify',
-  path: 'next/dist/compiled/path-browserify',
-  punycode: 'next/dist/compiled/punycode',
-  process: 'next/dist/build/polyfills/process',
-  querystring: 'next/dist/compiled/querystring-es3',
-  stream: 'next/dist/compiled/stream-browserify',
-  string_decoder: 'next/dist/compiled/string_decoder',
-  sys: 'next/dist/compiled/util',
-  timers: 'next/dist/compiled/timers-browserify',
-  tty: 'next/dist/compiled/tty-browserify',
-  util: 'next/dist/compiled/util',
-  vm: 'next/dist/compiled/vm-browserify',
-  zlib: 'next/dist/compiled/browserify-zlib',
-  events: 'next/dist/compiled/events',
-  setImmediate: 'next/dist/compiled/setimmediate',
-}
-
-export function buildNodePolyfillFallback(
+function tryResolve(
   projectRequire: NodeRequire,
-  disablePolyfills: boolean,
-): Record<string, string | false> {
-  const fallback: Record<string, string | false> = {}
-  for (const [key, target] of Object.entries(NODE_POLYFILL_FALLBACK_TARGETS)) {
-    fallback[key] = disablePolyfills ? false : projectRequire.resolve(target)
+  specifier: string,
+): string | undefined {
+  try {
+    return projectRequire.resolve(specifier)
+  } catch {
+    return undefined
   }
-  return fallback
 }
 
 function assertNextInstalled(
@@ -215,11 +182,7 @@ function assertNextInstalled(
 }
 
 function restoreEnvVar(
-  key:
-    | 'TURBOPACK'
-    | 'NEXT_RSPACK'
-    | 'RSPACK_CONFIG_VALIDATE'
-    | '__NEXT_PRIVATE_RENDER_WORKER',
+  key: 'TURBOPACK' | '__NEXT_PRIVATE_RENDER_WORKER',
   value: string | undefined,
 ): void {
   if (value === undefined) {
@@ -249,15 +212,22 @@ function buildClientAliases(
   projectRequire: NodeRequire,
   nextConfig: any,
 ): Record<string, string | string[] | false> {
-  const alias: Record<string, string | string[] | false> = {
-    '@opentelemetry/api': projectRequire.resolve(
-      'next/dist/compiled/@opentelemetry/api',
-    ),
-    'next/dist/shared/lib/app-router-context': projectRequire.resolve(
-      'next/dist/shared/lib/app-router-context.shared-runtime',
-    ),
-    url: projectRequire.resolve('next/dist/compiled/native-url/index.js'),
-    setimmediate: projectRequire.resolve('next/dist/compiled/setimmediate'),
+  const alias: Record<string, string | string[] | false> = {}
+
+  const otelApi = tryResolve(
+    projectRequire,
+    'next/dist/compiled/@opentelemetry/api',
+  )
+  if (otelApi) {
+    alias['@opentelemetry/api'] = otelApi
+  }
+
+  const appRouterCtx = tryResolve(
+    projectRequire,
+    'next/dist/shared/lib/app-router-context.shared-runtime',
+  )
+  if (appRouterCtx) {
+    alias['next/dist/shared/lib/app-router-context'] = appRouterCtx
   }
 
   if (nextConfig.images?.loaderFile) {
@@ -323,8 +293,6 @@ async function loadNextConfigWithGuards(
 
   const savedEnv = {
     TURBOPACK: process.env.TURBOPACK,
-    NEXT_RSPACK: process.env.NEXT_RSPACK,
-    RSPACK_CONFIG_VALIDATE: process.env.RSPACK_CONFIG_VALIDATE,
     __NEXT_PRIVATE_RENDER_WORKER: process.env.__NEXT_PRIVATE_RENDER_WORKER,
   }
 
@@ -332,11 +300,10 @@ async function loadNextConfigWithGuards(
   // Next.js's global `webpack` require-hook remap.
   process.env.__NEXT_PRIVATE_RENDER_WORKER = 'defined'
 
-  // Match Next.js 16's CLI default (`TURBOPACK='auto'`) so configs using
-  // `withRspack(nextConfig)` or Turbopack-only experimental flags load cleanly
-  // without `process.exit(1)` or throwing. If the config contains a
-  // Webpack-only option, retry once without `TURBOPACK`.
-  if (process.env.TURBOPACK === undefined && !process.env.NEXT_RSPACK) {
+  // Match Next.js 16's CLI default (`TURBOPACK='auto'`) so configs with
+  // Turbopack-only experimental flags load cleanly without throwing. If the
+  // config contains a Webpack-only option, retry once without `TURBOPACK`.
+  if (process.env.TURBOPACK === undefined) {
     process.env.TURBOPACK = 'auto'
   }
 
@@ -355,8 +322,6 @@ async function loadNextConfigWithGuards(
     }
   } finally {
     restoreEnvVar('TURBOPACK', savedEnv.TURBOPACK)
-    restoreEnvVar('NEXT_RSPACK', savedEnv.NEXT_RSPACK)
-    restoreEnvVar('RSPACK_CONFIG_VALIDATE', savedEnv.RSPACK_CONFIG_VALIDATE)
     restoreEnvVar(
       '__NEXT_PRIVATE_RENDER_WORKER',
       savedEnv.__NEXT_PRIVATE_RENDER_WORKER,
@@ -366,8 +331,8 @@ async function loadNextConfigWithGuards(
 
 /**
  * Load `next.config.*` and assemble all pure-data Next.js 16 build inputs
- * (defines, aliases, Node polyfill fallbacks, tsconfig/jsconfig path, and
- * `next-swc-loader` options) directly from Next.js's standalone helpers.
+ * (defines, aliases, Node polyfill toggle, tsconfig/jsconfig path, and
+ * standalone SWC loader options) directly from Next.js's standalone helpers.
  *
  * Fails fast in both dev and production if `next` (v16) is missing or config
  * loading throws.
@@ -466,8 +431,8 @@ export async function loadNextBuildData(
       ? nextConfig.experimental.optimizePackageImports
       : []
 
-    // Mirror Next.js's `finalTranspilePackages` so `next-swc-loader`'s
-    // `maybeExclude()` transpiles TypeScript barrel packages in `node_modules`.
+    // Mirror Next.js's `finalTranspilePackages` so our SWC loader transpiles
+    // TypeScript barrel packages in `node_modules`.
     const finalTranspilePackages = Array.from(
       new Set([
         ...userTranspilePackages,
@@ -476,13 +441,7 @@ export async function loadNextBuildData(
       ]),
     )
 
-    // Disable SWC's static RSC import-boundary validator (matching Next.js's
-    // own `getJestSWCOptions`): SWC runs before Rspack `resolve.alias`, so
-    // leaving `serverComponents: true` rejects client stories importing
-    // Storybook-mocked `next/headers` / `next/cache`.
     const clientSwcOptions: Record<string, any> = {
-      isServer: false,
-      compilerType: 'client',
       rootDir: projectDir,
       pagesDir,
       appDir,
@@ -492,16 +451,12 @@ export async function loadNextBuildData(
       transpilePackages: finalTranspilePackages,
       supportedBrowsers,
       swcCacheDir: join(distDir, 'cache', 'swc'),
-      serverComponents: false,
       esm: false,
     }
 
     const alias = buildClientAliases(projectDir, projectRequire, nextConfig)
-    const fallback = buildNodePolyfillFallback(
-      projectRequire,
-      nextConfig.experimental?.fallbackNodePolyfills === false,
-    )
-    const bufferModulePath = projectRequire.resolve('next/dist/compiled/buffer')
+    const fallbackNodePolyfills =
+      nextConfig.experimental?.fallbackNodePolyfills !== false
 
     if (!nextConfig.configFile) {
       logger.warn(
@@ -523,14 +478,13 @@ export async function loadNextBuildData(
       projectDir,
       configFile: nextConfig.configFile,
       alias,
-      fallback,
+      fallbackNodePolyfills,
       defines,
       jsConfigPath,
       clientSwcOptions,
       transpilePackages: userTranspilePackages,
       imagesDisableStaticImports:
         nextConfig.images?.disableStaticImages ?? false,
-      bufferModulePath,
     }
   } catch (err) {
     logger.error(

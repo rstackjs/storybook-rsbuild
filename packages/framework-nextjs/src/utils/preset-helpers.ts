@@ -176,15 +176,13 @@ export function makeBarrelRule(
 }
 
 /* -------------------------------------------------------------------------- */
-/* resolve.fallback merge & node: protocol normalization                      */
+/* Node builtins fallback floor & node: protocol normalization                */
 /* -------------------------------------------------------------------------- */
 
-type FallbackValue = string | string[] | false | (string | false)[]
-export type FallbackMap = Record<string, FallbackValue>
-
 /**
- * Every Node.js builtin mapped to `false`, layered beneath Next.js's browser
- * polyfills so unresolved Node builtins don't break browser bundles.
+ * Every Node.js builtin mapped to `false`, layered beneath
+ * `@rsbuild/plugin-node-polyfill` and user fallbacks so unresolved Node
+ * builtins don't break browser bundles.
  */
 export const NODE_BUILTINS_FALLBACK: Record<string, false> = Object.fromEntries(
   builtinModules.map((m) => [m, false as const]),
@@ -206,28 +204,6 @@ export const resolveNodeProtocolRequest = (
   if (!request.startsWith('node:')) return request
   const bare = request.slice('node:'.length)
   return bare in NODE_BUILTINS_FALLBACK ? bare : emptyModule
-}
-
-/**
- * Layer `resolve.fallback` in precedence order:
- *   1. `builtinFloor`    every Node builtin → `false`
- *   2. `rsbuildFallback` Rsbuild defaults / user `tools.rspack` entries
- *   3. `nextFallback`    Next.js polyfills applied only where the current value
- *      is `false` or `undefined` (restoring polyfills like `stream-browserify`
- *      while respecting explicit non-`false` overrides).
- */
-export function mergeFallback(
-  builtinFloor: FallbackMap,
-  rsbuildFallback: FallbackMap | undefined,
-  nextFallback: FallbackMap,
-): FallbackMap {
-  const fallback: FallbackMap = { ...builtinFloor, ...rsbuildFallback }
-  for (const [k, v] of Object.entries(nextFallback)) {
-    if (fallback[k] === false || fallback[k] === undefined) {
-      fallback[k] = v
-    }
-  }
-  return fallback
 }
 
 /* -------------------------------------------------------------------------- */

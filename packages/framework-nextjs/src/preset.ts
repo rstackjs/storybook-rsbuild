@@ -1,4 +1,8 @@
 import { mergeRsbuildConfig } from '@rsbuild/core'
+import {
+  PLUGIN_NODE_POLYFILL_NAME,
+  pluginNodePolyfill,
+} from '@rsbuild/plugin-node-polyfill'
 import { ReactRefreshRspackPlugin } from '@rspack/plugin-react-refresh'
 import { createRequire } from 'node:module'
 import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path'
@@ -12,11 +16,9 @@ import { checkPostcssConfig } from './utils/postcss-preflight'
 import {
   buildAliasLayers,
   buildTranspilePackagePattern,
-  type FallbackMap,
   isNextCompiledDirnameWarning,
   makeBarrelRule,
   makeFontRule,
-  mergeFallback,
   NODE_BUILTINS_FALLBACK,
   resolveNodeProtocolRequest,
   rulesHandleLess,
@@ -42,7 +44,7 @@ const NAVIGATION_MOCK = resolve('storybook-nextjs-rsbuild/navigation.mock')
 const ROUTER_MOCK = resolve('storybook-nextjs-rsbuild/router.mock')
 const CACHE_MOCK = resolve('storybook-nextjs-rsbuild/cache.mock')
 const LINK_MOCK = resolve('storybook-nextjs-rsbuild/link.mock')
-const SWC_SHIM = resolve('storybook-nextjs-rsbuild/swc-loader-shim')
+const NEXT_SWC_LOADER = resolve('storybook-nextjs-rsbuild/next-swc-loader')
 const FONT_LOADER = resolve(
   'storybook-nextjs-rsbuild/storybook-nextjs-font-loader',
 )
@@ -218,7 +220,7 @@ export const rsbuildFinal: NonNullable<
   const nextFontRule = makeFontRule(FONT_LOADER, buildData.projectDir)
   const nextBarrelRule = makeBarrelRule([
     {
-      loader: SWC_SHIM,
+      loader: NEXT_SWC_LOADER,
       options: { ...buildData.clientSwcOptions, hasReactRefresh: false },
     },
   ])
@@ -232,7 +234,36 @@ export const rsbuildFinal: NonNullable<
   )
   const userSetTsconfigPath = Boolean(reactConfig.source?.tsconfigPath)
 
+  const hasNodePolyfillPlugin =
+    Array.isArray(reactConfig.plugins) &&
+    reactConfig.plugins.some(
+      (p) =>
+        p &&
+        typeof p === 'object' &&
+        'name' in p &&
+        p.name === PLUGIN_NODE_POLYFILL_NAME,
+    )
+  const extraPlugins =
+    buildData.fallbackNodePolyfills && !hasNodePolyfillPlugin
+      ? [
+          pluginNodePolyfill({
+            // `storybook-builder-rsbuild` already registers `process` via
+            // ProvidePlugin; only inject `Buffer` here to avoid duplicate
+            // `process` providers.
+            globals: {
+              Buffer: true,
+              process: false,
+            },
+            // Keep `StripNodeProtocolPlugin` in charge of `node:` imports so
+            // `node:`-only builtins (`node:sqlite`, `node:test`) resolve to
+            // `empty-module.cjs` instead of failing bare lookup.
+            protocolImports: false,
+          }),
+        ]
+      : []
+
   return mergeRsbuildConfig(reactConfig, {
+    ...(extraPlugins.length > 0 ? { plugins: extraPlugins } : {}),
     source: {
       define: nextDefines,
       ...(transpileInclude.length > 0 ? { include: transpileInclude } : {}),
@@ -251,7 +282,7 @@ export const rsbuildFinal: NonNullable<
       },
       bundlerChain: (
         chain,
-        { CHAIN_ID, environment, isDev: isRsbuildDev, target, rspack },
+        { CHAIN_ID, environment, isDev: isRsbuildDev, target },
       ) => {
         if (chain.module.rules.has(CHAIN_ID.RULE.CSS)) {
           chain.module.rule(CHAIN_ID.RULE.CSS).exclude.add(TARGET_CSS_RE)
@@ -277,7 +308,7 @@ export const rsbuildFinal: NonNullable<
 
           targetJsRule
             .use(CHAIN_ID.USE.SWC)
-            .loader(SWC_SHIM)
+            .loader(NEXT_SWC_LOADER)
             .options({
               ...buildData.clientSwcOptions,
               hasReactRefresh: usingHMR,
@@ -300,14 +331,6 @@ export const rsbuildFinal: NonNullable<
           }
         }
 
-        // Provide `Buffer` via Next.js's vendored polyfill without overlapping
-        // `storybook-builder-rsbuild`'s `process` ProvidePlugin.
-        chain
-          .plugin('next-provide-buffer')
-          .use(rspack.ProvidePlugin, [
-            { Buffer: [buildData.bufferModulePath, 'Buffer'] },
-          ])
-
         const existingIgnoreWarnings = chain.get('ignoreWarnings')
         chain.ignoreWarnings([
           ...(Array.isArray(existingIgnoreWarnings)
@@ -322,11 +345,10 @@ export const rsbuildFinal: NonNullable<
         rspackConfig.module.rules ??= []
         rspackConfig.plugins ??= []
 
-        rspackConfig.resolve.fallback = mergeFallback(
-          NODE_BUILTINS_FALLBACK,
-          rspackConfig.resolve.fallback as FallbackMap | undefined,
-          buildData.fallback,
-        )
+        rspackConfig.resolve.fallback = {
+          ...NODE_BUILTINS_FALLBACK,
+          ...rspackConfig.resolve.fallback,
+        }
 
         const existingRoots = rspackConfig.resolve.roots ?? []
         if (!existingRoots.includes(buildData.projectDir)) {

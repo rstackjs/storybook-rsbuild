@@ -2,7 +2,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 # Next.js
 
-`storybook-nextjs-rsbuild` builds Next.js 16 component stories with Storybook and Rsbuild, composing `storybook-react-rsbuild` with Next.js's standalone config helpers, `next-swc-loader`, and built-in runtime mocks. It works with Next.js 16 apps built with **Turbopack**, **Webpack**, or **`next-rspack`** without installing `next-rspack`. See the [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs) for a full runnable setup.
+`storybook-nextjs-rsbuild` builds Next.js 16 component stories with Storybook and Rsbuild, composing `storybook-react-rsbuild` with Next.js's bundler-agnostic config helpers, native SWC bindings (`next/dist/build/swc`), and built-in runtime mocks. It works with Next.js 16 apps built with **Turbopack** or **Webpack**. See the [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs) for a full runnable setup.
 
 ## Requirements
 
@@ -59,7 +59,7 @@ Install `storybook-nextjs-rsbuild` and `@rsbuild/core` in your Next.js 16 projec
 
 <PackageManagerTabs command="install @rsbuild/core storybook-nextjs-rsbuild -D" />
 
-You do not need `@rsbuild/plugin-react` or `next-rspack` — `storybook-nextjs-rsbuild` wires Next.js's `next-swc-loader` and `@rspack/plugin-react-refresh` directly into Rsbuild.
+You do not need `@rsbuild/plugin-react` — `storybook-nextjs-rsbuild` invokes Next.js's SWC bindings directly and registers `@rspack/plugin-react-refresh` in Rsbuild.
 
 Configure `.storybook/main.ts`:
 
@@ -81,8 +81,8 @@ See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing 
 ## What the Framework Configures
 
 - **Declarative `next.config.*` and `.env.*`**: Loads your Next.js config and environment files directly from `next` and bridges `compiler.*` (Styled Components, Emotion, `removeConsole`, `reactRemoveProperties`, `define`), `modularizeImports`, `transpilePackages`, `experimental.optimizePackageImports`, `env` / `NEXT_PUBLIC_*`, `images.disableStaticImages`, `images.loaderFile`, `trailingSlash`, and `tsconfig.json` / `jsconfig.json` path aliases.
-- **Next.js SWC compilation and Fast Refresh**: Replaces Rsbuild's default JS SWC loader with Next.js's `next-swc-loader` (leaving `?raw` / worker / data-URI rules intact) and registers `@rspack/plugin-react-refresh` in dev.
-- **Node.js browser polyfills and `node:` protocol**: Bridges Next.js's client polyfill fallbacks (respecting `experimental.fallbackNodePolyfills`), provides `Buffer`, and strips `node:` prefixes before Rspack's fallback resolution.
+- **Next.js SWC compilation and Fast Refresh**: Replaces Rsbuild's default JS SWC loader with a standalone loader backed directly by Next.js's `next/dist/build/swc` bindings (leaving `?raw` / worker / data-URI rules intact and avoiding Next.js's webpack loader stack), and registers `@rspack/plugin-react-refresh` in dev.
+- **Node.js browser polyfills and `node:` protocol**: Registers `@rsbuild/plugin-node-polyfill` (respecting `experimental.fallbackNodePolyfills`), provides `Buffer`, and strips `node:` prefixes before Rspack's fallback resolution.
 - **Built-in runtime mocks**: Provides Storybook mocks for `next/image`, `next/legacy/image`, `next/link`, `next/navigation`, `next/router`, `next/headers`, `next/cache`, `next/font/google`, `next/font/local`, `next/head`, and `styled-jsx`.
 - **React framework composition**: Composes `storybook-react-rsbuild`, including [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) and React docgen configuration.
 - **Explicit boundary for custom bundler config**: `next.config.webpack()`, `turbopack.*`, and `sassOptions` are not executed. Express Storybook-specific bundler customizations in [`rsbuildFinal`](/guide/configuration#rsbuildfinal) instead.
