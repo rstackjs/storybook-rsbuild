@@ -45,6 +45,7 @@
   },
   "dependencies": {
     "@storybook/vue3": "^11.0.5",
+    "pathe": "^2.0.3",
     "storybook-builder-rsbuild": "workspace:*"
   },
   "devDependencies": {

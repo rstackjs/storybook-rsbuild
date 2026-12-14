@@ -43,7 +43,7 @@ importers:
         version: 4.3.0(prettier@3.10.2)(typescript@5.9.3)
       rstack:
         specifier: 0.10.2
-        version: 0.10.2(@microsoft/api-extractor@7.61.0(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
+        version: 0.10.2(@microsoft/api-extractor@7.61.0(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
       storybook-rsbuild-scripts:
         specifier: workspace:*
         version: link:scripts
@@ -94,7 +94,7 @@ importers:
         version: 22.19.1
       rstack:
         specifier: 0.10.2
-        version: 0.10.2(@microsoft/api-extractor@7.61.0(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
+        version: 0.10.2(@microsoft/api-extractor@7.61.0(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3)
       storybook:
         specifier: 11.0.5
         version: 11.0.5(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1)
@@ -361,6 +361,9 @@ importers:
       '@storybook/vue3':
         specifier: ^11.0.5
         version: 11.0.5(storybook@11.0.5(@types/react@19.3.3)(prettier@3.10.2)(react@19.3.1))(typescript@5.9.3)(vue@3.5.47(typescript@5.9.3))
+      pathe:
+        specifier: ^2.0.3
+        version: 2.0.3
       storybook-builder-rsbuild:
         specifier: workspace:*
         version: link:../builder-rsbuild
@@ -1383,20 +1386,20 @@ importers:
     dependencies:
       '@rspress/core':
         specifier: 2.2.0
-        version: 2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+        version: 2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       '@rspress/plugin-algolia':
         specifier: 2.2.0
-        version: 2.2.0(@algolia/client-search@5.49.1)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.3)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
+        version: 2.2.0(@algolia/client-search@5.49.1)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.3)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
       '@rspress/plugin-twoslash':
         specifier: 2.2.0
-        version: 2.2.0(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)
+        version: 2.2.0(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)
       rspress-plugin-font-open-sans:
         specifier: 1.0.4
-        version: 1.0.4(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
+        version: 1.0.4(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
     devDependencies:
       '@rstackjs/doc-ui':
         specifier: 1.15.1
-        version: 1.15.1(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
+        version: 1.15.1(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))
       '@types/node':
         specifier: ^22.12.0
         version: 22.19.1
@@ -16355,6 +16358,15 @@ snapshots:
     transitivePeerDependencies:
       - '@rspack/core'
 
+  '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0))':
+    dependencies:
+      '@rspack/plugin-react-refresh': 2.0.2(@rspack/core@2.2.9(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(react-refresh@0.19.0)
+      react-refresh: 0.19.0
+    optionalDependencies:
+      '@rsbuild/core': 2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
+    transitivePeerDependencies:
+      - '@rspack/core'
+
   '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0))(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))':
     dependencies:
       '@rspack/plugin-react-refresh': 2.0.2(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(react-refresh@0.19.0)
@@ -16363,6 +16375,7 @@ snapshots:
       '@rsbuild/core': 2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
     transitivePeerDependencies:
       - '@rspack/core'
+    optional: true
 
   '@rsbuild/plugin-react@2.1.1(@rsbuild/core@2.3.9(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0))(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))':
     dependencies:
@@ -17019,12 +17032,65 @@ snapshots:
       - micromark
       - micromark-util-types
       - supports-color
+    optional: true
 
-  '@rspress/plugin-algolia@2.2.0(@algolia/client-search@5.49.1)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.3)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)':
+  '@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)':
+    dependencies:
+      '@fumari/image-size': 0.1.1
+      '@mdx-js/mdx': 3.1.1
+      '@mdx-js/react': 3.1.1(@types/react@19.3.3)(react@19.3.1)
+      '@rsbuild/core': 2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
+      '@rsbuild/plugin-react': 2.1.1(@rsbuild/core@2.3.8(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0))
+      '@rspress/shared': 2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
+      '@shikijs/rehype': 4.3.0
+      '@shikijs/transformers': 4.5.0
+      '@types/mdast': 4.0.4
+      '@types/react': 19.3.3
+      '@unhead/react': 2.1.19(react@19.3.1)
+      body-scroll-lock: 4.0.0-beta.0
+      clsx: 2.1.1
+      copy-to-clipboard: 3.3.3
+      flexsearch: 0.8.212
+      hast-util-heading-rank: 3.0.0
+      hast-util-to-jsx-runtime: 2.3.7
+      mdast-util-gfm: 3.1.0
+      mdast-util-mdx: 3.0.0
+      mdast-util-mdxjs-esm: 2.0.1
+      mdast-util-to-markdown: 2.2.6
+      medium-zoom: 1.1.2
+      nprogress: 0.2.0
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      react-lazy-with-preload: 2.2.1
+      react-render-to-markdown: 19.2.0(react@19.3.1)
+      react-router-dom: 7.18.7(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      rehype-external-links: 3.0.0
+      rehype-raw: 7.0.0
+      remark-cjk-friendly: 2.3.4(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(unified@11.0.5)
+      remark-cjk-friendly-gfm-strikethrough: 2.3.3(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(unified@11.0.5)
+      remark-gfm: 4.0.1
+      remark-mdx: 3.1.1
+      remark-parse: 11.0.0
+      remark-stringify: 11.0.0
+      scroll-into-view-if-needed: 3.2.1
+      shiki: 4.3.0
+      unified: 11.0.5
+      unist-util-visit: 5.1.0
+      unist-util-visit-children: 3.0.0
+      vfile: 6.0.3
+    transitivePeerDependencies:
+      - '@module-federation/runtime-tools'
+      - '@rspack/core'
+      - core-js
+      - micromark
+      - micromark-util-types
+      - supports-color
+
+  '@rspress/plugin-algolia@2.2.0(@algolia/client-search@5.49.1)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(@types/react@19.3.3)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)':
     dependencies:
       '@docsearch/css': 4.7.1
       '@docsearch/react': 4.7.1(@algolia/client-search@5.49.1)(@types/react@19.3.3)(algoliasearch@5.49.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
-      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -17033,10 +17099,10 @@ snapshots:
       - algoliasearch
       - search-insights
 
-  '@rspress/plugin-twoslash@2.2.0(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)':
+  '@rspress/plugin-twoslash@2.2.0(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       '@floating-ui/dom': 1.8.0
-      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       '@shikijs/twoslash': 4.3.0(typescript@6.0.3)
       mdast-util-from-markdown: 2.1.0
       mdast-util-gfm: 3.1.0
@@ -17099,9 +17165,9 @@ snapshots:
   '@rstackjs/cli-win32-x64-msvc@0.10.2':
     optional: true
 
-  '@rstackjs/doc-ui@1.15.1(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))':
+  '@rstackjs/doc-ui@1.15.1(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))':
     optionalDependencies:
-      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
 
   '@rstest/core@1.0.0-rc.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(jsdom@20.0.3)':
     dependencies:
@@ -24122,9 +24188,9 @@ snapshots:
       '@rspack/core': 2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24)
       vue: 3.5.47(typescript@5.9.3)
 
-  rspress-plugin-font-open-sans@1.0.4(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)):
+  rspress-plugin-font-open-sans@1.0.4(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)):
     dependencies:
-      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
 
   rstack@0.10.2(@microsoft/api-extractor@7.61.0(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3):
     dependencies:
@@ -24137,6 +24203,40 @@ snapshots:
       tinypool: 2.2.0
     optionalDependencies:
       '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(@rspack/core@2.3.7(@module-federation/runtime-tools@2.9.7)(@swc/helpers@0.5.24))(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
+      '@rstackjs/cli-darwin-arm64': 0.10.2
+      '@rstackjs/cli-darwin-x64': 0.10.2
+      '@rstackjs/cli-linux-arm64-gnu': 0.10.2
+      '@rstackjs/cli-linux-arm64-musl': 0.10.2
+      '@rstackjs/cli-linux-ppc64-gnu': 0.10.2
+      '@rstackjs/cli-linux-riscv64-gnu': 0.10.2
+      '@rstackjs/cli-linux-riscv64-musl': 0.10.2
+      '@rstackjs/cli-linux-s390x-gnu': 0.10.2
+      '@rstackjs/cli-linux-x64-gnu': 0.10.2
+      '@rstackjs/cli-linux-x64-musl': 0.10.2
+      '@rstackjs/cli-win32-arm64-msvc': 0.10.2
+      '@rstackjs/cli-win32-ia32-msvc': 0.10.2
+      '@rstackjs/cli-win32-x64-msvc': 0.10.2
+    transitivePeerDependencies:
+      - '@microsoft/api-extractor'
+      - '@module-federation/runtime-tools'
+      - '@swc-next/parser-binding-wasm'
+      - core-js
+      - happy-dom
+      - jiti
+      - jsdom
+      - typescript
+
+  rstack@0.10.2(@microsoft/api-extractor@7.61.0(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(@rspress/core@2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2))(core-js@3.50.0)(jiti@2.7.0)(jsdom@20.0.3)(typescript@5.9.3):
+    dependencies:
+      '@rsbuild/core': 2.3.10(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)
+      '@rslib/core': 1.1.2(@microsoft/api-extractor@7.61.0(@types/node@22.19.1))(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(typescript@5.9.3)
+      '@rslint/core': 0.11.0(jiti@2.7.0)
+      '@rstest/core': 1.0.0-rc.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(jsdom@20.0.3)
+      '@swc-next/parser': 0.10.1
+      prettier: 3.10.2
+      tinypool: 2.2.0
+    optionalDependencies:
+      '@rspress/core': 2.2.0(@module-federation/runtime-tools@2.9.7)(core-js@3.50.0)(micromark-util-types@2.0.2)(micromark@4.0.2)
       '@rstackjs/cli-darwin-arm64': 0.10.2
       '@rstackjs/cli-darwin-x64': 0.10.2
       '@rstackjs/cli-linux-arm64-gnu': 0.10.2
