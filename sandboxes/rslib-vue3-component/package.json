@@ -20,7 +20,7 @@
     "@rsbuild/core": "^2.2.13",
     "@rsbuild/plugin-sass": "^1.5.3",
     "@rsbuild/plugin-vue": "1.2.9",
-    "@rslib/core": "^1.1.1",
+    "@rslib/core": "^1.1.2",
     "@storybook/addon-docs": "11.0.5",
     "@storybook/addon-onboarding": "11.0.5",
     "@storybook/vue3": "11.0.5",

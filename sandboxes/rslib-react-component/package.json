@@ -21,7 +21,7 @@
     "@rsbuild/core": "^2.2.13",
     "@rsbuild/plugin-react": "^2.1.1",
     "@rsbuild/plugin-sass": "^1.5.3",
-    "@rslib/core": "^1.1.1",
+    "@rslib/core": "^1.1.2",
     "@storybook/addon-docs": "11.0.5",
     "@storybook/addon-onboarding": "11.0.5",
     "@storybook/react": "11.0.5",
