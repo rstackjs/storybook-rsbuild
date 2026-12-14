@@ -8,13 +8,13 @@
     "preview": "rstack doc preview"
   },
   "dependencies": {
-    "@rspress/core": "2.1.6",
-    "@rspress/plugin-algolia": "2.1.6",
-    "@rspress/plugin-twoslash": "2.1.6",
+    "@rspress/core": "2.2.0",
+    "@rspress/plugin-algolia": "2.2.0",
+    "@rspress/plugin-twoslash": "2.2.0",
     "rspress-plugin-font-open-sans": "1.0.4"
   },
   "devDependencies": {
-    "@rstackjs/doc-ui": "1.14.12",
+    "@rstackjs/doc-ui": "1.15.1",
     "@types/node": "^22.12.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

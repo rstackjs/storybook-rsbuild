@@ -67,7 +67,7 @@
     "util-deprecate": "^1.0.2"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "^7.60.2",
+    "@microsoft/api-extractor": "^7.61.0",
     "@rsbuild/core": "^2.2.13",
     "@storybook/core-webpack": "11.0.5",
     "@types/fs-extra": "^11.0.4",
