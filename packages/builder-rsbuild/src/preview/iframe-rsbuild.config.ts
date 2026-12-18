@@ -103,11 +103,7 @@ const resolveLazyCompilation = async (
     }
   }
 
-  return {
-    lazyCompilationConfig,
-    isLazyCompilationActive:
-      lazyCompilationConfig !== undefined && lazyCompilationConfig !== false,
-  }
+  return lazyCompilationConfig
 }
 
 // Resolve `webpackAddons` like Storybook resolves `addons` (e.g. `@storybook/addon-coverage` -> its
@@ -197,13 +193,12 @@ export default async (
   const shouldDisableDevFeatures =
     process.env.SB_RSBUILD_TEST_MINIMAL_DEV === 'true'
 
-  const { lazyCompilationConfig, isLazyCompilationActive } =
-    await resolveLazyCompilation(
-      options,
-      builderOptions,
-      isProd,
-      shouldDisableDevFeatures,
-    )
+  const lazyCompilationConfig = await resolveLazyCompilation(
+    options,
+    builderOptions,
+    isProd,
+    shouldDisableDevFeatures,
+  )
 
   const shouldDisableHmr = shouldDisableDevFeatures
 
@@ -219,7 +214,7 @@ export default async (
   }
 
   const { virtualModules: virtualModuleMapping, entries: dynamicEntries } =
-    await getVirtualModules(options, isLazyCompilationActive)
+    await getVirtualModules(options)
 
   const { content } = await loadConfig({
     cwd: workingDir,

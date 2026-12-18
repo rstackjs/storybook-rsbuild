@@ -1,4 +1,5 @@
-import { resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'rstack/test'
 import type { Options } from 'storybook/internal/types'
 import { getVirtualModules } from '../../src/preview/virtual-module-mapping'
@@ -29,10 +30,7 @@ const createOptions = (
 }
 
 const getStoriesModule = async (options: Options) => {
-  const { virtualModules } = await getVirtualModules(
-    options,
-    options.configType === 'DEVELOPMENT',
-  )
+  const { virtualModules } = await getVirtualModules(options)
   const storiesPath = resolve(process.cwd(), 'storybook-stories.js')
   return virtualModules[storiesPath]
 }
@@ -49,9 +47,7 @@ describe('virtual-module-mapping: stories context leaves node_modules to Rspack'
     expect(mod).not.toMatch(/webpackExclude:/)
   })
 
-  // `storybook dev` uses the pipelined/lazy import form — it must stay
-  // upstream-shaped there too.
-  it('also leaves the development (lazy) importFn untouched', async () => {
+  it('also leaves the development importFn untouched', async () => {
     const mod = await getStoriesModule(
       createOptions(storiesConfig, 'DEVELOPMENT'),
     )
@@ -74,10 +70,82 @@ describe('virtual-module-mapping: stories context leaves node_modules to Rspack'
   })
 })
 
+describe('virtual-module-mapping: direct story imports (#690)', () => {
+  it('does not embed importPipeline in development mode', async () => {
+    const mod = await getStoriesModule(
+      createOptions(storiesConfig, 'DEVELOPMENT'),
+    )
+
+    expect(mod).toContain('const pipeline = (x) => x();')
+    expect(mod).not.toContain('importPipeline')
+  })
+
+  it('does not leak an unhandled rejection or poison later imports when a story import rejects', async () => {
+    const mod = await getStoriesModule(
+      createOptions(storiesConfig, 'DEVELOPMENT'),
+    )
+    const storyDir = `./${relative(
+      process.cwd(),
+      resolve(fixtureDir, 'stories'),
+    ).replaceAll('\\', '/')}`
+    const missingStory = `${storyDir}/Design.stories.tsx`
+    const existingStory = `${storyDir}/Existing.stories.tsx`
+
+    // Evaluate the generated module body with a controllable dynamic import stub
+    // so the test exercises the exact `pipeline` / `importFn` emitted for dev.
+    const executable = mod
+      .replace(/import\(/g, '__dynamicImport(')
+      .replace(/export async function importFn/, 'async function importFn')
+    const modules = new Map<string, () => Promise<Record<string, unknown>>>([
+      [
+        missingStory,
+        () =>
+          Promise.reject(
+            new Error("Cannot find module './Design.stories.tsx'"),
+          ),
+      ],
+      [
+        existingStory,
+        () => Promise.resolve({ default: { title: 'Existing' } }),
+      ],
+    ])
+    const importFn = runInNewContext(`${executable}\nimportFn;`, {
+      __dynamicImport: (specifier: string) => {
+        const loader = modules.get(specifier)
+        return loader
+          ? loader()
+          : Promise.reject(new Error(`Unexpected import: ${specifier}`))
+      },
+    }) as (path: string) => Promise<Record<string, unknown> | undefined>
+
+    const unhandled: unknown[] = []
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason)
+    }
+    process.on('unhandledRejection', onUnhandled)
+
+    try {
+      await expect(importFn(missingStory)).rejects.toThrow(
+        "Cannot find module './Design.stories.tsx'",
+      )
+
+      // Flush macrotask/microtask turns so any detached rejection fires before checking.
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(unhandled).toEqual([])
+
+      await expect(importFn(existingStory)).resolves.toEqual({
+        default: { title: 'Existing' },
+      })
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+    }
+  })
+})
+
 describe('virtual-module-mapping: config entry imports', () => {
   it('substitutes the csf import with the builder-context path and keeps externalized imports bare', async () => {
     const options = createOptions()
-    const { virtualModules, entries } = await getVirtualModules(options, false)
+    const { virtualModules, entries } = await getVirtualModules(options)
     const entry = virtualModules[entries[0]]
 
     expect(entry).toBeDefined()

@@ -104,7 +104,9 @@
     {
       "upstream": "code/builders/builder-webpack5/src/preview/virtual-module-mapping.ts",
       "local": "packages/builder-rsbuild/src/preview/virtual-module-mapping.ts",
-      "intentionalDivergences": []
+      "intentionalDivergences": [
+        "Always passes `needPipelinedImport: false` instead of gating on webpack < 5.101.3: Rspack's `Compiler::rebuild_inner` unconditionally calls `compile_done -> emit_assets` before JS `Watching` checks `invalid`, so webpack#15541 does not apply to any supported Rspack version"
+      ]
     },
     {
       "upstream": "code/builders/builder-webpack5/src/preview/preview-filename.ts",

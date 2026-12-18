@@ -369,8 +369,13 @@ describe('iframe-rsbuild.config', () => {
   }
 
   it('uses entries:false when lazyCompilation is unset', async () => {
-    const { rspackConfig } = await runRspackTool('unset')
+    const { rspackConfig, virtualModules } = await runRspackTool('unset')
+    const storiesModule =
+      virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
+
     expect(rspackConfig.lazyCompilation).toEqual({ entries: false })
+    expect(storiesModule).toContain('const pipeline = (x) => x();')
+    expect(storiesModule).not.toContain('const importPipeline =')
   })
 
   it('disables lazyCompilation when set to false', async () => {
@@ -379,8 +384,13 @@ describe('iframe-rsbuild.config', () => {
   })
 
   it('passes through lazyCompilation when set to true', async () => {
-    const { rspackConfig } = await runRspackTool(true)
+    const { rspackConfig, virtualModules } = await runRspackTool(true)
+    const storiesModule =
+      virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
+
     expect(rspackConfig.lazyCompilation).toBe(true)
+    expect(storiesModule).toContain('const pipeline = (x) => x();')
+    expect(storiesModule).not.toContain('const importPipeline =')
   })
 
   it('passes through lazyCompilation options object', async () => {
@@ -388,7 +398,7 @@ describe('iframe-rsbuild.config', () => {
     expect(rspackConfig.lazyCompilation).toEqual({ entries: true })
   })
 
-  it('disables pipelined imports when MSW disables default lazyCompilation', async () => {
+  it('disables default lazyCompilation when MSW is active', async () => {
     const mswStaticDir = resolve(fixtureDir, 'msw-active/public')
     const { rspackConfig, virtualModules } = await runRspackTool('unset', [
       mswStaticDir,
