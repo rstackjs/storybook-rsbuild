@@ -79,35 +79,28 @@ const resolveLazyCompilation = async (
   builderOptions: BuilderOptions,
   isProd: boolean,
   shouldDisableDevFeatures: boolean,
-) => {
-  let lazyCompilationConfig: Rspack.Configuration['lazyCompilation']
-
-  if (!isProd) {
-    if (shouldDisableDevFeatures) {
-      lazyCompilationConfig = false
-    } else if (builderOptions.lazyCompilation !== undefined) {
-      lazyCompilationConfig = builderOptions.lazyCompilation
-    } else if (await isMswActive(options)) {
-      // https://storybook.rsbuild.rs/guide/troubleshooting#msw-integration-and-lazy-compilation
-      lazyCompilationConfig = false
-      logger.warn(dedent`
-        Detected mockServiceWorker.js in staticDirs. Lazy compilation has been disabled
-        automatically to avoid a Service Worker race that can leave the preview iframe
-        blank on cold story loads. Set \`lazyCompilation\` explicitly in your builder
-        options to override.
-      `)
-    } else {
-      lazyCompilationConfig = {
-        entries: false,
-      }
-    }
+): Promise<Rspack.Configuration['lazyCompilation']> => {
+  if (isProd) {
+    return undefined
+  }
+  if (shouldDisableDevFeatures) {
+    return false
+  }
+  if (builderOptions.lazyCompilation !== undefined) {
+    return builderOptions.lazyCompilation
+  }
+  if (await isMswActive(options)) {
+    // https://storybook.rsbuild.rs/guide/troubleshooting#msw-integration-and-lazy-compilation
+    logger.warn(dedent`
+      Detected mockServiceWorker.js in staticDirs. Lazy compilation has been disabled
+      automatically to avoid a Service Worker race that can leave the preview iframe
+      blank on cold story loads. Set \`lazyCompilation\` explicitly in your builder
+      options to override.
+    `)
+    return false
   }
 
-  return {
-    lazyCompilationConfig,
-    isLazyCompilationActive:
-      lazyCompilationConfig !== undefined && lazyCompilationConfig !== false,
-  }
+  return { entries: false }
 }
 
 // Resolve `webpackAddons` like Storybook resolves `addons` (e.g. `@storybook/addon-coverage` -> its
@@ -197,13 +190,12 @@ export default async (
   const shouldDisableDevFeatures =
     process.env.SB_RSBUILD_TEST_MINIMAL_DEV === 'true'
 
-  const { lazyCompilationConfig, isLazyCompilationActive } =
-    await resolveLazyCompilation(
-      options,
-      builderOptions,
-      isProd,
-      shouldDisableDevFeatures,
-    )
+  const lazyCompilationConfig = await resolveLazyCompilation(
+    options,
+    builderOptions,
+    isProd,
+    shouldDisableDevFeatures,
+  )
 
   const shouldDisableHmr = shouldDisableDevFeatures
 
@@ -219,7 +211,7 @@ export default async (
   }
 
   const { virtualModules: virtualModuleMapping, entries: dynamicEntries } =
-    await getVirtualModules(options, isLazyCompilationActive)
+    await getVirtualModules(options)
 
   const { content } = await loadConfig({
     cwd: workingDir,

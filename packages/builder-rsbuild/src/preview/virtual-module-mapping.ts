@@ -9,10 +9,7 @@ import {
 import type { Options, PreviewAnnotation } from 'storybook/internal/types'
 import { toImportFn } from '../../compiled/@storybook/core-webpack'
 
-export const getVirtualModules = async (
-  options: Options,
-  isLazyCompilationActive: boolean,
-) => {
+export const getVirtualModules = async (options: Options) => {
   const virtualModules: Record<string, string> = {}
   const workingDir = process.cwd()
   const nonNormalizedStories = await options.presets.apply('stories', [])
@@ -46,10 +43,15 @@ export const getVirtualModules = async (
   const storiesFilename = 'storybook-stories.js'
   const storiesPath = resolve(join(workingDir, storiesFilename))
 
-  // TODO: Add the upstream builder-webpack5 semver gate for webpack issue #15541
-  // once the Rspack version containing the equivalent fix is identified.
+  // Upstream enables pipelined imports only for webpack < 5.101.3 to work around
+  // webpack#15541 (skipped emitAssets when Watching.invalid is set during a build).
+  // Rspack's Rust Compiler::rebuild_inner always runs compile_done -> emit_assets
+  // before JS Watching checks `invalid`, so no supported Rspack version needs it;
+  // keeping the pipeline off also avoids @storybook/core-webpack's importPipeline
+  // leaking an unhandled rejection and poisoning its gate when an import rejects (#690).
+  // https://github.com/storybookjs/storybook/blob/b0012f7266c6aedad17144c8b169159ed8b453f1/code/builders/builder-webpack5/src/preview/virtual-module-mapping.ts#L53-L64
   virtualModules[storiesPath] = toImportFn(stories, {
-    needPipelinedImport: isLazyCompilationActive,
+    needPipelinedImport: false,
   })
   // Resolve csf from the builder's own storybook copy, not the user's project root.
   // https://github.com/storybookjs/storybook/blob/b484eaf1449a7dfcddb0599deba1f873efe9fb59/code/builders/builder-webpack5/src/preview/virtual-module-mapping.ts#L65-L69

@@ -388,18 +388,23 @@ describe('iframe-rsbuild.config', () => {
     expect(rspackConfig.lazyCompilation).toEqual({ entries: true })
   })
 
-  it('disables pipelined imports when MSW disables default lazyCompilation', async () => {
+  it('disables default lazyCompilation when MSW is active', async () => {
     const mswStaticDir = resolve(fixtureDir, 'msw-active/public')
-    const { rspackConfig, virtualModules } = await runRspackTool('unset', [
-      mswStaticDir,
-    ])
-    const storiesModule =
-      virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
-
+    const { rspackConfig } = await runRspackTool('unset', [mswStaticDir])
     expect(rspackConfig.lazyCompilation).toBe(false)
-    expect(storiesModule).toContain('const pipeline = (x) => x();')
-    expect(storiesModule).not.toContain('const importPipeline =')
   })
+
+  it.each(['unset', true, false] as const)(
+    'uses direct story imports when lazyCompilation is %s',
+    async (lazyCompilation) => {
+      const { virtualModules } = await runRspackTool(lazyCompilation)
+      const storiesModule =
+        virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
+
+      expect(storiesModule).toContain('const pipeline = (x) => x();')
+      expect(storiesModule).not.toContain('const importPipeline =')
+    },
+  )
 
   it('handles bare Markdown imports as source assets', async () => {
     const { addRules } = await runRspackTool(false)
