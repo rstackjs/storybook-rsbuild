@@ -1,4 +1,5 @@
 import { relative, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'rstack/test'
 import type { Options } from 'storybook/internal/types'
@@ -70,6 +71,24 @@ describe('virtual-module-mapping: stories context leaves node_modules to Rspack'
   })
 })
 
+const loadGeneratedImportFn = (
+  mod: string,
+  loaders: Record<string, () => Promise<Record<string, unknown>>>,
+) => {
+  // Evaluate the generated module body with a controllable dynamic import stub
+  // so the test exercises the exact `pipeline` / `importFn` emitted for dev.
+  const executable = mod
+    .replace(/import\(/g, '__dynamicImport(')
+    .replace(/export async function importFn/, 'async function importFn')
+
+  return runInNewContext(`${executable}\nimportFn;`, {
+    __dynamicImport: (specifier: string) =>
+      Object.hasOwn(loaders, specifier)
+        ? loaders[specifier]()
+        : Promise.reject(new Error(`Unexpected import: ${specifier}`)),
+  }) as (path: string) => Promise<Record<string, unknown> | undefined>
+}
+
 describe('virtual-module-mapping: direct story imports (#690)', () => {
   it('does not embed importPipeline in development mode', async () => {
     const mod = await getStoriesModule(
@@ -90,33 +109,12 @@ describe('virtual-module-mapping: direct story imports (#690)', () => {
     ).replaceAll('\\', '/')}`
     const missingStory = `${storyDir}/Design.stories.tsx`
     const existingStory = `${storyDir}/Existing.stories.tsx`
-
-    // Evaluate the generated module body with a controllable dynamic import stub
-    // so the test exercises the exact `pipeline` / `importFn` emitted for dev.
-    const executable = mod
-      .replace(/import\(/g, '__dynamicImport(')
-      .replace(/export async function importFn/, 'async function importFn')
-    const modules = new Map<string, () => Promise<Record<string, unknown>>>([
-      [
-        missingStory,
-        () =>
-          Promise.reject(
-            new Error("Cannot find module './Design.stories.tsx'"),
-          ),
-      ],
-      [
-        existingStory,
-        () => Promise.resolve({ default: { title: 'Existing' } }),
-      ],
-    ])
-    const importFn = runInNewContext(`${executable}\nimportFn;`, {
-      __dynamicImport: (specifier: string) => {
-        const loader = modules.get(specifier)
-        return loader
-          ? loader()
-          : Promise.reject(new Error(`Unexpected import: ${specifier}`))
-      },
-    }) as (path: string) => Promise<Record<string, unknown> | undefined>
+    const importFn = loadGeneratedImportFn(mod, {
+      [missingStory]: () =>
+        Promise.reject(new Error("Cannot find module './Design.stories.tsx'")),
+      [existingStory]: () =>
+        Promise.resolve({ default: { title: 'Existing' } }),
+    })
 
     const unhandled: unknown[] = []
     const onUnhandled = (reason: unknown) => {
@@ -130,7 +128,7 @@ describe('virtual-module-mapping: direct story imports (#690)', () => {
       )
 
       // Flush macrotask/microtask turns so any detached rejection fires before checking.
-      await new Promise((resolve) => setTimeout(resolve, 0))
+      await delay(0)
       expect(unhandled).toEqual([])
 
       await expect(importFn(existingStory)).resolves.toEqual({

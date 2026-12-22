@@ -369,13 +369,8 @@ describe('iframe-rsbuild.config', () => {
   }
 
   it('uses entries:false when lazyCompilation is unset', async () => {
-    const { rspackConfig, virtualModules } = await runRspackTool('unset')
-    const storiesModule =
-      virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
-
+    const { rspackConfig } = await runRspackTool('unset')
     expect(rspackConfig.lazyCompilation).toEqual({ entries: false })
-    expect(storiesModule).toContain('const pipeline = (x) => x();')
-    expect(storiesModule).not.toContain('const importPipeline =')
   })
 
   it('disables lazyCompilation when set to false', async () => {
@@ -384,13 +379,8 @@ describe('iframe-rsbuild.config', () => {
   })
 
   it('passes through lazyCompilation when set to true', async () => {
-    const { rspackConfig, virtualModules } = await runRspackTool(true)
-    const storiesModule =
-      virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
-
+    const { rspackConfig } = await runRspackTool(true)
     expect(rspackConfig.lazyCompilation).toBe(true)
-    expect(storiesModule).toContain('const pipeline = (x) => x();')
-    expect(storiesModule).not.toContain('const importPipeline =')
   })
 
   it('passes through lazyCompilation options object', async () => {
@@ -400,16 +390,21 @@ describe('iframe-rsbuild.config', () => {
 
   it('disables default lazyCompilation when MSW is active', async () => {
     const mswStaticDir = resolve(fixtureDir, 'msw-active/public')
-    const { rspackConfig, virtualModules } = await runRspackTool('unset', [
-      mswStaticDir,
-    ])
-    const storiesModule =
-      virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
-
+    const { rspackConfig } = await runRspackTool('unset', [mswStaticDir])
     expect(rspackConfig.lazyCompilation).toBe(false)
-    expect(storiesModule).toContain('const pipeline = (x) => x();')
-    expect(storiesModule).not.toContain('const importPipeline =')
   })
+
+  it.each(['unset', true, false] as const)(
+    'uses direct story imports when lazyCompilation is %s',
+    async (lazyCompilation) => {
+      const { virtualModules } = await runRspackTool(lazyCompilation)
+      const storiesModule =
+        virtualModules[resolve(process.cwd(), 'storybook-stories.js')]
+
+      expect(storiesModule).toContain('const pipeline = (x) => x();')
+      expect(storiesModule).not.toContain('const importPipeline =')
+    },
+  )
 
   it('handles bare Markdown imports as source assets', async () => {
     const { addRules } = await runRspackTool(false)
