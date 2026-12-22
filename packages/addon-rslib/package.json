@@ -1,6 +1,6 @@
 {
   "name": "storybook-addon-rslib",
-  "version": "4.0.1",
+  "version": "4.0.2",
   "description": "Storybook addon for loading configuration of Rslib",
   "keywords": [
     "storybook",
