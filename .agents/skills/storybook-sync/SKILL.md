@@ -74,7 +74,7 @@ A wrong skip is the most expensive mistake this workflow can make: the next run 
 
 ## Workflow
 
-`<skill-dir>` below means `.agents/skills/storybook-sync` (use an absolute path when the command is copied into a subagent prompt). Shell variables do not persist between tool calls: run each step's commands in one shell, or re-inline the values (including `REPORT_NAME`, which steps 4 and 5 reuse). Snippets are bash (process substitution, `$'\t'`); run them under `bash`, not the login shell.
+`<skill-dir>` below means `.agents/skills/storybook-sync` (use an absolute path when the command is copied into a subagent prompt). Shell variables do not persist between tool calls: run each step's commands in one shell, or re-inline the values (including `REPORT_NAME`, which steps 4–6 reuse). Snippets are bash (process substitution, `$'\t'`); run them under `bash`, not the login shell.
 
 Every run covers the range from ANCHOR through TARGET on upstream `next`. Both ends are git refs (tag or sha, treated identically) and must be reachable from `origin/next`: patch tags live on `main` via cherry-picks; their source commits are on `next`. The anchor is the last commit the previous report covered, so the range excludes it (`ANCHOR..TARGET`).
 
@@ -298,9 +298,13 @@ Don't add a "Next sync" / how-to-rerun section to the report body. Re-running th
 
 Never describe the range by author dates — the range is defined by reachability, and long-lived branches merged after the anchor carry author dates that predate it.
 
-### 5. Offer to create an issue
+### 5. Adversarial verification
 
-After writing the report, ask the user if they want to publish it as a GitHub issue in this repository. If yes, create the issue using `gh`:
+When step 2 found commits, spawn a fresh, read-only adversarial subagent to falsify `$REPORT_NAME` against `~/.cache/storybook-upstream` (`<TARGET_SHA>`), the local repo, and `.agents/skills/storybook-check/manifest.json` — including the net diff (`$ANCHOR_SHA..$TARGET_SHA`) over watched and manifest paths to catch anything `--no-merges` or `fetch_upstream.sh`'s `PATHS` missed. Re-verify its findings, fix confirmed errors in `$REPORT_NAME` in place, and carry debatable calls into step 6.
+
+### 6. Offer to create an issue
+
+After verifying the report, ask the user if they want to publish it as a GitHub issue in this repository. If yes, create the issue using `gh`:
 
 ```bash
 gh issue create --title "<TITLE>" --body-file "$REPORT_NAME" --label "storybook sync report"
