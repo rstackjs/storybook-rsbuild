@@ -150,3 +150,6 @@ compiled/
 
 # Storybook scripts
 /code/bench
+
+# Storybook 11.1+ auto-generates .storybook/storybook.lock during local sandbox dev/build runs
+sandboxes/**/.storybook/storybook.lock
