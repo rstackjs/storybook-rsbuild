@@ -192,6 +192,57 @@ describe('next/link mock', () => {
     ).toBe('/users/123?tab=profile#bio')
   })
 
+  it('encodes multiple colons in auth and multiple `#` characters in search and pathname', () => {
+    // Only the first `:` separates username and password; subsequent colons
+    // in the password stay percent-encoded (matching Next formatUrl and WHATWG URL).
+    expect(
+      renderHref({
+        href: {
+          protocol: 'http',
+          auth: 'user:p:a:s',
+          host: 'example.com',
+          pathname: '/docs',
+        },
+      }),
+    ).toBe('http://user:p%3Aa%3As@example.com/docs')
+    expect(
+      renderHref({
+        href: {
+          protocol: 'http',
+          auth: ':pass:2',
+          host: 'example.com',
+        },
+      }),
+    ).toBe('http://:pass%3A2@example.com')
+    expect(
+      renderHref({
+        href: {
+          protocol: 'http',
+          auth: 'user%3Aname',
+          host: 'example.com',
+        },
+      }),
+    ).toBe('http://user%253Aname@example.com')
+    // Escape every `#` in `search` and `pathname` while keeping the real `hash`.
+    expect(
+      renderHref({
+        href: {
+          pathname: '/search#a#b',
+          search: '?q=x#y#z',
+          hash: 'top#end',
+        },
+      }),
+    ).toBe('/search%23a%23b?q=x%23y%23z#top#end')
+    expect(
+      renderHref({
+        href: {
+          pathname: '/search',
+          search: 'q=one#two#three',
+        },
+      }),
+    ).toBe('/search?q=one%23two%23three')
+  })
+
   it('calls onClick before preventing default', () => {
     let defaultPreventedWhenHandlerRan: boolean | undefined
     const onClick = rs.fn((e: React.MouseEvent<HTMLAnchorElement>) => {

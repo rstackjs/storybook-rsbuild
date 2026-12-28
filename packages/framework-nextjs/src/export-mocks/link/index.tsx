@@ -49,7 +49,16 @@ function formatUrlObject(urlObj: Record<string, any> | URL): string {
   let query = urlObj.query || ''
   let host: string | false = false
 
-  auth = auth ? `${encodeURIComponent(auth).replace(/%3A/i, ':')}@` : ''
+  if (auth) {
+    const rawAuth = String(auth)
+    const colonIndex = rawAuth.indexOf(':')
+    auth =
+      colonIndex === -1
+        ? `${encodeURIComponent(rawAuth)}@`
+        : `${encodeURIComponent(rawAuth.slice(0, colonIndex))}:${encodeURIComponent(rawAuth.slice(colonIndex + 1))}@`
+  } else {
+    auth = ''
+  }
 
   if (urlObj.host) {
     host = auth + urlObj.host
@@ -81,7 +90,7 @@ function formatUrlObject(urlObj: Record<string, any> | URL): string {
   if (search && search[0] !== '?') search = `?${search}`
 
   pathname = pathname.replace(/[?#]/g, encodeURIComponent)
-  search = search.replace('#', '%23')
+  search = search.replace(/#/g, '%23')
 
   return `${protocol}${host}${pathname}${search}${hash}`
 }
