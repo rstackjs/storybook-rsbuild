@@ -59,6 +59,8 @@ const getAnchorOnClick = (
 describe('next/link mock', () => {
   const originalTrailingSlash = process.env.__NEXT_TRAILING_SLASH
   const originalManualTrailingSlash = process.env.__NEXT_MANUAL_TRAILING_SLASH
+  const originalBasePath = process.env.__NEXT_ROUTER_BASEPATH
+  const originalManualBasePath = process.env.__NEXT_MANUAL_CLIENT_BASE_PATH
 
   afterEach(() => {
     if (originalTrailingSlash === undefined) {
@@ -70,6 +72,16 @@ describe('next/link mock', () => {
       delete process.env.__NEXT_MANUAL_TRAILING_SLASH
     } else {
       process.env.__NEXT_MANUAL_TRAILING_SLASH = originalManualTrailingSlash
+    }
+    if (originalBasePath === undefined) {
+      delete process.env.__NEXT_ROUTER_BASEPATH
+    } else {
+      process.env.__NEXT_ROUTER_BASEPATH = originalBasePath
+    }
+    if (originalManualBasePath === undefined) {
+      delete process.env.__NEXT_MANUAL_CLIENT_BASE_PATH
+    } else {
+      process.env.__NEXT_MANUAL_CLIENT_BASE_PATH = originalManualBasePath
     }
   })
 
@@ -471,6 +483,90 @@ describe('next/link mock', () => {
         }),
       ).toBe('https://example.com/about')
       expect(renderHref({ href: '#section' })).toBe('#section')
+    })
+  })
+
+  describe('basePath', () => {
+    it('prefixes relative internal links with __NEXT_ROUTER_BASEPATH and enforces segment boundary for onNavigate', () => {
+      process.env.__NEXT_ROUTER_BASEPATH = '/docs'
+
+      expect(renderHref({ href: '/about' })).toBe('/docs/about')
+      expect(renderHref({ href: '/about?tab=1#top' })).toBe(
+        '/docs/about?tab=1#top',
+      )
+      expect(renderHref({ href: '/' })).toBe('/docs')
+      expect(renderHref({ href: 'https://example.com/about' })).toBe(
+        'https://example.com/about',
+      )
+
+      const originalLocation = globalThis.location
+      Object.defineProperty(globalThis, 'location', {
+        value: {
+          href: 'http://localhost:6006/iframe.html',
+          origin: 'http://localhost:6006',
+          protocol: 'http:',
+        },
+        configurable: true,
+        writable: true,
+      })
+
+      try {
+        // Internal relative `/about` and same-origin `/docs` or `/docs/page` trigger onNavigate
+        for (const href of [
+          '/about',
+          'http://localhost:6006/docs',
+          'http://localhost:6006/docs/page',
+        ]) {
+          const onNavigate = rs.fn()
+          const event = makeClickEvent()
+          getAnchorOnClick({ href, onNavigate })(event)
+          expect(event.defaultPrevented).toBe(true)
+          expect(onNavigate).toHaveBeenCalledTimes(1)
+        }
+
+        // Same-origin `/docs2` and `/about` outside basePath MUST NOT match `/docs`
+        for (const href of [
+          'http://localhost:6006/docs2',
+          'http://localhost:6006/about',
+        ]) {
+          const onNavigate = rs.fn()
+          const event = makeClickEvent()
+          getAnchorOnClick({ href, onNavigate })(event)
+          expect(event.defaultPrevented).toBe(true)
+          expect(onNavigate).not.toHaveBeenCalled()
+        }
+
+        // Manual client basePath mode: no auto-prefix; `/docs/page` fires, `/docs2` does not
+        process.env.__NEXT_MANUAL_CLIENT_BASE_PATH = 'true'
+        expect(renderHref({ href: '/docs/page' })).toBe('/docs/page')
+        expect(renderHref({ href: '/docs2' })).toBe('/docs2')
+
+        const onNavigateManualOk = rs.fn()
+        getAnchorOnClick({
+          href: '/docs/page',
+          onNavigate: onNavigateManualOk,
+        })(makeClickEvent())
+        expect(onNavigateManualOk).toHaveBeenCalledTimes(1)
+
+        const onNavigateManualOutside = rs.fn()
+        const outsideEvent = makeClickEvent()
+        getAnchorOnClick({
+          href: '/docs2',
+          onNavigate: onNavigateManualOutside,
+        })(outsideEvent)
+        expect(outsideEvent.defaultPrevented).toBe(true)
+        expect(onNavigateManualOutside).not.toHaveBeenCalled()
+      } finally {
+        if (originalLocation === undefined) {
+          delete (globalThis as { location?: Location }).location
+        } else {
+          Object.defineProperty(globalThis, 'location', {
+            value: originalLocation,
+            configurable: true,
+            writable: true,
+          })
+        }
+      }
     })
   })
 })

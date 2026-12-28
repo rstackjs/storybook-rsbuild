@@ -14,6 +14,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { afterEach, beforeEach, describe, expect, it, rs } from 'rstack/test'
 import { logger } from 'storybook/internal/node-logger'
 import { rsbuildFinal } from '../src/preset'
@@ -337,12 +338,12 @@ describe('framework-nextjs Rsbuild preset integration', () => {
     expect(builtJs).toMatch(/static\/image\/pixel\.png/)
   })
 
-  it('M7: wires real images.loaderFile end-to-end through sb-original/next-image-loader', async () => {
+  it('M7: wires real images.loaderFile end-to-end through sb-original/next-image-loader and executes getImageProps', async () => {
     const dir = makeTempDir('sb-next-loader-file-')
     writeFileSync(join(dir, 'package.json'), '{"name":"loader-app"}\n')
     writeFileSync(
       join(dir, 'cdn-loader.js'),
-      `export default function cdnLoader({ src, width }) {\n  return 'https://cdn.custom.test' + src + '?cdnw=' + width\n}\n`,
+      `export default function cdnLoader({ src, width, quality }) {\n  return 'https://cdn.custom.test' + src + '?cdnw=' + width + '&q=' + (quality || 75)\n}\n`,
     )
     writeFileSync(
       join(dir, 'next.config.mjs'),
@@ -352,17 +353,102 @@ describe('framework-nextjs Rsbuild preset integration', () => {
     const entry = join(dir, 'index.tsx')
     writeFileSync(
       entry,
-      `import Image, { getImageProps } from 'next/image'\nexport const props = getImageProps({ src: '/hero.png', alt: 'Hero', width: 200, height: 100 })\nexport { Image }\n`,
+      `import Image, { getImageProps } from 'next/image'
+globalThis.__SB_IMAGE_PROPS__ = getImageProps({ src: '/hero.png', alt: 'Hero', width: 200, height: 100 })
+export { Image }
+`,
     )
 
     const builtJs = await buildFixture({
       cwd: dir,
       entryFile: entry,
       distDir: join(dir, 'dist'),
+      baseConfig: {
+        performance: {
+          chunkSplit: {
+            strategy: 'all-in-one',
+          },
+        },
+      },
     })
 
-    expect(builtJs).toContain('https://cdn.custom.test')
-    expect(builtJs).toContain('?cdnw=')
+    const sandbox: Record<string, any> = {
+      console,
+      document: {
+        documentElement: { dataset: {}, removeAttribute: () => {} },
+        getElementsByTagName: () => [],
+      },
+      process: { env: {} },
+    }
+    sandbox.globalThis = sandbox
+    sandbox.window = sandbox
+    sandbox.self = sandbox
+    runInNewContext(builtJs, sandbox)
+
+    const result = sandbox.__SB_IMAGE_PROPS__ as {
+      props: { src: string; srcSet?: string; width?: number; height?: number }
+    }
+    expect(result?.props?.src).toBe(
+      'https://cdn.custom.test/hero.png?cdnw=640&q=75',
+    )
+    expect(result?.props?.srcSet).toContain(
+      'https://cdn.custom.test/hero.png?cdnw=256&q=75 1x',
+    )
+    expect(result?.props?.srcSet).toContain(
+      'https://cdn.custom.test/hero.png?cdnw=640&q=75 2x',
+    )
+  })
+
+  it('M2: runs PostCSS preflight against final api.context.rootPath when user rsbuildFinal overrides root', async () => {
+    const outer = makeTempDir('sb-next-final-root-')
+    const cwdDir = join(outer, 'host')
+    const overriddenRoot = join(outer, 'custom-root')
+    mkdirSync(cwdDir, { recursive: true })
+    mkdirSync(overriddenRoot, { recursive: true })
+
+    writeFileSync(join(cwdDir, 'package.json'), '{"name":"host"}\n')
+    writeFileSync(join(cwdDir, 'next.config.mjs'), 'export default {}\n')
+    setupNodeModules(cwdDir)
+
+    writeFileSync(
+      join(overriddenRoot, 'package.json'),
+      '{"name":"custom-root"}\n',
+    )
+    const badPostcss = join(overriddenRoot, 'postcss.config.mjs')
+    writeFileSync(
+      badPostcss,
+      `export default { plugins: ['@tailwindcss/postcss'] }\n`,
+    )
+    const entry = join(overriddenRoot, 'index.ts')
+    writeFileSync(entry, 'export const ok = true\n')
+
+    const prevCwd = process.cwd()
+    process.chdir(cwdDir)
+    try {
+      const frameworkConfig = await rsbuildFinal(
+        {
+          root: cwdDir,
+          source: { entry: { index: entry } },
+        },
+        makePresetOptions({ configType: 'PRODUCTION' }),
+      )
+
+      // Simulate user `.storybook/main.ts` `rsbuildFinal` changing `root`
+      // after `framework-nextjs`'s `rsbuildFinal` already returned.
+      const userFinalConfig = mergeRsbuildConfig(frameworkConfig as any, {
+        root: overriddenRoot,
+      })
+      const rsbuild = await createRsbuild({
+        cwd: cwdDir,
+        rsbuildConfig: userFinalConfig,
+      })
+
+      await expect(rsbuild.initConfigs()).rejects.toThrow(
+        new RegExp(`Unsupported PostCSS config syntax in.*custom-root`),
+      )
+    } finally {
+      process.chdir(prevCwd)
+    }
   })
 
   it('M2: resolves relative nextConfigPath against cwd in a two-root monorepo layout', async () => {

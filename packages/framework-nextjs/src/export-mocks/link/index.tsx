@@ -136,10 +136,55 @@ const normalizePathTrailingSlash = (path: string) => {
   return `${removeTrailingSlash(pathname)}${query}${hash}`
 }
 
+const isAbsoluteUrl = (url: string) =>
+  ABSOLUTE_SCHEME_RE.test(url) || url.startsWith('//')
+
+const getBasePath = () =>
+  (process.env.__NEXT_ROUTER_BASEPATH || '').replace(/\/+$/, '')
+
+const addPathPrefix = (path: string, prefix: string) => {
+  if (!path.startsWith('/') || !prefix) {
+    return path
+  }
+  const { pathname, query, hash } = parsePath(path)
+  return `${prefix}${pathname}${query}${hash}`
+}
+
+/**
+ * Mirrors `next/dist/shared/lib/router/utils/path-has-prefix` +
+ * `next/dist/client/has-base-path`: enforces a full path segment boundary so
+ * `/docs2` does not falsely match `basePath = '/docs'`.
+ */
+const hasBasePath = (path: string) => {
+  const basePath = getBasePath()
+  if (!basePath) return true
+  const { pathname } = parsePath(path)
+  return pathname === basePath || pathname.startsWith(`${basePath}/`)
+}
+
+/**
+ * Mirrors `next/dist/client/add-base-path`: prepends `__NEXT_ROUTER_BASEPATH`
+ * to relative root paths unless `__NEXT_MANUAL_CLIENT_BASE_PATH` is set, then
+ * applies trailing-slash normalization.
+ */
+const addBasePath = (path: string) => {
+  if (isAbsoluteUrl(path)) {
+    return path
+  }
+  const prefixed = process.env.__NEXT_MANUAL_CLIENT_BASE_PATH
+    ? path
+    : addPathPrefix(path, getBasePath())
+  return normalizePathTrailingSlash(prefixed)
+}
+
 function isLocalHref(href: unknown): boolean {
   if (typeof href !== 'string') return false
-  const isAbsolute = ABSOLUTE_SCHEME_RE.test(href) || href.startsWith('//')
-  if (!isAbsolute) return true
+  if (!isAbsoluteUrl(href)) {
+    if (process.env.__NEXT_MANUAL_CLIENT_BASE_PATH && href.startsWith('/')) {
+      return hasBasePath(href)
+    }
+    return true
+  }
 
   // Non-HTTP(S) schemes (mailto:, tel:, javascript:, etc.) are never SPA navs.
   if (!/^(?:https?:)?\/\//i.test(href)) {
@@ -152,7 +197,8 @@ function isLocalHref(href: unknown): boolean {
   }
 
   try {
-    return new URL(href, loc.href).origin === loc.origin
+    const resolved = new URL(href, loc.href)
+    return resolved.origin === loc.origin && hasBasePath(resolved.pathname)
   } catch {
     return false
   }
@@ -226,7 +272,7 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
       ? formatUrlObject(resolvedHref)
       : resolvedHref
   const hrefString =
-    typeof rawHref === 'string' ? normalizePathTrailingSlash(rawHref) : rawHref
+    typeof rawHref === 'string' ? addBasePath(rawHref) : rawHref
 
   const navigate = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (e.defaultPrevented) {
@@ -235,7 +281,7 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
     // Always prevent actual iframe navigation in Storybook preview.
     e.preventDefault()
 
-    if (!shouldTriggerClientNavigation(e, hrefString, rest)) {
+    if (!shouldTriggerClientNavigation(e, rawHref, rest)) {
       return
     }
 

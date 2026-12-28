@@ -644,6 +644,8 @@ test.describe(sandbox.name, () => {
     const probe = frame.getByTestId('sc-probe')
     await expect(probe).toBeVisible()
     await expect(probe).toHaveCSS('color', 'rgb(255, 71, 133)')
+    // Verify Next.js SWC `styledComponents` displayName transform ran (not only runtime styles).
+    await expect(probe).toHaveAttribute('class', /StyledComponents.*__Box/)
   })
 
   test('@emotion/styled injects styles into the preview', async ({ page }) => {

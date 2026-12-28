@@ -220,6 +220,9 @@ function buildClientAliases(
   return alias
 }
 
+let activeWorkerGuardCount = 0
+let savedWorkerGuardValue: string | undefined
+
 async function loadNextConfigWithWorkerGuard(
   projectDir: string,
   projectRequire: NodeRequire,
@@ -229,7 +232,12 @@ async function loadNextConfigWithWorkerGuard(
   const loadConfig =
     configMod.default?.default || configMod.default || configMod
 
-  const savedWorker = process.env.__NEXT_PRIVATE_RENDER_WORKER
+  // Reference-count concurrent loads so overlapping `rsbuildFinal` calls never
+  // capture `'defined'` as the saved value and leak it after completion.
+  if (activeWorkerGuardCount === 0) {
+    savedWorkerGuardValue = process.env.__NEXT_PRIVATE_RENDER_WORKER
+  }
+  activeWorkerGuardCount++
 
   // Match upstream `@storybook/nextjs` (`utils.ts`): prevent `loadConfig()`
   // from installing Next.js's global `webpack` require-hook remap.
@@ -238,10 +246,15 @@ async function loadNextConfigWithWorkerGuard(
   try {
     return await loadConfig(phase, projectDir)
   } finally {
-    if (savedWorker === undefined) {
-      delete process.env.__NEXT_PRIVATE_RENDER_WORKER
-    } else {
-      process.env.__NEXT_PRIVATE_RENDER_WORKER = savedWorker
+    activeWorkerGuardCount--
+    if (activeWorkerGuardCount === 0) {
+      const valueToRestore = savedWorkerGuardValue
+      savedWorkerGuardValue = undefined
+      if (valueToRestore === undefined) {
+        delete process.env.__NEXT_PRIVATE_RENDER_WORKER
+      } else {
+        process.env.__NEXT_PRIVATE_RENDER_WORKER = valueToRestore
+      }
     }
   }
 }

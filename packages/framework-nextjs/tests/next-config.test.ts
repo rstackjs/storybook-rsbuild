@@ -381,6 +381,38 @@ export default () => {
     ).rejects.toThrow(/no config file was loaded/)
   })
 
+  it('restores __NEXT_PRIVATE_RENDER_WORKER cleanly across concurrent loadNextBuildData calls', async () => {
+    const fastDir = createFixture({
+      nextConfigMjs: `export default async () => ({ trailingSlash: false })\n`,
+    })
+    const slowDir = createFixture({
+      nextConfigMjs: `export default async () => {
+  await new Promise((resolve) => setTimeout(resolve, 40))
+  return { trailingSlash: true }
+}\n`,
+    })
+
+    const savedWorker = process.env.__NEXT_PRIVATE_RENDER_WORKER
+    delete process.env.__NEXT_PRIVATE_RENDER_WORKER
+    try {
+      const [slowData, fastData] = await Promise.all([
+        loadNextBuildData(slowDir, { dev: true }),
+        loadNextBuildData(fastDir, { dev: true }),
+      ])
+      expect(slowData.defines['process.env.__NEXT_TRAILING_SLASH']).toBe('true')
+      expect(fastData.defines['process.env.__NEXT_TRAILING_SLASH']).toBe(
+        'false',
+      )
+      expect(process.env.__NEXT_PRIVATE_RENDER_WORKER).toBeUndefined()
+    } finally {
+      if (savedWorker === undefined) {
+        delete process.env.__NEXT_PRIVATE_RENDER_WORKER
+      } else {
+        process.env.__NEXT_PRIVATE_RENDER_WORKER = savedWorker
+      }
+    }
+  })
+
   it('sets fallbackNodePolyfills to false when experimental.fallbackNodePolyfills is false', async () => {
     const fixtureDir = createFixture({
       nextConfigMjs: `export default {

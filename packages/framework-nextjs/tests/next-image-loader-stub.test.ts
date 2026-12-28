@@ -273,6 +273,28 @@ describe('next-image-loader-stub', () => {
     )
   })
 
+  it('rejects malformed JPEG SOF segments with length < 7 and caps AVIF box recursion depth', () => {
+    // Malformed JPEG with SOF0 length=2 followed by bytes that would decode as 4x3 if unchecked
+    const badJpeg = Buffer.from('ffd8ffc000020000030004', 'hex')
+    expect(() => runStub('malformed.jpg', badJpeg)).toThrow(
+      /Unsupported or corrupt image file/,
+    )
+
+    // Deeply nested ISOBMFF `ipco` boxes wrapping a valid `ispe` must bail at max depth without stack overflow
+    const ftyp = box('ftyp', Buffer.from('avif\0\0\0\0mif1avif', 'ascii'))
+    const ispeBody = Buffer.alloc(12)
+    ispeBody.writeUInt32BE(64, 4)
+    ispeBody.writeUInt32BE(64, 8)
+    let nested = box('ispe', ispeBody)
+    for (let i = 0; i < 2000; i++) {
+      nested = box('ipco', nested)
+    }
+    const deeplyNestedAvif = Buffer.concat([ftyp, nested])
+    expect(() => runStub('deep.avif', deeplyNestedAvif)).toThrow(
+      /Unsupported or corrupt image file/,
+    )
+  })
+
   it('returns a JSON-escaped bare string export prefixed with public path when disableStaticImages is true', () => {
     const emitted: Array<{ filename: string; content: Buffer }> = []
     const ctx = {

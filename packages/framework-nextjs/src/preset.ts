@@ -176,15 +176,6 @@ export const rsbuildFinal: NonNullable<
       ?.babelRemoveBugfixes,
   )
 
-  // Read-only PostCSS preflight aligned with Rsbuild's rootPath & workspace
-  // boundary (never scans `.storybook/` or outside the workspace).
-  const rsbuildRoot = reactConfig.root
-    ? resolvePath(cwd, reactConfig.root)
-    : cwd
-  await checkPostcssConfig(rsbuildRoot, {
-    env: isDev ? 'development' : 'production',
-  })
-
   const buildData = await loadNextBuildData(projectDir, {
     dev: isDev,
     expectedConfigFile,
@@ -236,6 +227,23 @@ export const rsbuildFinal: NonNullable<
   )
   const userSetTsconfigPath = Boolean(reactConfig.source?.tsconfigPath)
 
+  // Run read-only PostCSS preflight inside an Rsbuild plugin after final
+  // config resolution (`api.context.rootPath`), before `rsbuild:css` calls
+  // `postcss-load-config` in `modifyBundlerChain`, so a user `rsbuildFinal`
+  // overriding `root` is always respected.
+  const postcssPreflightPlugin = {
+    name: 'storybook-nextjs:postcss-preflight',
+    setup(api: any) {
+      let checked = false
+      api.modifyRsbuildConfig(async (rsbuildConfig: any) => {
+        if (checked) return rsbuildConfig
+        checked = true
+        await checkPostcssConfig(api.context.rootPath)
+        return rsbuildConfig
+      })
+    },
+  }
+
   const hasNodePolyfillPlugin =
     Array.isArray(reactConfig.plugins) &&
     reactConfig.plugins.some(
@@ -245,8 +253,9 @@ export const rsbuildFinal: NonNullable<
         'name' in p &&
         p.name === PLUGIN_NODE_POLYFILL_NAME,
     )
-  const extraPlugins =
-    buildData.fallbackNodePolyfills && !hasNodePolyfillPlugin
+  const extraPlugins = [
+    postcssPreflightPlugin,
+    ...(buildData.fallbackNodePolyfills && !hasNodePolyfillPlugin
       ? [
           pluginNodePolyfill({
             // `storybook-builder-rsbuild` already registers `process` via
@@ -262,10 +271,11 @@ export const rsbuildFinal: NonNullable<
             protocolImports: false,
           }),
         ]
-      : []
+      : []),
+  ]
 
   return mergeRsbuildConfig(reactConfig, {
-    ...(extraPlugins.length > 0 ? { plugins: extraPlugins } : {}),
+    plugins: extraPlugins,
     source: {
       define: nextDefines,
       ...(transpileInclude.length > 0 ? { include: transpileInclude } : {}),

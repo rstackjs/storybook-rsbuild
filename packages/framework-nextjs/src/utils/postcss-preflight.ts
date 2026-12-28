@@ -51,8 +51,11 @@ function isFileSync(filePath: string): boolean {
 }
 
 /**
- * Mirrors `@rsbuild/core`'s `findWorkspaceRoot(root)` so PostCSS preflight
- * searches the exact same workspace boundary as Rsbuild's `loadUserPostcssrc`.
+ * Mirrors `@rsbuild/core` >= 2.3's `findWorkspaceRoot(root)` so PostCSS
+ * preflight stops at the workspace root boundary (note: `@rsbuild/core` 2.2.x
+ * did not pass `stopDir` to `postcss-load-config`, falling back to `lilconfig`'s
+ * `os.homedir()` stop boundary; stopping at workspace root prevents scanning
+ * unrelated ancestor configs outside the workspace).
  */
 export function findWorkspaceRoot(root: string): string {
   const start = resolve(root)
@@ -147,6 +150,16 @@ export function findPostcssConfig(
         continue
       }
 
+      // Match `lilconfig`'s `ignoreEmptySearchPlaces: true` default: skip empty
+      // or whitespace-only PostCSS config files and continue searching.
+      try {
+        if (readFileSync(candidate, 'utf8').trim() === '') {
+          continue
+        }
+      } catch {
+        continue
+      }
+
       return candidate
     }
 
@@ -202,9 +215,58 @@ function formatObjectSyntaxFix(
   return `${exportPrefix}\n  plugins: {\n${jsEntries}\n  },\n}`
 }
 
+function stripJsStringsAndComments(source: string): string {
+  return source.replace(
+    /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (match) => {
+      if (match.startsWith('//') || match.startsWith('/*')) return ' '
+      if (match === "'plugins'" || match === '"plugins"') return 'plugins'
+      return '""'
+    },
+  )
+}
+
+/**
+ * Returns true when a JS/TS PostCSS config statically proves `plugins` is only
+ * ever written as object-literal syntax (`plugins: { ... }`), avoiding
+ * executing valid object configs (including ones with `content: [...]` arrays)
+ * twice before Rsbuild loads them.
+ */
+function isStaticallyObjectPluginsConfig(source: string): boolean {
+  if (source.includes('${')) return false
+  const stripped = stripJsStringsAndComments(source)
+
+  // No array syntax or external module imports -> cannot emit an array.
+  if (!/\[|\bArray\b|\b(?:import|require)\b/.test(stripped)) {
+    return true
+  }
+
+  // Bail out if config spreads or merges objects dynamically.
+  if (/\.\.\.|\bObject\.assign\b/.test(stripped)) {
+    return false
+  }
+
+  const matches = [...stripped.matchAll(/\bplugins\b/g)]
+  if (matches.length === 0) {
+    return false
+  }
+
+  for (const match of matches) {
+    const idx = match.index
+    if (idx === undefined) return false
+    const before = stripped.slice(0, idx).trimEnd()
+    if (before.endsWith('.')) return false
+    const after = stripped.slice(idx + match[0].length)
+    if (!/^\s*:\s*\{/.test(after)) {
+      return false
+    }
+  }
+  return true
+}
+
 async function loadPostcssConfig(
   configPath: string,
-  env: string,
+  env: string | undefined,
 ): Promise<unknown> {
   const fileName = basename(configPath)
   const ext = extname(configPath)
@@ -224,12 +286,11 @@ async function loadPostcssConfig(
     }
   }
 
-  // Fast static skip: any JS/TS config declaring an array of string plugin
-  // names must construct or reference an array (`[` or `Array`). Skipping
-  // object-syntax configs avoids double-executing user configs before Rsbuild.
+  // Fast static skip: avoid double-executing valid object-syntax JS/TS configs
+  // (including configs that contain unrelated arrays like `content: [...]`).
   try {
     const source = readFileSync(configPath, 'utf8')
-    if (!/\[|\bArray\b/.test(source)) {
+    if (isStaticallyObjectPluginsConfig(source)) {
       return undefined
     }
   } catch {
@@ -242,15 +303,12 @@ async function loadPostcssConfig(
       loaded = loaded.default
     }
     if (typeof loaded === 'function') {
+      // Match Rsbuild's `postcssrc({}, root, ...)` -> `postcss-load-config`'s
+      // `createContext`: pass only real `process.cwd()` and `env`, never
+      // fabricated `file`/`options` or `dirname(configPath)` as `cwd`.
       loaded = await loaded({
+        cwd: process.cwd(),
         env,
-        cwd: dirname(configPath),
-        file: {
-          dirname: dirname(configPath),
-          basename: fileName,
-          extname: ext,
-        },
-        options: {},
       })
     }
     return loaded
@@ -270,15 +328,16 @@ export interface CheckPostcssConfigOptions {
  * `plugins` shorthand (e.g. `plugins: ['@tailwindcss/postcss']`), which causes
  * Rsbuild's `postcss-load-config` to fail with a cryptic TypeError.
  *
- * Uses the exact same root and workspace boundary as Rsbuild (`findWorkspaceRoot`)
- * so configs outside the workspace or in `.storybook/` are never executed.
+ * Uses the exact same root and workspace boundary as Rsbuild >= 2.3
+ * (`findWorkspaceRoot`) so configs outside the workspace or in `.storybook/`
+ * are never executed.
  */
 export async function checkPostcssConfig(
   searchRoot: string,
   options: CheckPostcssConfigOptions = {},
 ): Promise<void> {
   if (!searchRoot) return
-  const { env = process.env.NODE_ENV ?? 'development', stopDir } = options
+  const { env = process.env.NODE_ENV, stopDir } = options
   const configPath = findPostcssConfig(searchRoot, stopDir)
   if (!configPath) return
 

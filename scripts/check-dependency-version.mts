@@ -32,14 +32,22 @@ function cohortForPackage(pathRelative: string): number {
   return 0
 }
 
+function parseMajorVersion(version: string): number | null {
+  const match = /^(?:[~^])?(\d+)\./.exec(version.trim())
+  return match ? Number(match[1]) : null
+}
+
 function isAllowedReact19Split(
   dep: ReturnType<CDVC['getDependencies']>[number],
 ): boolean {
   if (!REACT_19_DEPS.has(dep.name)) return false
   const versionsByCohort = new Map<number, Set<string>>()
   for (const entry of dep.versions) {
+    const major = parseMajorVersion(entry.version)
     for (const pkg of entry.packages) {
       const cohort = cohortForPackage(pkg.pathRelative)
+      const expectedMajor = cohort === 0 ? 18 : 19
+      if (major !== expectedMajor) return false
       let versions = versionsByCohort.get(cohort)
       if (!versions) {
         versions = new Set()
@@ -54,11 +62,17 @@ function isAllowedReact19Split(
 
 function checkDepTypes(
   depType: ('dependencies' | 'devDependencies')[],
+  filter?: (dep: ReturnType<CDVC['getDependencies']>[number]) => boolean,
 ): boolean {
   const cdvc = new CDVC(root, { depType })
   const unexpected = cdvc
     .getDependencies()
-    .filter((dep) => dep.isMismatching && !isAllowedReact19Split(dep))
+    .filter(
+      (dep) =>
+        (!filter || filter(dep)) &&
+        dep.isMismatching &&
+        !isAllowedReact19Split(dep),
+    )
   if (unexpected.length === 0) return false
   for (const dep of unexpected) {
     console.error(
@@ -81,6 +95,18 @@ if (checkDepTypes(['dependencies'])) {
 
 // === devDependencies ===
 if (checkDepTypes(['devDependencies'])) {
+  mismatch = true
+}
+
+// === React 19 cohort consistency across dependencies + devDependencies combined ===
+// Catches mismatches when one package in a cohort lists react/react-dom in
+// `dependencies` (e.g. sandboxes/nextjs) and another lists it in `devDependencies`
+// (e.g. packages/framework-nextjs), or if any cohort drifts off React 18 / 19.
+if (
+  checkDepTypes(['dependencies', 'devDependencies'], (dep) =>
+    REACT_19_DEPS.has(dep.name),
+  )
+) {
   mismatch = true
 }
 

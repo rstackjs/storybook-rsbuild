@@ -4,7 +4,7 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 <ApiMeta addedVersion="4.2.0" />
 
-`storybook-nextjs-rsbuild` runs Storybook with Rsbuild for Next.js 16 projects, combining `storybook-react-rsbuild` with Next.js's SWC compiler, declarative `next.config.*` / `.env.*` loading, and built-in runtime mocks. It works with Next.js 16 apps built with **Turbopack** or **Webpack**. For shared Storybook + Next.js authoring patterns, also see [Storybook's Next.js documentation](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite), and see the [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs) for a full runnable setup.
+`storybook-nextjs-rsbuild` runs Storybook with Rsbuild for Next.js 16 projects, combining `storybook-react-rsbuild` with Next.js's SWC compiler, declarative `next.config.*` / `.env.*` loading, and built-in runtime mocks. It works with Next.js 16 apps built with **Turbopack** or **Webpack** (note that `next.config.*` is loaded in non-Turbopack mode, so Turbopack-only config values validated by Next.js itself are rejected by Next.js). For shared Storybook + Next.js authoring patterns, also see [Storybook's Next.js documentation](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite), and see the [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs) for a full runnable setup.
 
 ## Requirements
 
@@ -164,7 +164,7 @@ export default config
 ### strictMode
 
 - **Type:** `boolean`
-- **Default:** `true`
+- **Default:** `false`
 
 Controls whether stories render inside React `<StrictMode>` (forwarded to `@storybook/react`).
 
@@ -336,6 +336,8 @@ Storybook enables server-side docgen ([`features.docgenServer`](https://storyboo
 ### `next.config.webpack()` or `turbopack` config is ignored
 
 `storybook-nextjs-rsbuild` logs a startup warning if `next.config.*` defines `webpack()` or `turbopack.*` rules/aliases. Move Storybook-needed loaders, aliases, defines, or fallbacks into [`rsbuildFinal`](#customizing-rsbuild--rspack).
+
+Because `next.config.*` is loaded through Next.js's `loadConfig` in non-Turbopack mode, Turbopack-only options that Next.js itself rejects without `TURBOPACK` (such as `experimental.cssChunking: 'graph'`) will fail with Next.js's original error intact rather than being silently retried.
 
 ### Migrating from `@storybook/nextjs` or `@storybook/nextjs-vite`
 

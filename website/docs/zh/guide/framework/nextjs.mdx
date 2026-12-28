@@ -4,7 +4,7 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 <ApiMeta addedVersion="4.2.0" />
 
-`storybook-nextjs-rsbuild` 使用 Storybook 和 Rsbuild 构建 Next.js 16 组件 stories，基于 `storybook-react-rsbuild`，结合 Next.js 的 SWC 编译能力、声明式 `next.config.*` / `.env.*` 加载以及内置运行时 mock，支持使用 **Turbopack** 或 **Webpack** 构建的 Next.js 16 应用。通用的 Storybook + Next.js 编写方式可参阅 [Storybook 官方 Next.js 文档](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite)，完整示例可参考 [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs)。
+`storybook-nextjs-rsbuild` 使用 Storybook 和 Rsbuild 构建 Next.js 16 组件 stories，基于 `storybook-react-rsbuild`，结合 Next.js 的 SWC 编译能力、声明式 `next.config.*` / `.env.*` 加载以及内置运行时 mock，支持使用 **Turbopack** 或 **Webpack** 构建的 Next.js 16 应用（注意：`next.config.*` 以非 Turbopack 模式加载，Next.js 自身校验的 Turbopack 专属选项仍会由 Next.js 报错）。通用的 Storybook + Next.js 编写方式可参阅 [Storybook 官方 Next.js 文档](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite)，完整示例可参考 [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs)。
 
 ## 环境要求 {#requirements}
 
@@ -164,7 +164,7 @@ export default config
 ### strictMode
 
 - **类型：** `boolean`
-- **默认值：** `true`
+- **默认值：** `false`
 
 控制是否在 React `<StrictMode>` 下渲染 stories（透传给 `@storybook/react`）。
 
@@ -336,6 +336,8 @@ Storybook 通过 `storybook-react-rsbuild` 默认启用服务端 docgen（[`feat
 ### `next.config.webpack()` 或 `turbopack` 配置未生效 {#nextconfigwebpack-or-turbopack-config-is-ignored}
 
 当 `next.config.*` 定义了 `webpack()` 或 `turbopack.*` 规则/别名时，`storybook-nextjs-rsbuild` 会在启动时输出警告。请将 Storybook 所需的 loader、alias、define 或 fallback 迁移到 [`rsbuildFinal`](#customizing-rsbuild--rspack)。
+
+由于 `next.config.*` 通过 Next.js 的 `loadConfig` 在非 Turbopack 模式下加载，若配置了 Next.js 自身在非 Turbopack 环境下拒绝的专属选项（例如 `experimental.cssChunking: 'graph'`），启动时会原样抛出 Next.js 的原始报错，不会自动重试。
 
 ### 从 `@storybook/nextjs` 或 `@storybook/nextjs-vite` 迁移 {#migrating-from-storybooknextjs-or-storybooknextjs-vite}
 

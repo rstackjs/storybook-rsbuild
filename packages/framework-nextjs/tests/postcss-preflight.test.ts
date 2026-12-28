@@ -169,15 +169,63 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
     await expect(checkPostcssConfig(pkgDir)).rejects.toThrow(/"postcss"/)
   })
 
-  it('avoids executing valid object-syntax JS/TS PostCSS configs', async () => {
+  it('avoids executing valid object-syntax JS/TS PostCSS configs (even with content arrays)', async () => {
     const dir = makeDir()
     const marker = join(dir, 'executed.txt')
     writeFileSync(
       join(dir, 'postcss.config.mjs'),
-      `import { writeFileSync } from 'node:fs'\nwriteFileSync(${JSON.stringify(marker)}, 'ran')\nexport default {\n  plugins: { '@tailwindcss/postcss': {} },\n}\n`,
+      `import { writeFileSync } from 'node:fs'
+writeFileSync(${JSON.stringify(marker)}, 'ran')
+export default {
+  content: ['./src/**/*.{js,ts,jsx,tsx}'],
+  plugins: { '@tailwindcss/postcss': {} },
+}
+`,
     )
     await expect(checkPostcssConfig(dir)).resolves.toBeUndefined()
     expect(existsSync(marker)).toBe(false)
+  })
+
+  it('passes real process.cwd() and env (without fabricating file/options) to function configs', async () => {
+    const dir = makeDir()
+    const capturedPath = join(dir, 'ctx.json')
+    writeFileSync(
+      join(dir, 'postcss.config.mjs'),
+      `import { writeFileSync } from 'node:fs'
+export default (ctx) => {
+  writeFileSync(${JSON.stringify(capturedPath)}, JSON.stringify({
+    keys: Object.keys(ctx).sort(),
+    cwd: ctx.cwd,
+    env: ctx.env,
+    hasFile: 'file' in ctx,
+    hasOptions: 'options' in ctx,
+  }))
+  return { plugins: ctx.file ? ['tailwindcss'] : {} }
+}
+`,
+    )
+    await expect(
+      checkPostcssConfig(dir, { env: 'development' }),
+    ).resolves.toBeUndefined()
+    expect(JSON.parse(readFileSync(capturedPath, 'utf8'))).toEqual({
+      keys: ['cwd', 'env'],
+      cwd: process.cwd(),
+      env: 'development',
+      hasFile: false,
+      hasOptions: false,
+    })
+  })
+
+  it('skips empty or whitespace-only PostCSS config files matching lilconfig', async () => {
+    const dir = makeDir()
+    writeFileSync(join(dir, '.postcssrc'), '   \n\t  ')
+    const realConfig = join(dir, 'postcss.config.mjs')
+    writeFileSync(
+      realConfig,
+      `export default { plugins: ['@tailwindcss/postcss'] }\n`,
+    )
+    expect(findPostcssConfig(dir)).toBe(realConfig)
+    await expect(checkPostcssConfig(dir)).rejects.toThrow(realConfig)
   })
 
   it('matches Rsbuild config precedence (YAML and TS before JS)', async () => {

@@ -146,7 +146,7 @@ function readJpegDimensions(buf) {
     if (length < 2) break
 
     if (isJpegSofMarker(marker)) {
-      if (pos + 7 > buf.length) break
+      if (length < 7 || pos + length > buf.length) break
       return {
         height: buf.readUInt16BE(pos + 3),
         width: buf.readUInt16BE(pos + 5),
@@ -159,8 +159,10 @@ function readJpegDimensions(buf) {
 }
 
 const AVIF_BRANDS = new Set(['avif', 'avis', 'mif1', 'msf1', 'heic', 'heix'])
+const MAX_ISOBMFF_DEPTH = 16
 
-function scanIsoBmffForIspe(buf, start, end, state) {
+function scanIsoBmffForIspe(buf, start, end, state, depth = 0) {
+  if (depth >= MAX_ISOBMFF_DEPTH) return
   let pos = start
   while (pos + 8 <= end) {
     let size = buf.readUInt32BE(pos)
@@ -191,9 +193,9 @@ function scanIsoBmffForIspe(buf, start, end, state) {
     } else if (type === 'irot' && bodyStart + 1 <= boxEnd) {
       state.rotation = buf[bodyStart] & 0x03
     } else if (type === 'meta' && bodyStart + 4 <= boxEnd) {
-      scanIsoBmffForIspe(buf, bodyStart + 4, boxEnd, state)
+      scanIsoBmffForIspe(buf, bodyStart + 4, boxEnd, state, depth + 1)
     } else if (type === 'iprp' || type === 'ipco') {
-      scanIsoBmffForIspe(buf, bodyStart, boxEnd, state)
+      scanIsoBmffForIspe(buf, bodyStart, boxEnd, state, depth + 1)
     }
 
     pos = boxEnd
