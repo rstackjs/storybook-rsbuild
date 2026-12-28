@@ -29,13 +29,20 @@ pnpm check                                  # lint + type check + formatting che
 
 ## Before you start
 
-| Before you...                                                                  | Read                                                                                                                |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Edit docs or copy under `website/`                                             | [website/AGENTS.md](website/AGENTS.md)                                                                              |
-| Commit, push, or open/update a PR                                              | [docs/git-workflow.md](docs/git-workflow.md)                                                                        |
-| Edit dependency manifests/lockfiles, or after `rebase` / `merge` / `stash pop` | [docs/dependencies.md](docs/dependencies.md)                                                                        |
-| Write or run unit tests, sandboxes, e2e, or verify a fix                       | [docs/testing.md](docs/testing.md)                                                                                  |
-| Touch repo layout, package `exports` / `build-config.ts`, or `packages/*/src`  | [docs/project-structure.md](docs/project-structure.md)                                                              |
-| Change cross-package seams, config pipeline, public types, or builder options  | [docs/architecture.md](docs/architecture.md)                                                                        |
-| Port or sync from upstream `storybookjs/storybook`, or audit drift             | [docs/upstream-port.md](docs/upstream-port.md), `storybook-sync` / `storybook-check` skills under `.agents/skills/` |
-| Prepare or execute a release                                                   | [docs/release.md](docs/release.md)                                                                                  |
+| Before you...                                                                                                    | Read                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Edit docs or copy under `website/`                                                                               | [website/AGENTS.md](website/AGENTS.md)                                                                              |
+| Commit, push, or open/update a PR                                                                                | [docs/git-workflow.md](docs/git-workflow.md)                                                                        |
+| Edit dependency manifests/lockfiles, or after `rebase` / `merge` / `stash pop`                                   | [docs/dependencies.md](docs/dependencies.md)                                                                        |
+| Write or run unit tests, sandboxes, e2e, or verify a fix                                                         | [docs/testing.md](docs/testing.md)                                                                                  |
+| Touch repo layout, package `exports` / `build-config.ts`, or `packages/*/src`                                    | [docs/project-structure.md](docs/project-structure.md)                                                              |
+| Write local-only code/comments, or change cross-package seams, config pipeline, public types, or builder options | [docs/architecture.md](docs/architecture.md)                                                                        |
+| Port or sync from upstream `storybookjs/storybook`, or audit drift                                               | [docs/upstream-port.md](docs/upstream-port.md), `storybook-sync` / `storybook-check` skills under `.agents/skills/` |
+| Prepare or execute a release                                                                                     | [docs/release.md](docs/release.md)                                                                                  |
+
+## Maintaining these instructions
+
+- Keep this file to always-on rules and routing pointers; put topic detail in its single owning guide under `docs/` (or `website/AGENTS.md`) and remove both the doc and its pointer when a topic disappears.
+- Write every guide as a clean current-state document — no revision history, changelogs, or machine-local paths (e.g. `~/Projects/...`). State principles and guardrails, not verbose step-by-step procedures or facts already obvious from code.
+- Point to live config or code as the source of truth (e.g. `.github/workflows/ci.yaml`, `build-config.ts`, `rstack.config.ts`) instead of copying volatile lists or tables into prose.
+- **Encode recurring lessons in structure**: when a correction repeats, prefer the strongest enforceable mechanism (unrepresentable type → lint/check script → canonical helper → runtime assertion → prose) and delete prose once a check enforces it.

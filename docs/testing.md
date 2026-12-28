@@ -19,13 +19,15 @@
 
 ## Testing discipline
 
-- Test observable behavior at the narrowest existing public or module boundary. Never extract helpers, add hooks, or expose test-only exports solely to make an isolated unit test possible.
+- Test observable behavior at the narrowest existing public or module boundary. Never extract helpers, add hooks, expose test-only exports, or alter production code (or break upstream parity) to work around a test-runner limitation — isolate the runner bug and skip/track the test instead.
 - Treat `src/` source text as private: do not write tests that read source files with regexes, string matches, or snapshots to pin implementation shape. Inspecting built `dist/` outputs or generated manifests is fine.
 - Avoid test bloat: when a sandbox build or e2e spec already proves a user-facing contract, do not stack redundant source-coupled unit tests on top of it, and do not add reflexive tests for pure deletions or already-covered refactors.
 - Keep test doubles strict and assertions structural: stubs must fail loudly on unexpected calls rather than silently succeeding, and assertions should verify structured contracts rather than brittle wording.
+- **Specify current behavior, not PR history**: write each test as if the behavior had always existed. Name tests for the contract ("strips inherited `dev.client`"), not the delta ("no longer breaks HMR"), and assert the outcome produced rather than merely the absence of an old symptom or brittle literal snapshots (negative assertions are valid only when non-action is itself the contract).
+- **Preserve sandbox and e2e coverage intent**: before deleting or simplifying sandbox config or stories, check what user scenario they guard. When adding sandbox stories to cover a feature or regression, assert the user-visible contract in the matching `e2e/tests/<sandbox>.spec.ts`.
 
 ## Verification standards
 
 - `pnpm check`, a successful build, or mocked unit tests alone do not prove a runtime fix works or that built `.d.ts` files work for external `strict` consumers.
-- Follow **Flip-and-Verify** for bug fixes: observe the failure before the fix, then observe the pass with the fix applied, and capture that delta in a regression test.
+- Follow **Flip-and-Verify** for bug fixes: observe the failure on the unchanged base **for the reported reason** (a setup or build failure is not a reproduction), then observe the pass with the fix applied, and capture that contract in a regression test.
 - For changes to `packages/*/src/`, run a real sandbox build or targeted `pnpm e2e <sandbox>.spec.ts` against freshly built `dist/`. For changes to `exports`, `files`, `build-config.ts`, or dependency classifications, verify with `SB_PUBLISH_CHECK=true pnpm build` and (when workspace symlinks could mask leaked `devDependencies`) an external `pnpm pack` `.tgz` probe.
