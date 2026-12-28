@@ -9,13 +9,13 @@
     "react-native-web",
     "expo"
   ],
-  "homepage": "https://github.com/rstackjs/storybook-rsbuild",
+  "homepage": "https://storybook.rsbuild.rs",
   "bugs": {
     "url": "https://github.com/rstackjs/storybook-rsbuild/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/rstackjs/storybook-rsbuild",
+    "url": "git+https://github.com/rstackjs/storybook-rsbuild.git",
     "directory": "packages/rsbuild-plugin-react-native-web"
   },
   "license": "MIT",
@@ -57,11 +57,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "bundler": {
-    "entries": [
-      "./src/index.ts"
-    ],
-    "platform": "node"
   }
 }

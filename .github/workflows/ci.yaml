@@ -78,10 +78,11 @@ jobs:
         run: |
           pnpm install --frozen-lockfile
 
-      - name: Lint / Type Check / Check Dependency Version
+      - name: Lint / Type Check / Dependency & Package Metadata
         run: |
           pnpm check
           pnpm check-dependency-version
+          pnpm check-package-metadata
   # ======== test ========
   test-build:
     # Only gated by the path filter — check runs in parallel and is
@@ -142,6 +143,8 @@ jobs:
           pnpm test
 
       - name: Build test packages
+        env:
+          SB_PUBLISH_CHECK: ${{ matrix.os == 'ubuntu-latest' && 'true' || '' }}
         run: |
           pnpm build:test
 

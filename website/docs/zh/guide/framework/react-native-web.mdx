@@ -186,7 +186,7 @@ export default config
 ### NativeWind
 
 - 将 `'nativewind'` 添加到 `modulesToTranspile`，并设置 `pluginOptions: { jsxImportSource: 'nativewind' }`。
-- 由于 `pluginOptions.jsxImportSource` 仅影响被转译的 `node_modules`，还需为项目自身的 `src/` 文件配置 JSX 转换——可通过 `@rsbuild/plugin-babel` 配合 `nativewind/babel` 并限定 `include: /[\\/]src[\\/]/`，或配置 `pluginReact({ swcReactOptions: { importSource: 'nativewind' } })`。
+- 由于 `pluginOptions.jsxImportSource` 仅影响被转译的 `node_modules`，还需为项目自身的 `src/` 文件配置 JSX 转换。可以通过 `@rsbuild/plugin-babel` 配合 `nativewind/babel` 并限定 `include: /[\\/]src[\\/]/`，或配置 `pluginReact({ swcReactOptions: { importSource: 'nativewind' } })`。
 - 在 pnpm workspaces 中，需在 `rsbuildFinal` 中将 `resolve.alias['nativewind']` 指向解析后的 `nativewind` 目录，以便 `.pnpm/` 中被转译的包能够解析 `nativewind/jsx-runtime`。
 - `rsbuild-plugin-react-native-web` 会自动将 `react-native-css-interop/dist/doctor.js` 重写为 `return true;`，并避免 `react-native-css-interop` 和 `react-native-css` 被 tree-shaking 误删。
 - 在启用了 `"type": "module"` 且 Node `>= 22.12.0` 的环境下，请在 `tailwind.config.js` 中使用 ESM 语法（`import nativewindPreset from 'nativewind/preset'` 和 `export default`）。

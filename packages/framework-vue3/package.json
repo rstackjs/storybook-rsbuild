@@ -14,7 +14,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/rstackjs/storybook-rsbuild",
+    "url": "git+https://github.com/rstackjs/storybook-rsbuild.git",
     "directory": "packages/framework-vue3"
   },
   "license": "MIT",
@@ -68,13 +68,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "bundler": {
-    "entries": [
-      "./src/node/index.ts",
-      "./src/index.ts",
-      "./src/preset.ts"
-    ],
-    "platform": "node"
   }
 }

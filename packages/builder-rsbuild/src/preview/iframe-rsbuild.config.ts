@@ -256,7 +256,7 @@ export default async (
         // Flat output, matching the official webpack5 builder. With
         // `assetPrefix: ''` every context resolves relative URLs against
         // itself, so nesting breaks worker chunks and CSS url(). See the
-        // "Preview Output Layout" docs section (#522).
+        // "Preview Output" docs section (#522).
         //
         // Load-bearing — these four carry the relative URLs that break:
         js: '',

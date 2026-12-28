@@ -45,7 +45,7 @@ export default config
 不要合并整份 `rspack.config.*` / `webpack.config.*`，按类别处理：
 
 - **不要复制**：`entry`、`output`、`devServer`、`HtmlRspackPlugin` / `HtmlWebpackPlugin`。
-- **通常无需迁移**：常规 JS/TS/JSX（`builtin:swc-loader`、`babel-loader`、`ts-loader`）、CSS（`css-loader`、`style-loader`、`mini-css-extract-plugin`、`postcss-loader`）与静态资源 loader——Rsbuild 与框架插件已覆盖。
+- **通常无需迁移**：常规 JS/TS/JSX（`builtin:swc-loader`、`babel-loader`、`ts-loader`）、CSS（`css-loader`、`style-loader`、`mini-css-extract-plugin`、`postcss-loader`）与静态资源 loader，均已由 Rsbuild 与框架插件覆盖。
 - **改用 Rsbuild 官方插件**：Sass / Less / Stylus / SVGR（如 `@rsbuild/plugin-sass`、`@rsbuild/plugin-less`、`@rsbuild/plugin-svgr`）。
 - **映射到 Rsbuild 配置**：`resolve.alias`、`resolve.extensions`、`DefinePlugin`（→ `source.define`）。
 - **通过 [`tools.rspack`](https://rsbuild.rs/config/tools/rspack) 传入**：自定义 loader / `module.rules`、自定义插件、`experiments`。

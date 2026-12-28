@@ -114,4 +114,4 @@ Rstack 配置文件路径，支持绝对路径或相对于当前工作目录的�
 
 仅选中的 `rstack.config.*` 定义会被执行；若该定义为函数，则会收到 `{ env, command, envMode }` 参数（其中 `env` 和 `envMode` 取自 `process.env.NODE_ENV || ''`，`command` 取自 `process.argv[2]`）。
 
-在合并到 Storybook 前，解析出的 Rstack 配置会按[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)中的规则统一过滤不兼容字段。与 `storybook-addon-rslib` 不同，`storybook-addon-rstack` 不提供 `modify*` Hook——如需调整合并后的 Rsbuild 配置或恢复被移除的字段，请使用 Storybook 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)。
+在合并到 Storybook 前，解析出的 Rstack 配置会按[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)中的规则统一过滤不兼容字段。与 `storybook-addon-rslib` 不同，`storybook-addon-rstack` 不提供 `modify*` Hook；如需调整合并后的 Rsbuild 配置或恢复被移除的字段，请使用 Storybook 的 [`rsbuildFinal`](/guide/configuration#rsbuildfinal)。

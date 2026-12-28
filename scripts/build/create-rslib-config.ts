@@ -34,11 +34,15 @@ export function createRslibConfig(
   const hasBrowserEntries = browserEntries.length > 0
   const watchMode = isWatchMode()
   const skipDts = watchMode && process.env.SB_WATCH_DTS !== 'true'
+  const publishCheck = !watchMode && process.env.SB_PUBLISH_CHECK === 'true'
 
   return async (): Promise<RslibConfig> => {
     if (!watchMode) {
       await generatePackageJsonFile(packageDir, buildConfig)
     }
+    const plugins = publishCheck
+      ? await createPublishCheckPlugins(buildConfig)
+      : []
 
     const packageJson = JSON.parse(
       await readFile(join(packageDir, 'package.json'), 'utf8'),
@@ -94,9 +98,55 @@ export function createRslibConfig(
         shims: createEsmShims(),
         syntax: [NODE_TARGET],
       }),
+      ...(plugins.length > 0 && { plugins }),
       lib,
     }
   }
+}
+
+async function createPublishCheckPlugins(buildConfig: BuildEntries) {
+  // `pluginAreTheTypesWrong` invokes `pnpm pack`, which runs each package's
+  // `prepare` (`pnpm run build`). Clear the flag in this process so that nested
+  // build does not re-enter publish checks recursively.
+  delete process.env.SB_PUBLISH_CHECK
+
+  const [{ pluginPublint }, { pluginAreTheTypesWrong }] = await Promise.all([
+    import('rsbuild-plugin-publint'),
+    import('rsbuild-plugin-arethetypeswrong'),
+  ])
+
+  const allEntries = [
+    ...(buildConfig.entries.browser ?? []),
+    ...(buildConfig.entries.node ?? []),
+  ]
+  const extraOutputTargets = Object.values(buildConfig.extraOutputs ?? {})
+  const ignoreRules: ('untyped-resolution' | 'no-resolution')[] = []
+  // Runtime-only entries (`dts: false`, e.g. `./preset`, loaders) and raw JS
+  // templates intentionally ship without declaration files.
+  if (
+    allEntries.some(({ dts }) => dts === false) ||
+    extraOutputTargets.some((target) => /\.[cm]?js$/.test(target))
+  ) {
+    ignoreRules.push('untyped-resolution')
+  }
+  // Non-JS asset exports (e.g. `./templates/preview.ejs`) are resolved at
+  // runtime via `require.resolve`, not by TypeScript's module resolver.
+  if (
+    extraOutputTargets.some((target) => !/\.(?:[cm]?js|json)$/.test(target))
+  ) {
+    ignoreRules.push('no-resolution')
+  }
+
+  // Every published package in this monorepo is ESM-only; ignore CJS-only resolution profiles.
+  return [
+    pluginPublint(),
+    pluginAreTheTypesWrong({
+      areTheTypesWrongOptions: {
+        ignoreResolutions: ['node10', 'node16-cjs'],
+        ...(ignoreRules.length > 0 && { ignoreRules }),
+      },
+    }),
+  ]
 }
 
 function createBrowserLibItem(

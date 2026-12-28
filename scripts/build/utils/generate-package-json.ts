@@ -14,7 +14,8 @@ export async function generatePackageJsonFile(cwd: string, data: BuildEntries) {
 
   const { entries } = data
 
-  // Add the package.json file to the exports, so we can use it to `require.resolve` the package's root easily
+  // Add the package.json file to the exports, so we can use it to `require.resolve` the package's root easily.
+  // Only `exports` is generated here; non-JS `extraOutputs` must also be listed in `package.json#files`.
   pkgJson.exports = {
     './package.json': './package.json',
     ...data.extraOutputs,

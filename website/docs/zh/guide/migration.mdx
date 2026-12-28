@@ -84,7 +84,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 
 - **服务端 docgen 与可选 peer 依赖**：Storybook 11 默认启用 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)，builder 侧 docgen 已废弃（计划在 Storybook 12 中移除）。`react-docgen` 和 `react-docgen-typescript` 现为 `storybook-react-rsbuild` 与 `storybook-react-native-web-rsbuild` 的可选 peer 依赖。使用服务端 docgen 的项目无需安装它们；显式设置 `features.docgenServer: false` 的项目则必须按 `typescript.reactDocgen` 的配置将 `react-docgen` 或 `react-docgen-typescript` 添加到 `devDependencies` 中。若缺少 TypeScript compiler API，`react-docgen-typescript` 会回退到 `react-docgen`（而 React 的 `docgenServer` 可支持 TypeScript `7.1+`）。
 - **移除 `storybook-addon-modernjs`，迁移至 `@modern-js/storybook-addon`**：v4 不再发布 `storybook-addon-modernjs`（同时移除 Modern.js v2、`@modern-js/plugin-v2` 与 `environments.web` 支持）。Modern.js v3 项目请将依赖和 `.storybook/main.ts` 中的 `storybook-addon-modernjs` 替换为 `@modern-js/storybook-addon`，直接安装 `storybook-builder-rsbuild` 以满足该外部 addon 的 peer 依赖，并确保 `@modern-js/app-tools` 符合其 peer 版本要求（如 `^3.14.0`）。该 addon 会将 `environments.client` 覆盖合并到公共配置中。参见 [Modern.js 指南](/guide/integrations/modernjs)。
-- **从继承配置中移除 `dev.client`**：`stripInheritedConfig` 现会连同 `dev.progressBar`、`dev.assetPrefix` 和 `dev.writeToDisk` 一起移除 `dev.client`，防止应用的 HMR socket 配置与 preview server 冲突。
+- **从继承配置中移除 `dev.client`**：builder 在过滤继承配置时，现会连同 `dev.progressBar`、`dev.assetPrefix` 和 `dev.writeToDisk` 一起移除 `dev.client`，防止应用的 HMR socket 配置与 preview server 冲突。
 - **`webpackAddons` 执行顺序调整**：`webpackAddons` 中的 `webpackFinal` Hook 现会在完整合并后的 Rspack 配置上运行（在 builder 默认配置与 `webpack` preset 生效之后）。
 
 ## 从 Webpack 5 迁移 {#migrating-from-webpack-5}
