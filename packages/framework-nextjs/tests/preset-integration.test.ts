@@ -494,6 +494,43 @@ export default { plugins: {} }
     }
   })
 
+  it('H1-preflight: does not false-reject valid dynamic/reassigned/spread PostCSS configs in Rsbuild initConfigs', async () => {
+    const validConfigs = [
+      `export default (ctx) => ({ plugins: ['tailwindcss'].filter(() => Boolean(ctx.file)) })\n`,
+      `let plugins = ['tailwindcss']\nplugins = {}\nexport default { plugins }\n`,
+      `export default { plugins: ['tailwindcss'], ...{ plugins: {} } }\n`,
+    ]
+
+    for (const source of validConfigs) {
+      const dir = makeTempDir('sb-next-postcss-sound-')
+      writeFileSync(join(dir, 'package.json'), '{"name":"postcss-sound"}\n')
+      writeFileSync(join(dir, 'next.config.mjs'), 'export default {}\n')
+      writeFileSync(join(dir, 'postcss.config.mjs'), source)
+      setupNodeModules(dir)
+      const entry = join(dir, 'index.ts')
+      writeFileSync(entry, 'export const ok = true\n')
+
+      const prevCwd = process.cwd()
+      process.chdir(dir)
+      try {
+        const frameworkConfig = await rsbuildFinal(
+          {
+            root: dir,
+            source: { entry: { index: entry } },
+          },
+          makePresetOptions({ configType: 'PRODUCTION' }),
+        )
+        const rsbuild = await createRsbuild({
+          cwd: dir,
+          rsbuildConfig: frameworkConfig as any,
+        })
+        await expect(rsbuild.initConfigs()).resolves.toBeDefined()
+      } finally {
+        process.chdir(prevCwd)
+      }
+    }
+  })
+
   it('M2: resolves relative nextConfigPath against cwd in a two-root monorepo layout', async () => {
     const workspace = makeTempDir('sb-next-monorepo-')
     writeFileSync(

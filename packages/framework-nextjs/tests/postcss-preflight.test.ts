@@ -103,7 +103,7 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
     }
   })
 
-  it('detects spreads, filter chains, conditionals, and function exports statically without executing user code', async () => {
+  it('detects immutable const spreads, conditionals, and function exports statically without executing user code', async () => {
     const spreadDir = makeDir()
     const spreadMarker = join(spreadDir, 'spread-ran.txt')
     writeFileSync(
@@ -112,7 +112,7 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
 writeFileSync(${JSON.stringify(spreadMarker)}, 'ran')
 const extra = ['cssnano']
 export default {
-  plugins: ['@tailwindcss/postcss', ...extra].filter(Boolean),
+  plugins: ['@tailwindcss/postcss', ...extra],
 }
 `,
     )
@@ -222,9 +222,24 @@ export default (ctx) => ({
       `export default { plugins: 'a,b'.split(',') }\n`,
     )
     await expect(checkPostcssConfig(dynDir)).resolves.toBeUndefined()
+
+    // Soundness checks: never false-positive on call expressions (.filter),
+    // mutable `let` reassignments, later object spreads, or post-declaration mutations
+    const soundCases = [
+      `export default (ctx) => ({ plugins: ['tailwindcss'].filter(() => Boolean(ctx.file)) })\n`,
+      `let plugins = ['tailwindcss']\nplugins = {}\nexport default { plugins }\n`,
+      `export default { plugins: ['tailwindcss'], ...{ plugins: {} } }\n`,
+      `const config = { plugins: ['tailwindcss'] }\nconfig.plugins = {}\nexport default config\n`,
+      `const config = { plugins: ['tailwindcss'] }\nObject.assign(config, { plugins: {} })\nexport default config\n`,
+    ]
+    for (const source of soundCases) {
+      const dir = makeDir()
+      writeFileSync(join(dir, 'postcss.config.mjs'), source)
+      await expect(checkPostcssConfig(dir)).resolves.toBeUndefined()
+    }
   })
 
-  it('statically detects YAML array-of-strings shorthand while allowing valid YAML object syntax', async () => {
+  it('statically detects YAML array-of-strings and flow-sequence tuple shorthand while allowing valid YAML object syntax', async () => {
     const badYamlDir = makeDir()
     writeFileSync(
       join(badYamlDir, '.postcssrc.yaml'),
@@ -233,6 +248,20 @@ export default (ctx) => ({
     await expect(checkPostcssConfig(badYamlDir)).rejects.toThrow(
       /'@tailwindcss\/postcss', 'autoprefixer'/,
     )
+
+    const tupleYamlDir = makeDir()
+    writeFileSync(
+      join(tupleYamlDir, '.postcssrc.yaml'),
+      `plugins:\n  - [cssnano, {stage: 3}]\n`,
+    )
+    try {
+      await checkPostcssConfig(tupleYamlDir)
+      throw new Error('expected YAML flow-sequence tuple to throw')
+    } catch (err) {
+      const msg = (err as Error).message
+      expect(msg).toContain("'cssnano'")
+      expect(msg).toContain('"stage": 3')
+    }
 
     const goodYamlDir = makeDir()
     writeFileSync(

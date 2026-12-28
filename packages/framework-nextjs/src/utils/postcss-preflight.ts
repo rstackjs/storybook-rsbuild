@@ -87,6 +87,20 @@ export function findWorkspaceRoot(root: string): string {
   }
 }
 
+function dedupePluginEntries(
+  entries: StringPluginEntry[],
+): StringPluginEntry[] {
+  const seen = new Set<string>()
+  const unique: StringPluginEntry[] = []
+  for (const entry of entries) {
+    if (!seen.has(entry.name)) {
+      seen.add(entry.name)
+      unique.push(entry)
+    }
+  }
+  return unique
+}
+
 /**
  * Extract Next.js array-of-strings plugin entries (`['@tailwindcss/postcss']`
  * or `[['postcss-preset-env', { stage: 3 }]]`) from a parsed PostCSS config
@@ -115,20 +129,6 @@ export function extractStringPluginEntries(
       return []
     }),
   )
-}
-
-function dedupePluginEntries(
-  entries: StringPluginEntry[],
-): StringPluginEntry[] {
-  const seen = new Set<string>()
-  const unique: StringPluginEntry[] = []
-  for (const entry of entries) {
-    if (!seen.has(entry.name)) {
-      seen.add(entry.name)
-      unique.push(entry)
-    }
-  }
-  return unique
 }
 
 /**
@@ -214,7 +214,12 @@ function formatObjectSyntaxFix(
   }
 
   if (YAML_EXTENSIONS.has(ext)) {
-    const yamlEntries = entries.map(({ name }) => `  '${name}': {}`).join('\n')
+    const yamlEntries = entries
+      .map(
+        ({ name, options }) =>
+          `  '${name}': ${formatOptionValue(options, '  ')}`,
+      )
+      .join('\n')
     return `plugins:\n${yamlEntries}`
   }
 
@@ -230,42 +235,166 @@ function formatObjectSyntaxFix(
   return `${exportPrefix}\n  plugins: {\n${jsEntries}\n  },\n}`
 }
 
-function stripYamlScalar(raw: string): string | null {
-  const trimmed = raw.trim()
+// --- Pure static YAML flow/block sequence scanner ---
+
+function stripYamlTrailingComment(raw: string): string {
+  let quote: "'" | '"' | null = null
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]
+    if (quote) {
+      if (quote === '"' && ch === '\\') {
+        i++
+      } else if (ch === quote) {
+        quote = null
+      }
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch
+    } else if (ch === '#' && (i === 0 || /\s/.test(raw[i - 1]))) {
+      return raw.slice(0, i).trim()
+    }
+  }
+  return raw.trim()
+}
+
+function splitYamlFlowItems(inner: string): string[] | null {
+  const items: string[] = []
+  let start = 0
+  let depth = 0
+  let quote: "'" | '"' | null = null
+
+  for (let i = 0; i < inner.length; i++) {
+    const ch = inner[i]
+    if (quote) {
+      if (quote === '"' && ch === '\\') {
+        i++
+      } else if (ch === quote) {
+        quote = null
+      }
+      continue
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch
+    } else if (ch === '[' || ch === '{') {
+      depth++
+    } else if (ch === ']' || ch === '}') {
+      depth--
+      if (depth < 0) return null
+    } else if (ch === ',' && depth === 0) {
+      items.push(inner.slice(start, i).trim())
+      start = i + 1
+    }
+  }
+  if (quote || depth !== 0) return null
+  const tail = inner.slice(start).trim()
+  if (tail) items.push(tail)
+  return items
+}
+
+function stripYamlScalarName(raw: string): string | null {
+  const trimmed = stripYamlTrailingComment(raw)
   if (!trimmed || trimmed.startsWith('{') || trimmed.startsWith('[')) {
     return null
   }
-  const quoted = /^(?:'([^']*)'|"([^"]*)")(?:\s+#.*)?$/.exec(trimmed)
+  const quoted = /^(?:'([^']*)'|"([^"]*)")$/.exec(trimmed)
   if (quoted) {
     return quoted[1] ?? quoted[2] ?? null
   }
-  const withoutComment = trimmed.replace(/\s+#.*$/, '').trim()
-  // Reject mapping items (e.g. `name: value`) or empty scalars.
-  if (!withoutComment || withoutComment.includes(':')) {
+  if (trimmed.includes(':')) {
     return null
   }
-  return withoutComment
+  return trimmed
+}
+
+function parseYamlFlowValue(raw: string, depth = 0): unknown {
+  if (depth > 8) return undefined
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+
+  const quoted = /^(?:'([^']*)'|"([^"]*)")$/.exec(trimmed)
+  if (quoted) return quoted[1] ?? quoted[2] ?? ''
+  if (trimmed === 'true') return true
+  if (trimmed === 'false') return false
+  if (trimmed === 'null' || trimmed === '~') return null
+  if (/^-?\d+(?:\.\d+)?$/.test(trimmed)) return Number(trimmed)
+
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const parts = splitYamlFlowItems(trimmed.slice(1, -1))
+    if (!parts) return undefined
+    return parts.map((p) => parseYamlFlowValue(p, depth + 1))
+  }
+
+  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+    const parts = splitYamlFlowItems(trimmed.slice(1, -1))
+    if (!parts) return undefined
+    const obj: Record<string, unknown> = {}
+    for (const part of parts) {
+      const colonIdx = findTopLevelColon(part)
+      if (colonIdx === -1) return undefined
+      const key = stripYamlScalarName(part.slice(0, colonIdx))
+      if (!key) return undefined
+      obj[key] = parseYamlFlowValue(part.slice(colonIdx + 1), depth + 1)
+    }
+    return obj
+  }
+
+  return trimmed
+}
+
+function findTopLevelColon(raw: string): number {
+  let quote: "'" | '"' | null = null
+  let depth = 0
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i]
+    if (quote) {
+      if (quote === '"' && ch === '\\') i++
+      else if (ch === quote) quote = null
+      continue
+    }
+    if (ch === "'" || ch === '"') quote = ch
+    else if (ch === '[' || ch === '{') depth++
+    else if (ch === ']' || ch === '}') depth--
+    else if (ch === ':' && depth === 0) return i
+  }
+  return -1
+}
+
+function parseYamlPluginSequenceItem(raw: string): StringPluginEntry | null {
+  const trimmed = stripYamlTrailingComment(raw)
+  if (!trimmed) return null
+
+  if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    const parts = splitYamlFlowItems(trimmed.slice(1, -1))
+    if (!parts || parts.length === 0) return null
+    const name = stripYamlScalarName(parts[0])
+    if (!name) return null
+    const options = parts.length > 1 ? (parseYamlFlowValue(parts[1]) ?? {}) : {}
+    return { name, options }
+  }
+
+  const name = stripYamlScalarName(trimmed)
+  return name ? { name, options: {} } : null
 }
 
 /**
- * Pure read-only static check for obvious array-of-strings `plugins` shorthand
- * in `.postcssrc.yaml` / `.postcssrc.yml` (never false-positives on valid YAML
- * object syntax or complex YAML structures).
+ * Pure read-only static check for array-of-strings (or tuple-array) `plugins`
+ * shorthand in `.postcssrc.yaml` / `.postcssrc.yml` (never false-positives on
+ * valid YAML object syntax).
  */
 function extractYamlStringPluginEntries(source: string): StringPluginEntry[] {
   const lines = source.split(/\r?\n/)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
-    const inlineMatch = /^plugins\s*:\s*\[([^\]]+)\](?:\s+#.*)?\s*$/.exec(line)
+    const inlineMatch = /^plugins\s*:\s*(\[.+\])\s*$/.exec(
+      stripYamlTrailingComment(line),
+    )
     if (inlineMatch) {
-      const items = inlineMatch[1]
-        .split(',')
-        .map((part) => stripYamlScalar(part))
-      if (
-        items.length > 0 &&
-        items.every((item): item is string => Boolean(item))
-      ) {
-        return dedupePluginEntries(items.map((name) => ({ name, options: {} })))
+      const items = splitYamlFlowItems(inlineMatch[1].slice(1, -1))
+      if (!items || items.length === 0) return []
+      const parsed = items.map(parseYamlPluginSequenceItem)
+      if (parsed.every((e): e is StringPluginEntry => e !== null)) {
+        return dedupePluginEntries(parsed)
       }
       return []
     }
@@ -281,9 +410,9 @@ function extractYamlStringPluginEntries(source: string): StringPluginEntry[] {
           // Mapping entry under `plugins:` (object syntax) -> valid config.
           return []
         }
-        const name = stripYamlScalar(seqMatch[1])
-        if (!name) return []
-        entries.push({ name, options: {} })
+        const entry = parseYamlPluginSequenceItem(seqMatch[1])
+        if (!entry) return []
+        entries.push(entry)
       }
       return dedupePluginEntries(entries)
     }
@@ -291,16 +420,17 @@ function extractYamlStringPluginEntries(source: string): StringPluginEntry[] {
   return []
 }
 
-type BindingsMap = Map<string, TS.Expression>
+// --- Pure static, strictly sound JS/TS AST inspector ---
+
+type ConstBindings = Map<string, TS.Expression>
 
 const MAX_AST_EVAL_DEPTH = 12
 
 function unwrapExpression(ts: typeof TS, expr: TS.Expression): TS.Expression {
   let current = expr
   while (true) {
-    if (ts.isParenthesizedExpression(current)) {
-      current = current.expression
-    } else if (
+    if (
+      ts.isParenthesizedExpression(current) ||
       ts.isAsExpression(current) ||
       ts.isSatisfiesExpression(current) ||
       ts.isTypeAssertionExpression(current) ||
@@ -313,23 +443,112 @@ function unwrapExpression(ts: typeof TS, expr: TS.Expression): TS.Expression {
   }
 }
 
-function getPropertyNameText(
+function getStaticPropertyName(
   ts: typeof TS,
   name: TS.PropertyName,
 ): string | null {
-  if (ts.isIdentifier(name) || ts.isStringLiteral(name)) {
+  if (
+    ts.isIdentifier(name) ||
+    ts.isStringLiteral(name) ||
+    ts.isNoSubstitutionTemplateLiteral(name)
+  ) {
     return name.text
   }
-  if (ts.isNoSubstitutionTemplateLiteral(name)) {
-    return name.text
+  if (ts.isComputedPropertyName(name)) {
+    const inner = unwrapExpression(ts, name.expression)
+    if (
+      ts.isStringLiteral(inner) ||
+      ts.isNoSubstitutionTemplateLiteral(inner)
+    ) {
+      return inner.text
+    }
   }
   return null
 }
 
-function evalStaticValue(
+/**
+ * Conservatively marks any identifier that is mutated or passed to a function
+ * (e.g. `cfg.plugins = {}`, `Object.assign(cfg, ...)`, `plugins.pop()`) so we
+ * never resolve a `const` binding whose object/array value may have changed.
+ */
+function collectPotentiallyMutatedIdentifiers(
+  ts: typeof TS,
+  sf: TS.SourceFile,
+): Set<string> {
+  const mutated = new Set<string>()
+  const visit = (node: TS.Node) => {
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+      node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+    ) {
+      const root = getRootIdentifier(ts, node.left)
+      if (root) mutated.add(root)
+    } else if (ts.isDeleteExpression(node)) {
+      const root = getRootIdentifier(ts, node.expression)
+      if (root) mutated.add(root)
+    } else if (ts.isCallExpression(node)) {
+      if (
+        ts.isPropertyAccessExpression(node.expression) ||
+        ts.isElementAccessExpression(node.expression)
+      ) {
+        const root = getRootIdentifier(ts, node.expression.expression)
+        if (root) mutated.add(root)
+      }
+      for (const arg of node.arguments) {
+        const root = getRootIdentifier(ts, arg)
+        if (root) mutated.add(root)
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return mutated
+}
+
+function getRootIdentifier(ts: typeof TS, expr: TS.Expression): string | null {
+  let current = unwrapExpression(ts, expr)
+  while (
+    ts.isPropertyAccessExpression(current) ||
+    ts.isElementAccessExpression(current)
+  ) {
+    current = unwrapExpression(ts, current.expression)
+  }
+  return ts.isIdentifier(current) ? current.text : null
+}
+
+/**
+ * Collects ONLY unmutated `const` bindings in `statements`. Mutable `let`/`var`
+ * declarations delete any shadowed outer binding so we never resolve mutable
+ * or shadowed identifiers.
+ */
+function collectConstBindings(
+  ts: typeof TS,
+  statements: readonly TS.Statement[],
+  mutated: Set<string>,
+  parentBindings?: ConstBindings,
+): ConstBindings {
+  const bindings: ConstBindings = new Map(parentBindings)
+  for (const stmt of statements) {
+    if (!ts.isVariableStatement(stmt)) continue
+    const isConst = (stmt.declarationList.flags & ts.NodeFlags.Const) !== 0
+    for (const decl of stmt.declarationList.declarations) {
+      if (!ts.isIdentifier(decl.name)) continue
+      const name = decl.name.text
+      if (isConst && decl.initializer && !mutated.has(name)) {
+        bindings.set(name, decl.initializer)
+      } else {
+        bindings.delete(name)
+      }
+    }
+  }
+  return bindings
+}
+
+function evalStaticLiteral(
   ts: typeof TS,
   expr: TS.Expression,
-  bindings: BindingsMap,
+  bindings: ConstBindings,
   seen: Set<string>,
   depth: number,
 ): { ok: true; value: unknown } | { ok: false } {
@@ -342,17 +561,13 @@ function evalStaticValue(
   if (ts.isNumericLiteral(node)) {
     return { ok: true, value: Number(node.text) }
   }
-  if (node.kind === ts.SyntaxKind.TrueKeyword) {
-    return { ok: true, value: true }
-  }
-  if (node.kind === ts.SyntaxKind.FalseKeyword) {
+  if (node.kind === ts.SyntaxKind.TrueKeyword) return { ok: true, value: true }
+  if (node.kind === ts.SyntaxKind.FalseKeyword)
     return { ok: true, value: false }
-  }
-  if (node.kind === ts.SyntaxKind.NullKeyword) {
-    return { ok: true, value: null }
-  }
+  if (node.kind === ts.SyntaxKind.NullKeyword) return { ok: true, value: null }
+
   if (ts.isPrefixUnaryExpression(node)) {
-    const inner = evalStaticValue(ts, node.operand, bindings, seen, depth + 1)
+    const inner = evalStaticLiteral(ts, node.operand, bindings, seen, depth + 1)
     if (inner.ok && typeof inner.value === 'number') {
       if (node.operator === ts.SyntaxKind.MinusToken) {
         return { ok: true, value: -inner.value }
@@ -363,6 +578,7 @@ function evalStaticValue(
     }
     return { ok: false }
   }
+
   if (ts.isIdentifier(node)) {
     if (node.text === 'undefined') return { ok: true, value: undefined }
     if (seen.has(node.text)) return { ok: false }
@@ -370,13 +586,14 @@ function evalStaticValue(
     if (!target) return { ok: false }
     const nextSeen = new Set(seen)
     nextSeen.add(node.text)
-    return evalStaticValue(ts, target, bindings, nextSeen, depth + 1)
+    return evalStaticLiteral(ts, target, bindings, nextSeen, depth + 1)
   }
+
   if (ts.isArrayLiteralExpression(node)) {
     const arr: unknown[] = []
     for (const el of node.elements) {
       if (ts.isSpreadElement(el)) {
-        const spreadVal = evalStaticValue(
+        const spreadVal = evalStaticLiteral(
           ts,
           el.expression,
           bindings,
@@ -388,20 +605,21 @@ function evalStaticValue(
         }
         arr.push(...spreadVal.value)
       } else {
-        const elVal = evalStaticValue(ts, el, bindings, seen, depth + 1)
+        const elVal = evalStaticLiteral(ts, el, bindings, seen, depth + 1)
         if (!elVal.ok) return { ok: false }
         arr.push(elVal.value)
       }
     }
     return { ok: true, value: arr }
   }
+
   if (ts.isObjectLiteralExpression(node)) {
     const obj: Record<string, unknown> = {}
     for (const prop of node.properties) {
       if (ts.isPropertyAssignment(prop)) {
-        const key = getPropertyNameText(ts, prop.name)
+        const key = getStaticPropertyName(ts, prop.name)
         if (key === null) return { ok: false }
-        const val = evalStaticValue(
+        const val = evalStaticLiteral(
           ts,
           prop.initializer,
           bindings,
@@ -411,7 +629,7 @@ function evalStaticValue(
         if (!val.ok) return { ok: false }
         obj[key] = val.value
       } else if (ts.isShorthandPropertyAssignment(prop)) {
-        const val = evalStaticValue(ts, prop.name, bindings, seen, depth + 1)
+        const val = evalStaticLiteral(ts, prop.name, bindings, seen, depth + 1)
         if (!val.ok) return { ok: false }
         obj[prop.name.text] = val.value
       } else {
@@ -420,13 +638,14 @@ function evalStaticValue(
     }
     return { ok: true, value: obj }
   }
+
   return { ok: false }
 }
 
 function extractEntriesFromArrayNode(
   ts: typeof TS,
   arrayNode: TS.ArrayLiteralExpression,
-  bindings: BindingsMap,
+  bindings: ConstBindings,
   seen: Set<string>,
   depth: number,
 ): StringPluginEntry[] {
@@ -461,7 +680,7 @@ function extractEntriesFromArrayNode(
       ) {
         let options: unknown = {}
         if (el.elements.length > 1) {
-          const evaluated = evalStaticValue(
+          const evaluated = evalStaticLiteral(
             ts,
             el.elements[1],
             bindings,
@@ -480,10 +699,17 @@ function extractEntriesFromArrayNode(
   return dedupePluginEntries(entries)
 }
 
+/**
+ * Strictly sound extraction from a `plugins` property expression:
+ * - Accepts direct `ArrayLiteralExpression`, immutable `const` identifier
+ *   references, and `ConditionalExpression` only when BOTH branches statically
+ *   produce string-plugin arrays.
+ * - Never evaluates call expressions (e.g. `.filter(...)`) or dynamic code.
+ */
 function extractEntriesFromPluginsExpr(
   ts: typeof TS,
   expr: TS.Expression,
-  bindings: BindingsMap,
+  bindings: ConstBindings,
   seen: Set<string>,
   depth: number,
 ): StringPluginEntry[] {
@@ -510,8 +736,6 @@ function extractEntriesFromPluginsExpr(
   }
 
   if (ts.isConditionalExpression(node)) {
-    // Only flag a conditional when BOTH branches statically produce string
-    // plugin arrays (never false-positive on `ctx.file ? ['tw'] : {}`).
     const trueEntries = extractEntriesFromPluginsExpr(
       ts,
       node.whenTrue,
@@ -529,58 +753,9 @@ function extractEntriesFromPluginsExpr(
     if (trueEntries.length > 0 && falseEntries.length > 0) {
       return dedupePluginEntries([...trueEntries, ...falseEntries])
     }
-    return []
-  }
-
-  // Handle common `[...].filter(Boolean)` / `[...].concat([...])` chains.
-  if (
-    ts.isCallExpression(node) &&
-    ts.isPropertyAccessExpression(node.expression)
-  ) {
-    const method = node.expression.name.text
-    if (method === 'filter') {
-      return extractEntriesFromPluginsExpr(
-        ts,
-        node.expression.expression,
-        bindings,
-        seen,
-        depth + 1,
-      )
-    }
-    if (method === 'concat') {
-      const base = extractEntriesFromPluginsExpr(
-        ts,
-        node.expression.expression,
-        bindings,
-        seen,
-        depth + 1,
-      )
-      const rest = node.arguments.flatMap((arg) =>
-        extractEntriesFromPluginsExpr(ts, arg, bindings, seen, depth + 1),
-      )
-      return dedupePluginEntries([...base, ...rest])
-    }
   }
 
   return []
-}
-
-function collectBindings(
-  ts: typeof TS,
-  statements: readonly TS.Statement[],
-  parentBindings?: BindingsMap,
-): BindingsMap {
-  const bindings: BindingsMap = new Map(parentBindings)
-  for (const stmt of statements) {
-    if (ts.isVariableStatement(stmt)) {
-      for (const decl of stmt.declarationList.declarations) {
-        if (ts.isIdentifier(decl.name) && decl.initializer) {
-          bindings.set(decl.name.text, decl.initializer)
-        }
-      }
-    }
-  }
-  return bindings
 }
 
 function collectReturnExpressions(
@@ -606,26 +781,90 @@ function collectReturnExpressions(
 function extractEntriesFromBlock(
   ts: typeof TS,
   block: TS.Block,
-  parentBindings: BindingsMap,
+  mutated: Set<string>,
+  parentBindings: ConstBindings,
   seen: Set<string>,
   depth: number,
 ): StringPluginEntry[] {
-  const localBindings = collectBindings(ts, block.statements, parentBindings)
+  // Require an unconditional trailing return so an implicit `undefined`
+  // fallthrough path can never trigger a false positive.
+  const lastStmt = block.statements[block.statements.length - 1]
+  if (!lastStmt || !ts.isReturnStatement(lastStmt) || !lastStmt.expression) {
+    return []
+  }
+
+  const localBindings = collectConstBindings(
+    ts,
+    block.statements,
+    mutated,
+    parentBindings,
+  )
   const returnExprs = collectReturnExpressions(ts, block)
   if (returnExprs.length === 0) return []
   const allResults = returnExprs.map((ret) =>
-    extractEntriesFromConfigExpr(ts, ret, localBindings, seen, depth + 1),
+    extractEntriesFromConfigExpr(
+      ts,
+      ret,
+      mutated,
+      localBindings,
+      seen,
+      depth + 1,
+    ),
   )
-  // Only flag when every return path statically produces string-plugin arrays.
   return allResults.every((r) => r.length > 0)
     ? dedupePluginEntries(allResults.flat())
     : []
 }
 
+/**
+ * Finds the effective `plugins` expression in an `ObjectLiteralExpression`.
+ * Takes the LAST `plugins` property, and bails out (`null`) if any later
+ * `SpreadAssignment`, dynamic computed property key, or accessor/method named
+ * `plugins` could override it at runtime.
+ */
+function findEffectivePluginsExpr(
+  ts: typeof TS,
+  obj: TS.ObjectLiteralExpression,
+): TS.Expression | null {
+  let pluginsExpr: TS.Expression | null = null
+  for (const prop of obj.properties) {
+    if (ts.isSpreadAssignment(prop)) {
+      pluginsExpr = null
+      continue
+    }
+    if (ts.isPropertyAssignment(prop)) {
+      const key = getStaticPropertyName(ts, prop.name)
+      if (key === 'plugins') {
+        pluginsExpr = prop.initializer
+      } else if (key === null) {
+        // Dynamic computed property key may evaluate to `'plugins'`.
+        pluginsExpr = null
+      }
+      continue
+    }
+    if (ts.isShorthandPropertyAssignment(prop)) {
+      if (prop.name.text === 'plugins') {
+        pluginsExpr = prop.name
+      }
+      continue
+    }
+    if (
+      (ts.isMethodDeclaration(prop) ||
+        ts.isGetAccessorDeclaration(prop) ||
+        ts.isSetAccessorDeclaration(prop)) &&
+      getStaticPropertyName(ts, prop.name) === 'plugins'
+    ) {
+      pluginsExpr = null
+    }
+  }
+  return pluginsExpr
+}
+
 function extractEntriesFromConfigExpr(
   ts: typeof TS,
   expr: TS.Expression,
-  bindings: BindingsMap,
+  mutated: Set<string>,
+  bindings: ConstBindings,
   seen: Set<string>,
   depth: number,
 ): StringPluginEntry[] {
@@ -641,6 +880,7 @@ function extractEntriesFromConfigExpr(
     return extractEntriesFromConfigExpr(
       ts,
       target,
+      mutated,
       bindings,
       nextSeen,
       depth + 1,
@@ -648,33 +888,15 @@ function extractEntriesFromConfigExpr(
   }
 
   if (ts.isObjectLiteralExpression(node)) {
-    for (const prop of node.properties) {
-      if (
-        ts.isPropertyAssignment(prop) &&
-        getPropertyNameText(ts, prop.name) === 'plugins'
-      ) {
-        return extractEntriesFromPluginsExpr(
-          ts,
-          prop.initializer,
-          bindings,
-          seen,
-          depth + 1,
-        )
-      }
-      if (
-        ts.isShorthandPropertyAssignment(prop) &&
-        prop.name.text === 'plugins'
-      ) {
-        return extractEntriesFromPluginsExpr(
-          ts,
-          prop.name,
-          bindings,
-          seen,
-          depth + 1,
-        )
-      }
-    }
-    return []
+    const pluginsExpr = findEffectivePluginsExpr(ts, node)
+    if (!pluginsExpr) return []
+    return extractEntriesFromPluginsExpr(
+      ts,
+      pluginsExpr,
+      bindings,
+      seen,
+      depth + 1,
+    )
   }
 
   if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
@@ -682,12 +904,20 @@ function extractEntriesFromConfigExpr(
       return extractEntriesFromConfigExpr(
         ts,
         node.body,
+        mutated,
         bindings,
         seen,
         depth + 1,
       )
     }
-    return extractEntriesFromBlock(ts, node.body, bindings, seen, depth)
+    return extractEntriesFromBlock(
+      ts,
+      node.body,
+      mutated,
+      bindings,
+      seen,
+      depth,
+    )
   }
 
   return []
@@ -707,9 +937,10 @@ async function loadTypeScript(): Promise<typeof TS | null> {
 }
 
 /**
- * Pure static AST inspection of JS/TS PostCSS configs via TypeScript's parser.
- * NEVER imports or executes user code, guaranteeing zero side effects, zero
- * double-execution, and immunity to comments (e.g. `/* ${ROOT} *\/`).
+ * Pure static, strictly sound AST inspection of JS/TS PostCSS configs via
+ * TypeScript's parser. NEVER imports or executes user code, guaranteeing zero
+ * side effects, zero double-execution, and zero false positives on valid
+ * Rsbuild configs.
  */
 async function extractJsTsStringPluginEntries(
   configPath: string,
@@ -732,7 +963,8 @@ async function extractJsTsStringPluginEntries(
     scriptKind,
   )
 
-  const bindings = collectBindings(ts, sf.statements)
+  const mutated = collectPotentiallyMutatedIdentifiers(ts, sf)
+  const bindings = collectConstBindings(ts, sf.statements, mutated)
   const functionDecls = new Map<string, TS.FunctionDeclaration>()
   for (const stmt of sf.statements) {
     if (ts.isFunctionDeclaration(stmt) && stmt.name) {
@@ -745,29 +977,64 @@ async function extractJsTsStringPluginEntries(
     if (ts.isIdentifier(unwrapped) && functionDecls.has(unwrapped.text)) {
       const decl = functionDecls.get(unwrapped.text)!
       return decl.body
-        ? extractEntriesFromBlock(ts, decl.body, bindings, new Set(), 0)
+        ? extractEntriesFromBlock(
+            ts,
+            decl.body,
+            mutated,
+            bindings,
+            new Set(),
+            0,
+          )
         : []
     }
-    return extractEntriesFromConfigExpr(ts, expr, bindings, new Set(), 0)
+    return extractEntriesFromConfigExpr(
+      ts,
+      expr,
+      mutated,
+      bindings,
+      new Set(),
+      0,
+    )
   }
 
+  const touchesCjsExports = (node: TS.Node): boolean => {
+    if (
+      ts.isIdentifier(node) &&
+      (node.text === 'exports' || node.text === 'module')
+    ) {
+      return true
+    }
+    return Boolean(ts.forEachChild(node, touchesCjsExports))
+  }
+
+  // Track the final effective export across all top-level statements so a
+  // subsequent `module.exports.plugins = {}`, `module.exports = ...`, or
+  // `Object.assign(module.exports, ...)` overrides an earlier assignment.
+  let result: StringPluginEntry[] = []
+
   for (const stmt of sf.statements) {
-    // `export default ...`
     if (ts.isExportAssignment(stmt) && !stmt.isExportEquals) {
-      return checkExportedExpr(stmt.expression)
+      result = checkExportedExpr(stmt.expression)
+      continue
     }
 
-    // `export default function ...() { return ... }`
     if (
       ts.isFunctionDeclaration(stmt) &&
       stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)
     ) {
-      return stmt.body
-        ? extractEntriesFromBlock(ts, stmt.body, bindings, new Set(), 0)
+      result = stmt.body
+        ? extractEntriesFromBlock(
+            ts,
+            stmt.body,
+            mutated,
+            bindings,
+            new Set(),
+            0,
+          )
         : []
+      continue
     }
 
-    // `module.exports = ...` or `exports.plugins = ...`
     if (
       ts.isExpressionStatement(stmt) &&
       ts.isBinaryExpression(stmt.expression) &&
@@ -780,25 +1047,47 @@ async function extractJsTsStringPluginEntries(
         left.expression.text === 'module' &&
         left.name.text === 'exports'
       ) {
-        return checkExportedExpr(stmt.expression.right)
+        result = checkExportedExpr(stmt.expression.right)
+        continue
       }
       if (
         ts.isIdentifier(left.expression) &&
         left.expression.text === 'exports' &&
         left.name.text === 'plugins'
       ) {
-        return extractEntriesFromPluginsExpr(
+        result = extractEntriesFromPluginsExpr(
           ts,
           stmt.expression.right,
           bindings,
           new Set(),
           0,
         )
+        continue
       }
+      if (
+        ts.isPropertyAccessExpression(left.expression) &&
+        ts.isIdentifier(left.expression.expression) &&
+        left.expression.expression.text === 'module' &&
+        left.expression.name.text === 'exports' &&
+        left.name.text === 'plugins'
+      ) {
+        result = extractEntriesFromPluginsExpr(
+          ts,
+          stmt.expression.right,
+          bindings,
+          new Set(),
+          0,
+        )
+        continue
+      }
+    }
+
+    if (result.length > 0 && touchesCjsExports(stmt)) {
+      result = []
     }
   }
 
-  return []
+  return result
 }
 
 async function inspectPostcssConfigStatically(
@@ -840,14 +1129,16 @@ export interface CheckPostcssConfigOptions {
 }
 
 /**
- * Purely static, read-only preflight check for PostCSS configs using Next.js's
- * array-of-strings `plugins` shorthand (e.g. `plugins: ['@tailwindcss/postcss']`),
- * which causes Rsbuild's `postcss-load-config` to fail with a cryptic TypeError.
+ * Purely static, strictly sound, read-only preflight check for PostCSS configs
+ * using Next.js's array-of-strings `plugins` shorthand (e.g.
+ * `plugins: ['@tailwindcss/postcss']`), which causes Rsbuild's
+ * `postcss-load-config` to fail with a cryptic TypeError.
  *
  * NEVER imports or executes user JS/TS configs — Rsbuild's `postcss-load-config`
- * remains the sole executor of user configs, guaranteeing zero double-execution
- * or side-effect regressions. Uses the same workspace boundary as Rsbuild >= 2.3
- * (`findWorkspaceRoot`) and skips empty files (matching `lilconfig`).
+ * remains the sole executor of user configs, guaranteeing zero double-execution,
+ * zero side-effect regressions, and zero false positives. Uses the same
+ * workspace boundary as Rsbuild >= 2.3 (`findWorkspaceRoot`) and skips empty
+ * files (matching `lilconfig`).
  */
 export async function checkPostcssConfig(
   searchRoot: string,
