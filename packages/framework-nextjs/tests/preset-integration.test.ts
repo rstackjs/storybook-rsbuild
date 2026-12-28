@@ -494,18 +494,39 @@ export default { plugins: {} }
     }
   })
 
-  it('H1-preflight: does not false-reject valid dynamic/reassigned/spread PostCSS configs in Rsbuild initConfigs', async () => {
-    const validConfigs = [
-      `export default (ctx) => ({ plugins: ['tailwindcss'].filter(() => Boolean(ctx.file)) })\n`,
-      `let plugins = ['tailwindcss']\nplugins = {}\nexport default { plugins }\n`,
-      `export default { plugins: ['tailwindcss'], ...{ plugins: {} } }\n`,
+  it('H1-preflight: does not false-reject valid dynamic/reassigned/spread/aliased PostCSS configs in Rsbuild initConfigs', async () => {
+    const validConfigs: Array<{ file: string; source: string }> = [
+      {
+        file: 'postcss.config.mjs',
+        source: `export default (ctx) => ({ plugins: ['tailwindcss'].filter(() => Boolean(ctx.file)) })\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `let plugins = ['tailwindcss']\nplugins = {}\nexport default { plugins }\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default { plugins: ['tailwindcss'], ...{ plugins: {} } }\n`,
+      },
+      {
+        file: 'postcss.config.cjs',
+        source: `module.exports = { plugins: {} }\nexports.plugins = ['tailwindcss']\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `const c = { plugins: ['tailwindcss'] }\nconst a = c\na.plugins = {}\nexport default c\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default { get ['plugins']() { return {} } }\n`,
+      },
     ]
 
-    for (const source of validConfigs) {
+    for (const { file, source } of validConfigs) {
       const dir = makeTempDir('sb-next-postcss-sound-')
       writeFileSync(join(dir, 'package.json'), '{"name":"postcss-sound"}\n')
       writeFileSync(join(dir, 'next.config.mjs'), 'export default {}\n')
-      writeFileSync(join(dir, 'postcss.config.mjs'), source)
+      writeFileSync(join(dir, file), source)
       setupNodeModules(dir)
       const entry = join(dir, 'index.ts')
       writeFileSync(entry, 'export const ok = true\n')

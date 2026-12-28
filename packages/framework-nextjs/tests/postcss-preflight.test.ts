@@ -61,7 +61,7 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
     }
   })
 
-  it('throws an actionable error for postcss.config.mjs array-of-strings and does NOT mutate disk', async () => {
+  it('catches canonical Form B (`const config = {...}; export default config;`) and does NOT mutate disk', async () => {
     const dir = makeDir()
     const configPath = join(dir, 'postcss.config.mjs')
     const original = `const config = {\n  plugins: ['@tailwindcss/postcss'],\n}\nexport default config\n`
@@ -85,60 +85,24 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
     expect(readdirSync(dir)).toEqual(['postcss.config.mjs'])
   })
 
-  it('preserves tuple plugin options in the suggested fix snippet', async () => {
-    const dir = makeDir()
+  it('catches Form A/B with tuple options, CJS module.exports, and TS type/satisfies annotations', async () => {
+    // Form A with tuple options
+    const tupleDir = makeDir()
     writeFileSync(
-      join(dir, 'postcss.config.mjs'),
+      join(tupleDir, 'postcss.config.mjs'),
       `export default {\n  plugins: [['postcss-preset-env', { stage: 3 }], '@tailwindcss/postcss'],\n}\n`,
     )
-
     try {
-      await checkPostcssConfig(dir)
-      throw new Error('expected checkPostcssConfig to throw')
+      await checkPostcssConfig(tupleDir)
+      throw new Error('expected throw')
     } catch (err) {
       const msg = (err as Error).message
       expect(msg).toContain("'postcss-preset-env': {")
       expect(msg).toContain('"stage": 3')
       expect(msg).toContain("'@tailwindcss/postcss': {},")
     }
-  })
 
-  it('detects immutable const spreads, conditionals, and function exports statically without executing user code', async () => {
-    const spreadDir = makeDir()
-    const spreadMarker = join(spreadDir, 'spread-ran.txt')
-    writeFileSync(
-      join(spreadDir, 'postcss.config.mjs'),
-      `import { writeFileSync } from 'node:fs'
-writeFileSync(${JSON.stringify(spreadMarker)}, 'ran')
-const extra = ['cssnano']
-export default {
-  plugins: ['@tailwindcss/postcss', ...extra],
-}
-`,
-    )
-    await expect(checkPostcssConfig(spreadDir)).rejects.toThrow(
-      /'@tailwindcss\/postcss', 'cssnano'/,
-    )
-    expect(existsSync(spreadMarker)).toBe(false)
-
-    const fnDir = makeDir()
-    const fnMarker = join(fnDir, 'fn-ran.txt')
-    writeFileSync(
-      join(fnDir, 'postcss.config.mjs'),
-      `import { writeFileSync } from 'node:fs'
-writeFileSync(${JSON.stringify(fnMarker)}, 'ran')
-export default ({ env }) => ({
-  plugins: env === 'production' ? ['@tailwindcss/postcss', 'cssnano'] : ['@tailwindcss/postcss'],
-})
-`,
-    )
-    await expect(checkPostcssConfig(fnDir)).rejects.toThrow(
-      /'@tailwindcss\/postcss', 'cssnano'/,
-    )
-    expect(existsSync(fnMarker)).toBe(false)
-  })
-
-  it('formats module.exports fix for .cjs configs and handles .ts configs', async () => {
+    // CJS Form A with tuple options
     const cjsDir = makeDir()
     writeFileSync(
       join(cjsDir, 'postcss.config.cjs'),
@@ -153,14 +117,19 @@ export default ({ env }) => ({
       expect(msg).toContain('"grid": true')
     }
 
+    // TypeScript Form B with import type + type annotation + satisfies
     const tsDir = makeDir()
     writeFileSync(
       join(tsDir, 'postcss.config.ts'),
-      `const plugins: string[] = ['@tailwindcss/postcss']\nexport default { plugins }\n`,
+      `import type { Config } from 'postcss-load-config'
+type LocalConfig = Config
+const config: LocalConfig = {
+  plugins: [['postcss-preset-env', { stage: 3 }]],
+} satisfies LocalConfig
+export default config
+`,
     )
-    await expect(checkPostcssConfig(tsDir)).rejects.toThrow(
-      /@tailwindcss\/postcss/,
-    )
+    await expect(checkPostcssConfig(tsDir)).rejects.toThrow(/"stage": 3/)
   })
 
   it('checks .postcssrc.json and package.json#postcss', async () => {
@@ -184,7 +153,8 @@ export default ({ env }) => ({
     await expect(checkPostcssConfig(pkgDir)).rejects.toThrow(/"postcss"/)
   })
 
-  it('never executes valid JS/TS object, comment-bearing, or conditional function configs', async () => {
+  it('never executes user JS/TS configs and bails out cleanly with ZERO false positives on all non-canonical or dynamic shapes', async () => {
+    // Valid object config with comment + side-effect guard MUST NOT execute
     const objDir = makeDir()
     const objMarker = join(objDir, 'executed.txt')
     writeFileSync(
@@ -201,45 +171,55 @@ export default {
     await expect(checkPostcssConfig(objDir)).resolves.toBeUndefined()
     expect(existsSync(objMarker)).toBe(false)
 
-    const fnDir = makeDir()
-    const fnMarker = join(fnDir, 'fn-executed.txt')
-    writeFileSync(
-      join(fnDir, 'postcss.config.mjs'),
-      `import { writeFileSync } from 'node:fs'
-writeFileSync(${JSON.stringify(fnMarker)}, 'ran')
-export default (ctx) => ({
-  plugins: ctx.file ? ['tailwindcss'] : {},
-})
-`,
-    )
-    await expect(checkPostcssConfig(fnDir)).resolves.toBeUndefined()
-    expect(existsSync(fnMarker)).toBe(false)
-
-    // Dynamic/obfuscated expression is not executed or false-rejected
-    const dynDir = makeDir()
-    writeFileSync(
-      join(dynDir, 'postcss.config.mjs'),
-      `export default { plugins: 'a,b'.split(',') }\n`,
-    )
-    await expect(checkPostcssConfig(dynDir)).resolves.toBeUndefined()
-
-    // Soundness checks: never false-positive on call expressions (.filter),
-    // mutable `let` reassignments, later object spreads, or post-declaration mutations
-    const soundCases = [
-      `export default (ctx) => ({ plugins: ['tailwindcss'].filter(() => Boolean(ctx.file)) })\n`,
-      `let plugins = ['tailwindcss']\nplugins = {}\nexport default { plugins }\n`,
-      `export default { plugins: ['tailwindcss'], ...{ plugins: {} } }\n`,
-      `const config = { plugins: ['tailwindcss'] }\nconfig.plugins = {}\nexport default config\n`,
-      `const config = { plugins: ['tailwindcss'] }\nObject.assign(config, { plugins: {} })\nexport default config\n`,
+    // All Codex non-rejection soundness repros (must bail out and never false-reject)
+    const bailoutCases: Array<{ file: string; source: string }> = [
+      {
+        file: 'postcss.config.cjs',
+        source: `module.exports = { plugins: {} }\nexports.plugins = ['tailwindcss']\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `const c = { plugins: ['tailwindcss'] }\nconst a = c\na.plugins = {}\nexport default c\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default (ctx) => ({ plugins: ['tailwindcss'].filter(() => Boolean(ctx.file)) })\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default (ctx) => ({ plugins: ctx.file ? ['tailwindcss'] : {} })\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `let plugins = ['tailwindcss']\nplugins = {}\nexport default { plugins }\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default { plugins: ['tailwindcss'], ...{ plugins: {} } }\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default { get ['plugins']() { return {} } }\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default { plugins: 'a,b'.split(',') }\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default { plugins: ['tailwindcss'], plugins: {} }\n`,
+      },
     ]
-    for (const source of soundCases) {
+
+    for (const { file, source } of bailoutCases) {
       const dir = makeDir()
-      writeFileSync(join(dir, 'postcss.config.mjs'), source)
+      writeFileSync(join(dir, file), source)
       await expect(checkPostcssConfig(dir)).resolves.toBeUndefined()
     }
   })
 
-  it('statically detects YAML array-of-strings and flow-sequence tuple shorthand while allowing valid YAML object syntax', async () => {
+  it('inspects only column-0 top-level YAML `plugins:` (supporting flow-sequence tuples, ignoring nested keys)', async () => {
+    // Top-level block sequence
     const badYamlDir = makeDir()
     writeFileSync(
       join(badYamlDir, '.postcssrc.yaml'),
@@ -249,6 +229,7 @@ export default (ctx) => ({
       /'@tailwindcss\/postcss', 'autoprefixer'/,
     )
 
+    // Top-level flow-sequence tuple preserving options
     const tupleYamlDir = makeDir()
     writeFileSync(
       join(tupleYamlDir, '.postcssrc.yaml'),
@@ -263,6 +244,15 @@ export default (ctx) => ({
       expect(msg).toContain('"stage": 3')
     }
 
+    // Nested `plugins:` under another key MUST NOT trigger false positive
+    const nestedYamlDir = makeDir()
+    writeFileSync(
+      join(nestedYamlDir, '.postcssrc.yaml'),
+      `plugins: {}\ncustom:\n  plugins: [cssnano]\n`,
+    )
+    await expect(checkPostcssConfig(nestedYamlDir)).resolves.toBeUndefined()
+
+    // Valid YAML object syntax
     const goodYamlDir = makeDir()
     writeFileSync(
       join(goodYamlDir, '.postcssrc.yaml'),
