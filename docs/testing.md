@@ -28,4 +28,4 @@
 
 - `pnpm check`, a successful build, or mocked unit tests alone do not prove a runtime fix works or that built `.d.ts` files work for external `strict` consumers.
 - Follow **Flip-and-Verify** for bug fixes: observe the failure before the fix, then observe the pass with the fix applied, and capture that delta in a regression test.
-- For changes to `packages/*/src/`, run a real sandbox build or targeted `pnpm e2e <sandbox>.spec.ts` against freshly built `dist/`. For changes to `exports`, `files`, `build-config.ts`, or dependency classifications where workspace symlinks could mask leaked `devDependencies`, verify with an external `pnpm pack` `.tgz` probe.
+- For changes to `packages/*/src/`, run a real sandbox build or targeted `pnpm e2e <sandbox>.spec.ts` against freshly built `dist/`. For changes to `exports`, `files`, `build-config.ts`, or dependency classifications, verify with `SB_PUBLISH_CHECK=true pnpm build` and (when workspace symlinks could mask leaked `devDependencies`) an external `pnpm pack` `.tgz` probe.

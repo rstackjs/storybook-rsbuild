@@ -16,7 +16,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/rstackjs/storybook-rsbuild",
+    "url": "git+https://github.com/rstackjs/storybook-rsbuild.git",
     "directory": "packages/framework-react-native-web"
   },
   "license": "MIT",

@@ -30,6 +30,8 @@
     "path-serializer": "^0.8.1",
     "picomatch": "^4.0.7",
     "prettier-plugin-organize-imports": "^4.3.0",
+    "rsbuild-plugin-arethetypeswrong": "^0.4.0",
+    "rsbuild-plugin-publint": "^1.0.0",
     "rstack": "0.10.2",
     "storybook-rsbuild-scripts": "workspace:*",
     "tree-kill": "^1.2.2",

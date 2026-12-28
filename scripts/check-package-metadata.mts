@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -8,7 +8,8 @@ const packagesDir = join(rootDir, 'packages')
 const EXPECTED_HOMEPAGE = 'https://storybook.rsbuild.rs'
 const EXPECTED_BUGS_URL = 'https://github.com/rstackjs/storybook-rsbuild/issues'
 const EXPECTED_REPO_TYPE = 'git'
-const EXPECTED_REPO_URL = 'https://github.com/rstackjs/storybook-rsbuild'
+const EXPECTED_REPO_URL =
+  'git+https://github.com/rstackjs/storybook-rsbuild.git'
 const EXPECTED_PUBLISH_ACCESS = 'public'
 const EXPECTED_LICENSE = 'MIT'
 
@@ -122,7 +123,7 @@ for (const workspaceDir of NON_PUBLISHABLE_WORKSPACES) {
     privateChecked += 1
     const pkg = readJson(manifestPath)
     if (pkg.private !== true) {
-      const rel = manifestPath.slice(rootDir.length + 1)
+      const rel = relative(rootDir, manifestPath)
       issues.push(
         `[${rel}] must set "private": true to prevent accidental npm publish`,
       )
@@ -144,46 +145,26 @@ for (const dir of readdirSync(packagesDir).sort()) {
   publishableChecked += 1
   const label = pkg.name ?? `packages/${dir}`
 
-  if (pkg.engines?.node !== expectedNodeEngine) {
-    issues.push(
-      `[${label}] engines.node should be ${JSON.stringify(expectedNodeEngine)} (got ${JSON.stringify(pkg.engines?.node)})`,
-    )
-  }
-  if (pkg.homepage !== EXPECTED_HOMEPAGE) {
-    issues.push(
-      `[${label}] homepage should be ${JSON.stringify(EXPECTED_HOMEPAGE)} (got ${JSON.stringify(pkg.homepage)})`,
-    )
-  }
-  if (pkg.bugs?.url !== EXPECTED_BUGS_URL) {
-    issues.push(
-      `[${label}] bugs.url should be ${JSON.stringify(EXPECTED_BUGS_URL)} (got ${JSON.stringify(pkg.bugs?.url)})`,
-    )
-  }
-  if (pkg.repository?.type !== EXPECTED_REPO_TYPE) {
-    issues.push(
-      `[${label}] repository.type should be ${JSON.stringify(EXPECTED_REPO_TYPE)} (got ${JSON.stringify(pkg.repository?.type)})`,
-    )
-  }
-  if (pkg.repository?.url !== EXPECTED_REPO_URL) {
-    issues.push(
-      `[${label}] repository.url should be ${JSON.stringify(EXPECTED_REPO_URL)} (got ${JSON.stringify(pkg.repository?.url)})`,
-    )
-  }
-  const expectedDirectory = `packages/${dir}`
-  if (pkg.repository?.directory !== expectedDirectory) {
-    issues.push(
-      `[${label}] repository.directory should be ${JSON.stringify(expectedDirectory)} (got ${JSON.stringify(pkg.repository?.directory)})`,
-    )
-  }
-  if (pkg.publishConfig?.access !== EXPECTED_PUBLISH_ACCESS) {
-    issues.push(
-      `[${label}] publishConfig.access should be ${JSON.stringify(EXPECTED_PUBLISH_ACCESS)} (got ${JSON.stringify(pkg.publishConfig?.access)})`,
-    )
-  }
-  if (pkg.license !== EXPECTED_LICENSE) {
-    issues.push(
-      `[${label}] license should be ${JSON.stringify(EXPECTED_LICENSE)} (got ${JSON.stringify(pkg.license)})`,
-    )
+  const expectedFields: [string, unknown, string][] = [
+    ['engines.node', pkg.engines?.node, expectedNodeEngine],
+    ['homepage', pkg.homepage, EXPECTED_HOMEPAGE],
+    ['bugs.url', pkg.bugs?.url, EXPECTED_BUGS_URL],
+    ['repository.type', pkg.repository?.type, EXPECTED_REPO_TYPE],
+    ['repository.url', pkg.repository?.url, EXPECTED_REPO_URL],
+    ['repository.directory', pkg.repository?.directory, `packages/${dir}`],
+    [
+      'publishConfig.access',
+      pkg.publishConfig?.access,
+      EXPECTED_PUBLISH_ACCESS,
+    ],
+    ['license', pkg.license, EXPECTED_LICENSE],
+  ]
+  for (const [field, actual, expected] of expectedFields) {
+    if (actual !== expected) {
+      issues.push(
+        `[${label}] ${field} should be ${JSON.stringify(expected)} (got ${JSON.stringify(actual)})`,
+      )
+    }
   }
   if ('bundler' in pkg) {
     issues.push(`[${label}] deprecated "bundler" field must be removed`)
