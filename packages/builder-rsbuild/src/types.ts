@@ -19,7 +19,7 @@ type RsbuildStats = {
  */
 export interface TypescriptOptions extends TypeScriptOptionsBase {
   /**
-   * Configures `@rsbuild/plugin-type-check`, using `fork-ts-checker-webpack-plugin` under the hood.
+   * Configures `@rsbuild/plugin-type-check`, using `ts-checker-rspack-plugin` under the hood.
    */
   checkOptions?: PluginTypeCheckerOptions
 }
@@ -67,8 +67,8 @@ export type BuilderOptions = {
    */
   lazyCompilation?: DevConfig['lazyCompilation']
   /**
-   * Enable Rspack's [persistent cache(experimental)](https://rspack.dev/config/experiments#experimentscache).
-   * We continue to use the name `fsCache` here to maintain better compatibility with the webpack builder.
+   * Enable Rsbuild's persistent build cache (`performance.buildCache: true`).
+   * Kept as `fsCache` for compatibility with the webpack builder.
    */
   fsCache?: boolean
   /**

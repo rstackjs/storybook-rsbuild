@@ -82,7 +82,7 @@ export default config
 ## App-Only Plugins or Stripped Inherited Config
 
 - **Skip app-only plugins**: Storybook CLI sets `process.env.STORYBOOK` to `'true'` before loading project configurations. Gate app-only plugins or function-form `tools.rspack` logic with `if (!process.env.STORYBOOK)` in `rsbuild.config.ts`.
-- **Isolate Storybook-safe settings**: Function-form `tools.rspack` entries cannot be inspected by `stripInheritedConfig`. Define a dedicated [Rsbuild environment](https://rsbuild.rs/config/environments) and select it with `core.builder.options.environment` (or `framework.options.builder.environment`).
+- **Isolate Storybook-safe settings**: Function-form `tools.rspack` entries cannot be statically inspected or stripped when inheriting configuration. Define a dedicated [Rsbuild environment](https://rsbuild.rs/config/environments) and select it with `core.builder.options.environment` (or `framework.options.builder.environment`).
 - **Restore stripped fields**: Fields stripped from inherited configs (`source.entry`, `output.distPath`, `output.filename`, `output.cleanDistPath`, `output.externals`, `output.assetPrefix`, `server.publicDir`, `dev.*`, `tools.htmlPlugin`, `tools.rspack.output.*`) can be re-applied in `rsbuildFinal`. See [Inherited Rsbuild Configuration](/guide/configuration#inherited-rsbuild-configuration).
 
 ## Module Resolution in Monorepos

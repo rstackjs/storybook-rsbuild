@@ -82,7 +82,7 @@ export default config
 ## 仅限应用的插件或被移除的继承配置 {#app-only-plugins-or-stripped-inherited-config}
 
 - **跳过仅限应用的插件**：Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`。可在 `rsbuild.config.ts` 中通过 `if (!process.env.STORYBOOK)` 条件控制仅限应用使用的插件或函数形式的 `tools.rspack` 逻辑。
-- **隔离适用于 Storybook 的配置**：函数形式的 `tools.rspack` 无法由 `stripInheritedConfig` 自动分析和过滤。请定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 `core.builder.options.environment`（或 `framework.options.builder.environment`）指定该环境。
+- **隔离适用于 Storybook 的配置**：函数形式的 `tools.rspack` 无法在继承配置合并前自动分析和过滤。请定义一个专用的 [Rsbuild environment](https://rsbuild.rs/config/environments)，并通过 `core.builder.options.environment`（或 `framework.options.builder.environment`）指定该环境。
 - **恢复被移除的字段**：从继承配置中移除的字段（`source.entry`、`output.distPath`、`output.filename`、`output.cleanDistPath`、`output.externals`、`output.assetPrefix`、`server.publicDir`、`dev.*`、`tools.htmlPlugin`、`tools.rspack.output.*`）可以在 `rsbuildFinal` 中重新配置。请参阅[继承的 Rsbuild 配置](/guide/configuration#inherited-rsbuild-configuration)。
 
 ## Monorepo 中的模块解析 {#module-resolution-in-monorepos}

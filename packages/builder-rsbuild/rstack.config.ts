@@ -7,6 +7,7 @@ define.extends([sharedConfigWithSetup])
 
 define.lib(
   createRslibConfig(import.meta.dirname, buildConfig, {
+    // Baked at build time by `pnpm build:test` to disable HMR/lazyCompilation for e2e; normal `build`/`dev` strips it.
     define:
       process.env.SB_RSBUILD_TEST_MINIMAL_DEV === 'true'
         ? {

@@ -16,3 +16,16 @@
 - Run `pnpm build:test` (not plain `pnpm build`) before `pnpm e2e`: it bakes `SB_RSBUILD_TEST_MINIMAL_DEV=true` into `dist/` as an Rslib build-time define, disabling HMR and lazy compilation — the state CI's e2e runs against. That state is fragile, not durable: every full build deletes `dist/` first, and every builder build or watch run re-injects the define only when the env var is set for that run, so starting root `pnpm dev` after `build:test` silently strips it. Only `packages/builder-rsbuild` reads the flag — rebuilding any other package mid-loop is harmless; after editing `builder-rsbuild` itself, re-run `pnpm build:test`. After e2e, run `pnpm build` to restore a normal `dist/`, and never diagnose an "HMR is broken" report against a `build:test` output.
 - Run e2e tests for a specific sandbox: `pnpm e2e <sandbox>.spec.ts` (specs live in `e2e/tests/`, one per sandbox). First run needs the browser runtime: `pnpm exec playwright install chromium`.
 - Debugging: reproduce locally, then inspect the DOM with your browser-automation tooling — the Storybook preview is an iframe.
+
+## Testing discipline
+
+- Test observable behavior at the narrowest existing public or module boundary. Never extract helpers, add hooks, or expose test-only exports solely to make an isolated unit test possible.
+- Treat `src/` source text as private: do not write tests that read source files with regexes, string matches, or snapshots to pin implementation shape. Inspecting built `dist/` outputs or generated manifests is fine.
+- Avoid test bloat: when a sandbox build or e2e spec already proves a user-facing contract, do not stack redundant source-coupled unit tests on top of it, and do not add reflexive tests for pure deletions or already-covered refactors.
+- Keep test doubles strict and assertions structural: stubs must fail loudly on unexpected calls rather than silently succeeding, and assertions should verify structured contracts rather than brittle wording.
+
+## Verification standards
+
+- `pnpm check`, a successful build, or mocked unit tests alone do not prove a runtime fix works or that built `.d.ts` files work for external `strict` consumers.
+- Follow **Flip-and-Verify** for bug fixes: observe the failure before the fix, then observe the pass with the fix applied, and capture that delta in a regression test.
+- For changes to `packages/*/src/`, run a real sandbox build or targeted `pnpm e2e <sandbox>.spec.ts` against freshly built `dist/`. For changes to `exports`, `files`, `build-config.ts`, or dependency classifications where workspace symlinks could mask leaked `devDependencies`, verify with an external `pnpm pack` `.tgz` probe.

@@ -195,7 +195,7 @@ export default config
 
 继承配置中的插件会保持启用状态，确保 preview 构建具备一致的代码转换能力。Storybook CLI 在加载项目配置前会将 `process.env.STORYBOOK` 设为 `'true'`，因此可通过 `process.env.STORYBOOK !== 'true'` 跳过仅限应用使用的插件。
 
-如果确实需要恢复某个被移除的字段（例如用于 CDN 托管的 `output.assetPrefix`），可在 [`rsbuildFinal`](#rsbuildfinal) 中重新设置——该 Hook 会在继承配置过滤之后执行。
+如果确实需要恢复某个被移除的字段（例如用于 CDN 托管的 `output.assetPrefix`），可在 [`rsbuildFinal`](#rsbuildfinal) 中重新设置。该 Hook 会在继承配置过滤之后执行。
 
 ### 预览构建输出 {#preview-output}
 
@@ -216,4 +216,4 @@ storybook-static/
 - **相对路径 `assetPrefix` 与 CDN 托管**：默认将 `output.assetPrefix` 和 `dev.assetPrefix` 设为 `''`，确保根路径与子路径部署均可直接解析。如需将静态资源托管到独立 CDN，请在 [`rsbuildFinal`](#rsbuildfinal) 中设置 `output.assetPrefix`（继承配置中的 `output.assetPrefix` 会被自动移除），并在 CDN 侧配置 CORS 响应头（`Access-Control-Allow-Origin`）；preview 模板会保留 `https://`、`http://` 和 `/` 开头的模块 URL。
 - **Raw 与 Markdown 导入**：默认支持 `.md` 文件和 `?raw` 后缀导入，通过 Rspack 的 `asset/source` 规则直接处理。
 - **生产环境压缩**：默认保留 `keep_classnames: true` 和 `keep_fnames: true` 以保证 Docs 标题和 Show code 正常显示，除非继承的 Rsbuild 配置设置了 `output.minify: false` 或提供了自定义的 `js` / `jsOptions` 压缩配置。
-- **Chromatic TurboSnap（`--stats-json`）**：`storybook build --stats-json` 会通过 `withStatsJsonCompat` 对模块路径、`reasons` 和 concatenated modules 进行格式规范化处理，以兼容 Chromatic TurboSnap。
+- **Chromatic TurboSnap（`--stats-json`）**：`storybook build --stats-json` 会对模块路径、`reasons` 和 concatenated modules 进行格式规范化处理，以兼容 Chromatic TurboSnap。
