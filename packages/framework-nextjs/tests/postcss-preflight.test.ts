@@ -154,6 +154,31 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
       expect(msg).not.toContain('export default {')
     }
 
+    // Unconditional string plugin alongside conditional array spread (`usaco-guide` pattern)
+    // must fail fast without emitting a lossy auto-rewritten snippet
+    const arraySpreadDir = makeDir()
+    writeFileSync(
+      join(arraySpreadDir, 'postcss.config.mjs'),
+      `const config = {
+  plugins: [
+    '@tailwindcss/postcss',
+    ...(process.env.NODE_ENV === 'production' ? ['cssnano'] : []),
+  ],
+}
+export default config
+`,
+    )
+    try {
+      await checkPostcssConfig(arraySpreadDir)
+      throw new Error('expected throw')
+    } catch (err) {
+      const msg = (err as Error).message
+      expect(msg).toContain("'@tailwindcss/postcss'")
+      expect(msg).toContain('Convert `plugins` from an array to object syntax')
+      expect(msg).not.toContain('export default {')
+      expect(msg).not.toContain('module.exports = {')
+    }
+
     // TypeScript Form B with import type + type annotation + satisfies
     const tsDir = makeDir()
     writeFileSync(
@@ -233,6 +258,10 @@ export default {
       {
         file: 'postcss.config.mjs',
         source: `export default { plugins: ['tailwindcss'], ...{ plugins: {} } }\n`,
+      },
+      {
+        file: 'postcss.config.mjs',
+        source: `export default { plugins: [...dynamicPlugins] }\n`,
       },
       {
         file: 'postcss.config.mjs',

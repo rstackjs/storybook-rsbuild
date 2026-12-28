@@ -312,7 +312,10 @@ function extractEntriesFromPureObject(
   const out: StringPluginEntry[] = []
   let complete = true
   for (const rawEl of arr.elements) {
-    if (ts.isSpreadElement(rawEl)) return EMPTY_INSPECTION
+    if (ts.isSpreadElement(rawEl)) {
+      complete = false
+      continue
+    }
     const el = unwrapTs(ts, rawEl)
     if (ts.isStringLiteral(el) || ts.isNoSubstitutionTemplateLiteral(el)) {
       out.push({ name: el.text, options: {} })
