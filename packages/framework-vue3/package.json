@@ -68,13 +68,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "bundler": {
-    "entries": [
-      "./src/node/index.ts",
-      "./src/index.ts",
-      "./src/preset.ts"
-    ],
-    "platform": "node"
   }
 }

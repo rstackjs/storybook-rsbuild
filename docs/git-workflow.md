@@ -22,6 +22,7 @@ CI runs these on the PR; all must be green before merge (order matches CI — it
 
 - `pnpm check`
 - `pnpm check-dependency-version`
+- `pnpm check-package-metadata`
 - `pnpm build:sandboxes`
 - `pnpm test`
 - `pnpm build:test`

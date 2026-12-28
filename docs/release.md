@@ -6,7 +6,7 @@
 4. Do **not** create or push tags locally. The `Release` GitHub Actions workflow (`workflow_dispatch`) reads the version from `packages/builder-rsbuild/package.json`, creates the tag, publishes to npm with the selected `npm_tag`, and generates the GitHub release.
    - The workflow rejects a prerelease version with `npm_tag: latest` and a stable version with any other tag before it creates the tag or publishes.
    - The tag is pushed **before** `pnpm -r publish` runs — an existing `vX.Y.Z` tag is not proof the packages published; verify on npm. Re-dispatching after a failed publish requires deleting the remote tag first (checkout uses `fetch-depth: 0`, so the stale tag makes the `git tag` step fail with "already exists").
-   - `pnpm -r publish` publishes every non-private workspace member, and the workspace globs `sandboxes/**`, `scripts/**`, and `website` — any new workspace member outside `packages/` must set `"private": true`. Nothing in CI checks this.
+   - `pnpm -r publish` publishes every non-private workspace member, and the workspace globs `sandboxes/**`, `scripts/**`, and `website` — any new workspace member outside `packages/` must set `"private": true` (enforced by `pnpm check-package-metadata` in CI).
 
 ## Prerelease
 

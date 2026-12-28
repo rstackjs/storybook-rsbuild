@@ -93,14 +93,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "bundler": {
-    "entries": [
-      "./src/node/index.ts",
-      "./src/index.ts",
-      "./src/preset.ts",
-      "./src/loaders/react-docgen-loader.ts"
-    ],
-    "platform": "node"
   }
 }

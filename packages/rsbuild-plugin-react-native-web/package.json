@@ -9,7 +9,7 @@
     "react-native-web",
     "expo"
   ],
-  "homepage": "https://github.com/rstackjs/storybook-rsbuild",
+  "homepage": "https://storybook.rsbuild.rs",
   "bugs": {
     "url": "https://github.com/rstackjs/storybook-rsbuild/issues"
   },
@@ -57,11 +57,5 @@
   },
   "publishConfig": {
     "access": "public"
-  },
-  "bundler": {
-    "entries": [
-      "./src/index.ts"
-    ],
-    "platform": "node"
   }
 }
