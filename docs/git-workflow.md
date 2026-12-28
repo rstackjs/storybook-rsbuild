@@ -25,10 +25,10 @@ CI runs these on the PR; all must be green before merge (order matches CI — it
 - `pnpm check-package-metadata`
 - `pnpm build:sandboxes`
 - `pnpm test`
-- `pnpm build:test`
+- `SB_PUBLISH_CHECK=true pnpm build:test` (CI sets `SB_PUBLISH_CHECK=true` on Linux)
 - `pnpm e2e`
 
 Two things the list does not show:
 
 - The check job runs in parallel with the test matrix; an Rstack formatting, Rslint, type, or dependency-version failure still blocks the merge through the `ci-passed` aggregator even when every test job is green. Run `pnpm check` first.
-- A PR whose diff touches only safelisted paths (docs, website, editor config — the exact filter lives in `.github/workflows/ci.yaml`) skips the test matrix, so a green check there proves nothing about tests. `.agents/**` is not safelisted — the agent skills and the port manifest live there, and the safelisted `.claude/skills` is only a symlink to it. The filter applies to `pull_request` events only; pushes to `main`, merge groups, and manual dispatches run the full matrix.
+- A PR whose diff touches only safelisted paths (docs, website, editor config — the exact filter lives in `.github/workflows/ci.yaml`) skips the test matrix, so a green check there proves nothing about tests. Non-Markdown files under `.agents/**` (the port manifest and skill scripts) are not safelisted (Markdown files like `SKILL.md` are matched by `!**/*.md`), and the safelisted `.claude/skills` is only a symlink to `.agents/skills`. The filter applies to `pull_request` events only; pushes to `main`, merge groups, and manual dispatches run the full matrix.

@@ -4,11 +4,11 @@ This repo adapts upstream `storybookjs/storybook` (mainly `builder-webpack5`, wi
 
 ## Doctrine: pure port
 
-- Follow upstream behavior — implementation, naming, semantics, and the dependency set are copied from upstream; only Rsbuild/Rspack-mandated mechanical adaptation is allowed. Mirror upstream's structure 1:1 even when it duplicates logic locally; staying literally identical reduces noise in every future drift comparison. Dependency **classification** follows the local bundle-vs-external contract, not upstream's placement — check `createRslibConfig` before adopting it (see [dependencies.md](dependencies.md)).
+- Follow upstream behavior — implementation, naming, semantics, and the dependency set are copied from upstream; only Rsbuild/Rspack-mandated mechanical adaptation is allowed. Mirror upstream's code structure inside mapped files even when it duplicates logic locally (respecting existing many-to-one mappings in `manifest.json`); staying literally identical reduces noise in every future drift comparison. Dependency **classification** follows the local bundle-vs-external contract, not upstream's placement — check `createRslibConfig` before adopting it (see [dependencies.md](dependencies.md)).
 - Port upstream's **intent**, not lines, in two cases: a capability upstream implemented only on the Vite side (port the Vite semantics onto Rsbuild APIs), and an upstream implementation that is broken under the current core (port the intent, record the deviation).
 - A perceived upstream bug or better approach is reported to the user, never implemented unilaterally. Deviating needs the user's explicit approval, presented as a binary choice (upstream-literal vs. local variant).
 - Every approved deviation is recorded twice, in the same change: an `intentionalDivergences` line in the manifest (see [project-structure.md](project-structure.md)), and an in-code comment on exactly the lines a future sync would silently revert. Comments in ported code cite an upstream permalink instead of copying upstream's own comment text.
-- Both upstream builders count as precedent: a divergence from `builder-webpack5` is not a divergence if `builder-vite` does it.
+- Both upstream builders count as approved precedent — adopting a `builder-vite` behavior over `builder-webpack5` needs no extra approval, but still record it in `manifest.json`'s `intentionalDivergences` when the file maps to `builder-webpack5` so `storybook-check` does not re-flag it.
 - `templates/preview.ejs` stays aligned with upstream `builder-webpack5` except for the recorded asset-prefix divergence; no new divergence in it.
 
 ## Porting a change
