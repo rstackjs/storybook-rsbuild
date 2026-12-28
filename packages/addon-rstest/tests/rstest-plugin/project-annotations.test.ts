@@ -121,6 +121,35 @@ describe('generateProjectAnnotationsCode', () => {
     expect(code).toContain('.storybook/preview.ts')
   })
 
+  it('handles re-exported CSF 4 definePreview via runtime Preview tag check', async () => {
+    const dir = await createTempDir()
+    const configDir = join(dir, '.storybook')
+    await mkdir(configDir, { recursive: true })
+    await writeFile(
+      join(configDir, 'preview.ts'),
+      `export { default } from './shared-preview';\n`,
+    )
+
+    const presets = createPresetsMock([
+      '/node_modules/@storybook/react/dist/preview.js',
+    ])
+
+    const code = await generateProjectAnnotationsCode({
+      presets,
+      configDir,
+      projectRoot: dir,
+      disableAddonDocs: true,
+    })
+
+    expect(code).toContain(
+      "import { composeConfigs } from 'storybook/preview-api';",
+    )
+    expect(code).toContain('const preview = configs[1].default;')
+    expect(code).toContain("preview._tag === 'Preview'")
+    expect(code).toContain('? preview.composed')
+    expect(code).toContain(': composeConfigs(configs);')
+  })
+
   it('handles missing preview file cleanly', async () => {
     const dir = await createTempDir()
     const configDir = join(dir, '.storybook')
@@ -137,6 +166,7 @@ describe('generateProjectAnnotationsCode', () => {
     })
 
     expect(code).toContain('@storybook/react/preview')
-    expect(code).toContain('composeConfigs([')
+    expect(code).toContain('return composeConfigs(configs);')
+    expect(code).not.toContain("_tag === 'Preview'")
   })
 })

@@ -1,8 +1,20 @@
-import { describe, expect, it } from 'rstack/test'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'pathe'
+import { afterEach, describe, expect, it } from 'rstack/test'
 import {
   computeIncludeStories,
   injectPreviewHtml,
 } from '../../src/rstest-plugin/helpers'
+
+const tempDirs: string[] = []
+
+afterEach(async () => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop()!
+    await rm(dir, { recursive: true, force: true })
+  }
+})
 
 describe('injectPreviewHtml', () => {
   const baseHtml =
@@ -38,21 +50,44 @@ describe('injectPreviewHtml', () => {
 })
 
 describe('computeIncludeStories', () => {
-  it('resolves string and object story specifiers relative to Rstest root', () => {
+  it('resolves directory strings, absolute globs, single files, and object entries', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'addon-rstest-stories-'))
+    tempDirs.push(root)
+    const configDir = join(root, 'apps/web/.storybook')
+    await mkdir(configDir, { recursive: true })
+    await mkdir(join(root, 'apps/web/src'), { recursive: true })
+    await mkdir(join(root, 'packages/shared'), { recursive: true })
+
     const patterns = computeIncludeStories(
       [
+        '../src',
         '../src/**/*.stories.@(ts|tsx)',
+        join(root, 'packages/shared/**/*.stories.tsx'),
+        '../src/Button.stories.tsx',
         { directory: '../packages/ui', files: '**/*.stories.tsx' },
         { directory: '../packages/core' },
       ],
-      '/workspace/apps/web/.storybook',
-      '/workspace',
+      configDir,
+      root,
     )
 
     expect(patterns).toEqual([
+      'apps/web/src/**/*.@(mdx|stories.@(js|jsx|mjs|ts|tsx))',
       'apps/web/src/**/*.stories.@(ts|tsx)',
+      'packages/shared/**/*.stories.tsx',
+      'apps/web/src/Button.stories.tsx',
       'apps/web/packages/ui/**/*.stories.tsx',
       'apps/web/packages/core/**/*.@(mdx|stories.@(js|jsx|mjs|ts|tsx))',
     ])
+
+    expect(
+      computeIncludeStories(
+        ['../**/*.stories.tsx'],
+        configDir,
+        join(root, 'apps/web'),
+      ),
+    ).toEqual(['**/*.stories.tsx'])
+
+    expect(computeIncludeStories([], configDir, root)).toEqual([])
   })
 })

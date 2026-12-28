@@ -4,7 +4,7 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 <ApiMeta addedVersion="4.2.0" />
 
-`storybook-addon-rstest` 将 Storybook stories 转换为由 [Rstest](https://rstest.rs) 执行的浏览器组件测试。通过该插件，可以直接在 CLI、Watch 模式、CI 以及 `@rstest/browser-ui` 中运行 CSF 3 / CSF 4 stories、`play` 交互测试、视口检查、代码覆盖率与视觉快照断言。
+`storybook-addon-rstest` 将 Storybook stories 转换为由 [Rstest](https://rstest.rs) 执行的浏览器组件测试。通过该插件，可以直接在 CLI、Watch 模式、CI 以及 Rstest 交互式 Browser UI 中运行 CSF 3 / CSF 4 stories、`play` 交互测试、视口检查、代码覆盖率与视觉快照断言。
 
 示例：[react-testing](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing)。
 
@@ -211,9 +211,7 @@ setProjectAnnotations([previewAnnotations])
 
 ### Browser UI
 
-安装 `@rstest/browser-ui` 后，可通过交互式界面实时查看渲染结果、DOM 状态与测试步骤：
-
-<PackageManagerTabs command="install @rstest/browser-ui -D" />
+`@rstest/browser` 内置了交互式 Browser UI，可实时查看渲染结果、DOM 快照与测试步骤。以非 headless 模式启动即可打开：
 
 ```bash
 npx rstest --project=storybook --browser.headless=false
@@ -221,33 +219,26 @@ npx rstest --project=storybook --browser.headless=false
 
 ### 视觉快照测试 {#visual-screenshot-testing}
 
-可在 story 的 `play` 函数中直接使用 `@rstest/browser` 的 `page` 定位器与 `toMatchScreenshot()`：
+保持 `.stories.tsx` 文件独立于 Rstest API，在启用 Browser Mode 的 Rstest 项目中通过独立的 portable stories 测试文件编写 `@rstest/browser` 视觉快照断言：
 
-```tsx twoslash title="src/stories/Button.stories.tsx"
+```tsx twoslash title="src/stories/Button.visual.test.tsx"
 // @noErrors
 import { page } from '@rstest/browser'
-import { expect } from '@rstest/core'
-import type { Meta, StoryObj } from '@storybook/react'
-import { Button } from './Button'
+import { expect, test } from '@rstest/core'
+import { composeStories } from '@storybook/react'
+import * as stories from './Button.stories'
 
-const meta = {
-  component: Button,
-} satisfies Meta<typeof Button>
+const { Primary } = composeStories(stories)
 
-export default meta
-type Story = StoryObj<typeof meta>
-
-export const Primary: Story = {
-  args: { primary: true, label: 'Submit' },
-  play: async () => {
-    const button = page.getByRole('button', { name: 'Submit' })
-    await expect.element(button).toBeVisible()
-    await expect(button).toMatchScreenshot('primary-button.png')
-  },
-}
+test('primary button matches visual baseline', async () => {
+  await Primary.run()
+  const button = page.getByRole('button', { name: 'Submit' })
+  await expect.element(button).toBeVisible()
+  await expect(button).toMatchScreenshot('primary-button.png')
+})
 ```
 
-执行 `npx rstest run --project=storybook --update` 生成或更新截图基线。
+执行 `npx rstest run --update` 生成或更新截图基线。
 
 ### 代码覆盖率 {#code-coverage}
 

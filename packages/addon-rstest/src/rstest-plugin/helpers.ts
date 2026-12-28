@@ -1,5 +1,4 @@
-import { join, relative, sep } from 'pathe'
-import { DEFAULT_FILES_PATTERN } from 'storybook/internal/common'
+import { normalizeStories } from 'storybook/internal/common'
 import type { StoriesEntry } from 'storybook/internal/types'
 
 const MOCKER_RUNTIME_SCRIPT_RE =
@@ -51,11 +50,17 @@ export function computeIncludeStories(
   configDir: string,
   rootDir: string,
 ): string[] {
-  return stories.map((story) => {
-    const storyPath =
-      typeof story === 'string'
-        ? story
-        : `${story.directory}/${story.files ?? DEFAULT_FILES_PATTERN}`
-    return relative(rootDir, join(configDir, storyPath)).replaceAll(sep, '/')
+  if (stories.length === 0) {
+    return []
+  }
+  return normalizeStories(stories, {
+    configDir,
+    workingDir: rootDir,
+  }).map(({ directory, files }) => {
+    const normalizedDir = directory.replace(/^\.\//, '')
+    const normalizedFiles = files.replace(/^\.\//, '')
+    return normalizedDir === '.' || normalizedDir === ''
+      ? normalizedFiles
+      : `${normalizedDir}/${normalizedFiles}`
   })
 }

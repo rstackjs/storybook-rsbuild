@@ -7,6 +7,11 @@ import { JsonFileReporter } from './json-reporter'
 const configDir = process.env.RSTEST_E2E_CONFIG_DIR || '.storybook'
 const reportPath = process.env.RSTEST_E2E_REPORT_PATH
 const storybookUrl = process.env.RSTEST_E2E_STORYBOOK_URL
+const storybookScript = process.env.RSTEST_E2E_STORYBOOK_SCRIPT
+const disableAddonDocs =
+  process.env.RSTEST_E2E_DISABLE_ADDON_DOCS !== undefined
+    ? process.env.RSTEST_E2E_DISABLE_ADDON_DOCS !== '0'
+    : undefined
 const skipTags = process.env.RSTEST_E2E_SKIP_TAGS
   ? process.env.RSTEST_E2E_SKIP_TAGS.split(',').filter(Boolean)
   : []
@@ -29,6 +34,8 @@ export default defineConfig({
         storybookTest({
           configDir: path.resolve(process.cwd(), configDir),
           ...(storybookUrl ? { storybookUrl } : {}),
+          ...(storybookScript ? { storybookScript } : {}),
+          ...(disableAddonDocs !== undefined ? { disableAddonDocs } : {}),
           ...(skipTags.length > 0 ? { tags: { skip: skipTags } } : {}),
           ...(initialGlobals ? { initialGlobals } : {}),
         }),
@@ -37,6 +44,7 @@ export default defineConfig({
         enabled: true,
         provider: 'playwright',
         headless: true,
+        screenshotFailures: false,
         instances: [{ browserName: 'chromium' }],
         ...(process.env.CI
           ? { providerOptions: { launch: { channel: 'chrome' } } }

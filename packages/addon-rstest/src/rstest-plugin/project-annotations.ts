@@ -74,7 +74,7 @@ export async function generateProjectAnnotationsCode({
     imports.push(`import * as ${variable} from ${JSON.stringify(url)};`)
   }
 
-  if (isCsf4 && variables.length > 0) {
+  if (isCsf4 && previewOrConfigFile && variables.length > 0) {
     const previewFileVariable = variables[variables.length - 1]
     const previewFileImport = imports[imports.length - 1]
     return dedent`
@@ -86,13 +86,26 @@ export async function generateProjectAnnotationsCode({
     `
   }
 
+  // A definePreview re-exported from another module is only recognizable once it is loaded.
+  // Inline the Preview tag check to avoid including the CSF factory in legacy preview bundles.
+  const returnProjectAnnotations =
+    previewOrConfigFile && variables.length > 0
+      ? dedent`
+          const preview = configs[${variables.length - 1}].default;
+          return preview != null && typeof preview === 'object' && preview._tag === 'Preview'
+            ? preview.composed
+            : composeConfigs(configs);
+        `
+      : 'return composeConfigs(configs);'
+
   return dedent`
     import { composeConfigs } from 'storybook/preview-api';
 
     ${imports.join('\n')}
 
     export function getProjectAnnotations() {
-      return composeConfigs([${variables.join(', ')}]);
+      const configs = [${variables.join(', ')}];
+      ${returnProjectAnnotations}
     }
   `
 }

@@ -3,6 +3,7 @@ import {
   type RsbuildConfig,
   type RsbuildPlugin,
   type RsbuildPlugins,
+  type Rspack,
 } from '@rsbuild/core'
 import type { RstestExposeAPI } from '@rstest/core'
 import {
@@ -162,6 +163,80 @@ export function sanitizeStorybookRsbuildConfig(
   return clone
 }
 
+function toAliasRecord(
+  alias: unknown,
+): Record<string, string | false | string[]> | undefined {
+  if (!alias || typeof alias !== 'object') {
+    return undefined
+  }
+  if (Array.isArray(alias)) {
+    const record: Record<string, string | false | string[]> = {}
+    for (const entry of alias) {
+      if (
+        entry &&
+        typeof entry === 'object' &&
+        'name' in entry &&
+        typeof entry.name === 'string' &&
+        'alias' in entry
+      ) {
+        record[entry.name] = entry.alias as string | false | string[]
+      }
+    }
+    return record
+  }
+  return alias as Record<string, string | false | string[]>
+}
+
+/**
+ * Merges only module rules, resolve aliases, and plugins from Storybook's
+ * `webpack` preset (such as `@storybook/addon-docs` MDX loader/aliases) without
+ * disturbing Rstest's `entry` or `output` configuration.
+ */
+export function applyWebpackPresetConfig(
+  rspackConfig: Rspack.Configuration,
+  webpackConfig: Rspack.Configuration,
+  {
+    addRules,
+    appendPlugins,
+  }: {
+    addRules: (rules: Rspack.RuleSetRule | Rspack.RuleSetRule[]) => void
+    appendPlugins: (
+      plugins:
+        | Rspack.RspackPluginInstance
+        | Rspack.RspackPluginFunction
+        | Array<Rspack.RspackPluginInstance | Rspack.RspackPluginFunction>,
+    ) => void
+  },
+): void {
+  const presetRules = webpackConfig.module?.rules?.filter(
+    (rule): rule is Rspack.RuleSetRule =>
+      Boolean(rule && typeof rule === 'object'),
+  )
+  if (presetRules && presetRules.length > 0) {
+    addRules(presetRules)
+  }
+
+  const presetAlias = toAliasRecord(webpackConfig.resolve?.alias)
+  if (presetAlias && Object.keys(presetAlias).length > 0) {
+    const existingAlias = toAliasRecord(rspackConfig.resolve?.alias)
+    rspackConfig.resolve ??= {}
+    rspackConfig.resolve.alias = {
+      ...presetAlias,
+      ...existingAlias,
+    }
+  }
+
+  const presetPlugins = webpackConfig.plugins?.filter(
+    (
+      plugin,
+    ): plugin is Rspack.RspackPluginInstance | Rspack.RspackPluginFunction =>
+      Boolean(plugin),
+  )
+  if (presetPlugins && presetPlugins.length > 0) {
+    appendPlugins(presetPlugins)
+  }
+}
+
 export async function loadStorybookRsbuildConfig({
   storybookOptions,
   projectRoot,
@@ -173,6 +248,7 @@ export async function loadStorybookRsbuildConfig({
 }): Promise<{
   environmentConfig: RsbuildConfig
   plugins: RsbuildPlugin[]
+  webpackConfig?: Rspack.Configuration
 }> {
   const builderOptions =
     await getBuilderOptions<BuilderOptions>(storybookOptions)
@@ -205,10 +281,18 @@ export async function loadStorybookRsbuildConfig({
     rsbuildFinalOptions,
   )
 
+  const webpackConfig = disableAddonDocs
+    ? undefined
+    : await storybookOptions.presets.apply<Rspack.Configuration>(
+        'webpack',
+        {},
+        rsbuildFinalOptions,
+      )
+
   const flattened = await flattenRsbuildPlugins(finalConfig.plugins)
   const filtered = filterStorybookPlugins(flattened, disableAddonDocs)
   const plugins = wrapForwardedPlugins(filtered)
   const environmentConfig = sanitizeStorybookRsbuildConfig(finalConfig)
 
-  return { environmentConfig, plugins }
+  return { environmentConfig, plugins, webpackConfig }
 }

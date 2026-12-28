@@ -4,7 +4,7 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 <ApiMeta addedVersion="4.2.0" />
 
-`storybook-addon-rstest` transforms your Storybook stories into browser component tests executed by [Rstest](https://rstest.rs). Use it to run CSF 3 and CSF 4 stories, `play` functions, viewport checks, coverage, and visual assertions directly in CLI, watch mode, CI, and `@rstest/browser-ui`.
+`storybook-addon-rstest` transforms your Storybook stories into browser component tests executed by [Rstest](https://rstest.rs). Use it to run CSF 3 and CSF 4 stories, `play` functions, viewport checks, coverage, and visual assertions directly in CLI, watch mode, CI, and Rstest's interactive Browser UI.
 
 Example: [react-testing](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing).
 
@@ -211,9 +211,7 @@ setProjectAnnotations([previewAnnotations])
 
 ### Browser UI
 
-Launch Rstest's interactive browser UI with `@rstest/browser-ui` to inspect rendered stories, DOM snapshots, and test steps in real time:
-
-<PackageManagerTabs command="install @rstest/browser-ui -D" />
+`@rstest/browser` includes an interactive Browser UI for inspecting rendered stories, DOM snapshots, and test steps in real time. Launch it by running in headed mode:
 
 ```bash
 npx rstest --project=storybook --browser.headless=false
@@ -221,33 +219,26 @@ npx rstest --project=storybook --browser.headless=false
 
 ### Visual screenshot testing
 
-Use `@rstest/browser`'s `page` locators and `toMatchScreenshot()` directly inside a story's `play` function:
+Keep `.stories.tsx` files independent of Rstest APIs, and write `@rstest/browser` visual assertions with `toMatchScreenshot()` in a dedicated portable-stories test file running in a browser-enabled Rstest project:
 
-```tsx twoslash title="src/stories/Button.stories.tsx"
+```tsx twoslash title="src/stories/Button.visual.test.tsx"
 // @noErrors
 import { page } from '@rstest/browser'
-import { expect } from '@rstest/core'
-import type { Meta, StoryObj } from '@storybook/react'
-import { Button } from './Button'
+import { expect, test } from '@rstest/core'
+import { composeStories } from '@storybook/react'
+import * as stories from './Button.stories'
 
-const meta = {
-  component: Button,
-} satisfies Meta<typeof Button>
+const { Primary } = composeStories(stories)
 
-export default meta
-type Story = StoryObj<typeof meta>
-
-export const Primary: Story = {
-  args: { primary: true, label: 'Submit' },
-  play: async () => {
-    const button = page.getByRole('button', { name: 'Submit' })
-    await expect.element(button).toBeVisible()
-    await expect(button).toMatchScreenshot('primary-button.png')
-  },
-}
+test('primary button matches visual baseline', async () => {
+  await Primary.run()
+  const button = page.getByRole('button', { name: 'Submit' })
+  await expect.element(button).toBeVisible()
+  await expect(button).toMatchScreenshot('primary-button.png')
+})
 ```
 
-Run `npx rstest run --project=storybook --update` to generate or refresh screenshot baselines.
+Run `npx rstest run --update` to generate or refresh screenshot baselines.
 
 ### Code coverage
 

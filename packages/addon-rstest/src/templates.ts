@@ -23,6 +23,7 @@ export function renderRstestConfigTemplate(configDir: string): string {
             enabled: true,
             provider: 'playwright',
             headless: true,
+            screenshotFailures: false,
             instances: [{ browserName: 'chromium' }],
           },
         },

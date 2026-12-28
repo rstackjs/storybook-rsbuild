@@ -1,6 +1,7 @@
-import type { RsbuildConfig, RsbuildPlugin } from '@rsbuild/core'
+import type { RsbuildConfig, RsbuildPlugin, Rspack } from '@rsbuild/core'
 import { describe, expect, it, rs } from 'rstack/test'
 import {
+  applyWebpackPresetConfig,
   filterStorybookPlugins,
   flattenRsbuildPlugins,
   sanitizeStorybookRsbuildConfig,
@@ -124,5 +125,52 @@ describe('storybook-rsbuild-config helpers', () => {
     expect(sanitized.output).toEqual({ cssModules: { auto: true } })
     expect(sanitized.tools?.htmlPlugin).toBeUndefined()
     expect(sanitized.tools?.swc).toEqual({ jsc: { target: 'es2022' } })
+  })
+
+  it('merges only rules, aliases, and plugins from Storybook webpack preset without touching entry or output', () => {
+    const mdxRule: Rspack.RuleSetRule = {
+      test: /\.mdx$/,
+      use: [{ loader: '@storybook/addon-docs/mdx-loader' }],
+    }
+    const csfPlugin: Rspack.RspackPluginInstance = {
+      apply() {},
+    }
+    const rspackConfig: Rspack.Configuration = {
+      entry: { main: './test-entry.ts' },
+      output: { filename: '[name].js' },
+      resolve: {
+        alias: {
+          react: '/user/react',
+        },
+      },
+    }
+    const addRules = rs.fn()
+    const appendPlugins = rs.fn()
+
+    applyWebpackPresetConfig(
+      rspackConfig,
+      {
+        entry: { storybook: './should-be-ignored.js' },
+        output: { path: '/ignored' },
+        module: { rules: [mdxRule, false] },
+        resolve: {
+          alias: {
+            react: '/preset/react',
+            '@mdx-js/react': '/preset/@mdx-js/react',
+          },
+        },
+        plugins: [csfPlugin, undefined],
+      },
+      { addRules, appendPlugins },
+    )
+
+    expect(addRules).toHaveBeenCalledWith([mdxRule])
+    expect(appendPlugins).toHaveBeenCalledWith([csfPlugin])
+    expect(rspackConfig.resolve?.alias).toEqual({
+      react: '/user/react',
+      '@mdx-js/react': '/preset/@mdx-js/react',
+    })
+    expect(rspackConfig.entry).toEqual({ main: './test-entry.ts' })
+    expect(rspackConfig.output).toEqual({ filename: '[name].js' })
   })
 })

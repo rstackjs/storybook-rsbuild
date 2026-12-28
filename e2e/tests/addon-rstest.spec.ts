@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import { execFile } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
@@ -10,6 +11,19 @@ const execFileAsync = promisify(execFile)
 const repoRoot = path.resolve(__dirname, '../..')
 const sandboxDir = path.join(repoRoot, 'sandboxes/react-testing')
 const e2eConfigPath = path.join(sandboxDir, 'rstest-e2e/rstest.e2e.config.ts')
+const markerScriptPath = path.join(
+  sandboxDir,
+  'rstest-e2e/storybook-script-marker.mjs',
+)
+
+const sandboxRequire = createRequire(path.join(sandboxDir, 'package.json'))
+const rstestPkgPath = sandboxRequire.resolve('@rstest/core/package.json')
+const rstestPkg = JSON.parse(readFileSync(rstestPkgPath, 'utf8')) as {
+  bin: string | Record<string, string>
+}
+const rstestBinRel =
+  typeof rstestPkg.bin === 'string' ? rstestPkg.bin : rstestPkg.bin.rstest
+const rstestBin = path.resolve(path.dirname(rstestPkgPath), rstestBinRel)
 
 interface ReportCase {
   fullName: string
@@ -41,11 +55,10 @@ async function runRstest({
   env?: Record<string, string>
   allowFailure?: boolean
 }): Promise<{ exitCode: number; stdout: string; stderr: string }> {
-  const pnpmCmd = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm'
   try {
     const { stdout, stderr } = await execFileAsync(
-      pnpmCmd,
-      ['exec', 'rstest', 'run', ...args],
+      process.execPath,
+      [rstestBin, 'run', ...args],
       {
         cwd: sandboxDir,
         env: {
@@ -286,5 +299,76 @@ test.describe.serial('addon-rstest browser mode', () => {
     } finally {
       await rm(screenshotDir, { recursive: true, force: true })
     }
+  })
+
+  test('starts and tears down storybookScript in globalSetup without leaking it to browser env', async () => {
+    const reportPath = path.join(tempDir, 'global-setup-report.json')
+    const markerPath = path.join(tempDir, 'storybook-script.pid')
+    let spawnedPid: number | undefined
+
+    try {
+      const result = await runRstest({
+        args: ['--config', e2eConfigPath],
+        env: {
+          RSTEST_E2E_CONFIG_DIR: 'rstest-e2e/.storybook-global-setup',
+          RSTEST_E2E_REPORT_PATH: reportPath,
+          RSTEST_E2E_STORYBOOK_URL: 'http://127.0.0.1:1',
+          RSTEST_E2E_STORYBOOK_SCRIPT: `${JSON.stringify(process.execPath)} ${JSON.stringify(markerScriptPath)} ${JSON.stringify(markerPath)}`,
+        },
+      })
+      expect(result.exitCode).toBe(0)
+
+      const report = await readReport(reportPath)
+      expect(report.status).toBe('passed')
+      expect(report.summary?.tests?.passed).toBe(1)
+      expect(report.cases[0].name).toBe(
+        'Does Not Leak Storybook Script To Browser',
+      )
+
+      expect(existsSync(markerPath)).toBe(true)
+      spawnedPid = Number((await readFile(markerPath, 'utf8')).trim())
+      expect(Number.isInteger(spawnedPid) && spawnedPid > 0).toBe(true)
+
+      const isProcessAlive = (pid: number): boolean => {
+        try {
+          process.kill(pid, 0)
+          return true
+        } catch (error) {
+          return (error as NodeJS.ErrnoException).code !== 'ESRCH'
+        }
+      }
+
+      const deadline = Date.now() + 3000
+      while (isProcessAlive(spawnedPid) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      expect(isProcessAlive(spawnedPid)).toBe(false)
+    } finally {
+      if (spawnedPid) {
+        try {
+          process.kill(spawnedPid, 'SIGKILL')
+        } catch {
+          // Process already exited.
+        }
+      }
+    }
+  })
+
+  test('compiles real MDX imports when disableAddonDocs is false', async () => {
+    const reportPath = path.join(tempDir, 'mdx-live-report.json')
+    const result = await runRstest({
+      args: ['--config', e2eConfigPath],
+      env: {
+        RSTEST_E2E_CONFIG_DIR: 'rstest-e2e/.storybook-mdx',
+        RSTEST_E2E_REPORT_PATH: reportPath,
+        RSTEST_E2E_DISABLE_ADDON_DOCS: '0',
+      },
+    })
+    expect(result.exitCode).toBe(0)
+
+    const report = await readReport(reportPath)
+    expect(report.status).toBe('passed')
+    expect(report.summary?.tests?.passed).toBe(1)
+    expect(report.cases[0].name).toBe('Live Compiled Mdx')
   })
 })

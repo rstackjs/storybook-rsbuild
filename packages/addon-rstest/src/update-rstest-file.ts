@@ -137,16 +137,76 @@ const normalizeProjectsValue = (
   return { targetConfig: freshConfig, projects: freshProjects.value }
 }
 
+type SplitOutputResult =
+  | { kind: 'none' }
+  | { kind: 'unsupported' }
+  | {
+      kind: 'split'
+      rootOutputText: string
+      unitOutputText?: string
+    }
+
+const splitOutputProperty = (
+  target: SourceEditor,
+  outputProp: E.ObjectProperty | undefined,
+  unitIndent: string,
+): SplitOutputResult => {
+  if (!outputProp) {
+    return { kind: 'none' }
+  }
+  if (outputProp.value.type !== 'ObjectExpression') {
+    return { kind: 'unsupported' }
+  }
+
+  const distPathMembers: Member[] = []
+  const unitOutputMembers: Member[] = []
+
+  for (const member of outputProp.value.properties) {
+    if (member.type !== 'Property') {
+      return { kind: 'unsupported' }
+    }
+    const key = staticKey(member)
+    if (key === undefined) {
+      return { kind: 'unsupported' }
+    }
+    if (key === 'distPath') {
+      distPathMembers.push(member)
+    } else {
+      unitOutputMembers.push(member)
+    }
+  }
+
+  if (distPathMembers.length === 0) {
+    return { kind: 'none' }
+  }
+
+  const rootOutputText = `output: ${printMembers(
+    memberTexts(target, outputProp.value, distPathMembers),
+    { indent: target.indent, trailingComma: true },
+  )}`
+  const unitOutputText =
+    unitOutputMembers.length > 0
+      ? `output: ${printMembers(
+          memberTexts(target, outputProp.value, unitOutputMembers),
+          { indent: unitIndent, trailingComma: true },
+        )}`
+      : undefined
+
+  return { kind: 'split', rootOutputText, unitOutputText }
+}
+
 const wrapFlatConfigIntoProjects = (
   { source, target }: MergeContext,
   targetConfig: E.ObjectExpression,
   templateConfig: () => E.ObjectExpression,
+  splitOutput: Exclude<SplitOutputResult, { kind: 'unsupported' }>,
 ) => {
   const templateProjects = templateConfig().properties.find(isProjectsArrayProp)
   if (!templateProjects) {
     return
   }
 
+  const outputProp = findNamedProp(targetConfig.properties, 'output')
   const hoisted = targetConfig.properties.filter((member) => {
     const key = staticKey(member)
     return key !== undefined && TOP_LEVEL_RSTEST_PROPERTIES.has(key)
@@ -156,19 +216,27 @@ const wrapFlatConfigIntoProjects = (
   )
 
   const layout = { indent: source.indent, trailingComma: true }
+  const targetObjectList = objectList(target, targetConfig)
+  const unitMemberStrings = projectMembers.flatMap((member) => {
+    if (member === outputProp && splitOutput.kind === 'split') {
+      return splitOutput.unitOutputText ? [splitOutput.unitOutputText] : []
+    }
+    return [itemText(target, targetObjectList, member)]
+  })
 
-  if (projectMembers.length > 0) {
-    const existingNameProp = findNamedProp(projectMembers, 'name')
-    const memberStrings = memberTexts(target, targetConfig, projectMembers)
-    const unitProject = printMembers(
-      existingNameProp ? memberStrings : ["name: 'unit'", ...memberStrings],
-      layout,
-    )
-    prependToList(source, arrayList(source, templateProjects.value), [
-      unitProject,
-    ])
-    source.commit()
-  }
+  // Rstest stops running the root project once `projects` is non-empty, so
+  // always preserve an explicit `unit` project even when no flat keys remain.
+  const existingNameProp = findNamedProp(projectMembers, 'name')
+  const unitProject = printMembers(
+    existingNameProp
+      ? unitMemberStrings
+      : ["name: 'unit'", ...unitMemberStrings],
+    layout,
+  )
+  prependToList(source, arrayList(source, templateProjects.value), [
+    unitProject,
+  ])
+  source.commit()
 
   const updatedTemplateConfig = templateConfig()
   const updatedTemplateProjects =
@@ -181,6 +249,7 @@ const wrapFlatConfigIntoProjects = (
 
   const nextRootMembers = [
     ...memberTexts(target, targetConfig, hoisted),
+    ...(splitOutput.kind === 'split' ? [splitOutput.rootOutputText] : []),
     projectsMemberText,
   ]
 
@@ -313,16 +382,27 @@ export function updateConfigFile(
     return false
   }
 
-  const statements = missingStatements(source, target)
-  if (statements.length > 0) {
-    insertAfterImports(target, statements.join('\n'))
-  }
-
   const existingProjects = findNamedProp(targetConfig.properties, 'projects')
   const templateProjects =
     templateConfig()!.properties.find(isProjectsArrayProp)
   if (!templateProjects) {
     return false
+  }
+
+  const splitOutput = existingProjects
+    ? { kind: 'none' as const }
+    : splitOutputProperty(
+        target,
+        findNamedProp(targetConfig.properties, 'output'),
+        source.indent,
+      )
+  if (splitOutput.kind === 'unsupported') {
+    return false
+  }
+
+  const statements = missingStatements(source, target)
+  if (statements.length > 0) {
+    insertAfterImports(target, statements.join('\n'))
   }
 
   if (existingProjects && isProjectsArrayProp(existingProjects)) {
@@ -344,8 +424,11 @@ export function updateConfigFile(
       elementTexts(source, templateProjects.value),
     )
   } else {
-    wrapFlatConfigIntoProjects({ source, target }, targetConfig, () =>
-      templateConfig()!,
+    wrapFlatConfigIntoProjects(
+      { source, target },
+      targetConfig,
+      () => templateConfig()!,
+      splitOutput,
     )
   }
 

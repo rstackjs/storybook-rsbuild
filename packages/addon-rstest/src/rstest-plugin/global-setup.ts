@@ -2,6 +2,9 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { logger } from 'storybook/internal/node-logger'
 import treeKill from 'tree-kill'
 
+declare const __STORYBOOK_SCRIPT__: string | undefined
+declare const __STORYBOOK_URL__: string | undefined
+
 let storybookProcess: ChildProcess | null = null
 
 const checkStorybookRunning = async (
@@ -25,8 +28,14 @@ const checkStorybookRunning = async (
 }
 
 export const setup = async (): Promise<void> => {
-  const storybookScript = process.env.__STORYBOOK_SCRIPT__
-  const storybookUrl = process.env.__STORYBOOK_URL__ || 'http://localhost:6006'
+  const storybookScript =
+    typeof __STORYBOOK_SCRIPT__ === 'string' && __STORYBOOK_SCRIPT__
+      ? __STORYBOOK_SCRIPT__
+      : process.env.__STORYBOOK_SCRIPT__
+  const storybookUrl =
+    typeof __STORYBOOK_URL__ === 'string' && __STORYBOOK_URL__
+      ? __STORYBOOK_URL__
+      : process.env.__STORYBOOK_URL__ || 'http://localhost:6006'
   if (!storybookScript) {
     return
   }

@@ -93,6 +93,92 @@ export default defineConfig({
     expect(output).toContain("name: 'storybook'")
   })
 
+  it('always preserves a unit project for empty and top-level-only flat configs', () => {
+    const emptyEditor = new SourceEditor(
+      `import { defineConfig } from '@rstest/core';\n\nexport default defineConfig({});\n`,
+      'rstest.config.ts',
+    )
+    expect(updateConfigFile(template, emptyEditor)).toBe(true)
+    const emptyOutput = emptyEditor.toString()
+    expect(emptyOutput).toContain("name: 'unit'")
+    expect(emptyOutput).toContain("name: 'storybook'")
+
+    const topLevelOnlyEditor = new SourceEditor(
+      `import { defineConfig } from '@rstest/core';\n\nexport default defineConfig({\n  coverage: { enabled: true },\n});\n`,
+      'rstest.config.ts',
+    )
+    expect(updateConfigFile(template, topLevelOnlyEditor)).toBe(true)
+    const topLevelOnlyOutput = topLevelOnlyEditor.toString()
+    expect(topLevelOnlyOutput).toContain('coverage: { enabled: true }')
+    expect(topLevelOnlyOutput).toContain("name: 'unit'")
+    expect(topLevelOnlyOutput).toContain("name: 'storybook'")
+
+    const namedEditor = new SourceEditor(
+      `import { defineConfig } from '@rstest/core';\n\nexport default defineConfig({\n  name: 'app',\n  testEnvironment: 'jsdom',\n});\n`,
+      'rstest.config.ts',
+    )
+    expect(updateConfigFile(template, namedEditor)).toBe(true)
+    const namedOutput = namedEditor.toString()
+    expect(namedOutput).toContain("name: 'app'")
+    expect(namedOutput).not.toContain("name: 'unit'")
+    expect(namedOutput).toContain("name: 'storybook'")
+  })
+
+  it('keeps output.distPath at root while moving other output keys into unit', () => {
+    const splitEditor = new SourceEditor(
+      `import { defineConfig } from '@rstest/core';
+
+export default defineConfig({
+  output: {
+    distPath: { root: 'dist-test' },
+    cleanDistPath: false,
+  },
+  testEnvironment: 'jsdom',
+});
+`,
+      'rstest.config.ts',
+    )
+    expect(updateConfigFile(template, splitEditor)).toBe(true)
+    const splitOutput = splitEditor.toString()
+    const projectsIdx = splitOutput.indexOf('projects:')
+    const distPathIdx = splitOutput.indexOf("distPath: { root: 'dist-test' }")
+    const cleanIdx = splitOutput.indexOf('cleanDistPath: false')
+    expect(distPathIdx).toBeGreaterThan(-1)
+    expect(distPathIdx).toBeLessThan(projectsIdx)
+    expect(cleanIdx).toBeGreaterThan(projectsIdx)
+    expect(splitOutput).toContain("name: 'unit'")
+
+    const distPathOnlyEditor = new SourceEditor(
+      `import { defineConfig } from '@rstest/core';
+
+export default defineConfig({
+  output: {
+    distPath: { root: 'dist-test' },
+  },
+});
+`,
+      'rstest.config.ts',
+    )
+    expect(updateConfigFile(template, distPathOnlyEditor)).toBe(true)
+    const distPathOnlyOutput = distPathOnlyEditor.toString()
+    expect(distPathOnlyOutput.match(/output:/g)).toHaveLength(1)
+    expect(distPathOnlyOutput).toContain("distPath: { root: 'dist-test' }")
+    expect(distPathOnlyOutput).toContain("name: 'unit'")
+    expect(distPathOnlyOutput).toContain("name: 'storybook'")
+  })
+
+  it('returns false without editing when flat output cannot be statically split', () => {
+    for (const source of [
+      `import { defineConfig } from '@rstest/core';\nconst sharedOutput = { distPath: { root: 'dist' } };\nexport default defineConfig({ output: sharedOutput });\n`,
+      `import { defineConfig } from '@rstest/core';\nconst sharedOutput = {};\nexport default defineConfig({ output: { ...sharedOutput, cleanDistPath: false } });\n`,
+      `import { defineConfig } from '@rstest/core';\nconst key = 'distPath';\nexport default defineConfig({ output: { [key]: { root: 'dist' } } });\n`,
+    ]) {
+      const editor = new SourceEditor(source, 'rstest.config.ts')
+      expect(updateConfigFile(template, editor)).toBe(false)
+      expect(editor.toString()).toBe(source)
+    }
+  })
+
   it('normalizes a non-array projects identifier before appending storybook', () => {
     const existing = `import { defineConfig } from '@rstest/core';
 

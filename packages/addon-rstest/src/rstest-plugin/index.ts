@@ -25,7 +25,10 @@ import { ADDON_NAME, PROJECT_ANNOTATIONS_VIRTUAL_ID } from '../constants'
 import { computeIncludeStories, injectPreviewHtml } from './helpers'
 import { generateProjectAnnotationsCode } from './project-annotations'
 import { rstestTransform } from './rstest-transform'
-import { loadStorybookRsbuildConfig } from './storybook-rsbuild-config'
+import {
+  applyWebpackPresetConfig,
+  loadStorybookRsbuildConfig,
+} from './storybook-rsbuild-config'
 import type { ResolvedTagsFilter, UserOptions } from './types'
 
 export type { StorybookTestOptions, TagsFilter, UserOptions } from './types'
@@ -108,6 +111,7 @@ export const storybookTest = async (
     {
       environmentConfig: storybookEnvironmentConfig,
       plugins: storybookPlugins,
+      webpackConfig: storybookWebpackConfig,
     },
   ] = await Promise.all([
     presets.apply<StoriesEntry[]>('stories', []),
@@ -209,22 +213,10 @@ export const storybookTest = async (
             ...(mergedGlobalSetup.length > 0 && {
               globalSetup: mergedGlobalSetup,
             }),
-            ...(config.browser?.enabled &&
-            typeof config.browser.screenshotFailures !== 'object'
-              ? {
-                  browser: {
-                    ...config.browser,
-                    screenshotFailures: false,
-                  },
-                }
-              : {}),
             env: {
               ...storybookEnv,
               ...config.env,
               __STORYBOOK_URL__: storybookUrl,
-              ...(options.storybookScript && {
-                __STORYBOOK_SCRIPT__: options.storybookScript,
-              }),
               __RSTEST_INCLUDE_TAGS__: tagsFilter.include.join(','),
               __RSTEST_EXCLUDE_TAGS__: tagsFilter.exclude.join(','),
               __RSTEST_SKIP_TAGS__: tagsFilter.skip.join(','),
@@ -236,11 +228,31 @@ export const storybookTest = async (
       api.modifyEnvironmentConfig({
         order: 'pre',
         handler(envConfig, { mergeEnvironmentConfig }) {
+          if (envConfig.output?.target === 'node') {
+            return envConfig
+          }
           return mergeEnvironmentConfig(storybookEnvironmentConfig, envConfig)
         },
       })
 
       api.modifyEnvironmentConfig((envConfig, { mergeEnvironmentConfig }) => {
+        if (envConfig.output?.target === 'node') {
+          return mergeEnvironmentConfig(envConfig, {
+            source: {
+              define: {
+                __STORYBOOK_URL__: JSON.stringify(storybookUrl),
+                ...(options.storybookScript
+                  ? {
+                      __STORYBOOK_SCRIPT__: JSON.stringify(
+                        options.storybookScript,
+                      ),
+                    }
+                  : {}),
+              },
+            },
+          })
+        }
+
         return mergeEnvironmentConfig(envConfig, {
           resolve: {
             alias: {
@@ -258,23 +270,34 @@ export const storybookTest = async (
         })
       })
 
-      api.modifyRspackConfig((rspackConfig, { rspack, addRules }) => {
-        rspackConfig.plugins ??= []
-        rspackConfig.plugins.push(
-          new rspack.experiments.VirtualModulesPlugin({
-            [virtualAnnotationsPath]: projectAnnotationsCode,
-          }),
-        )
+      api.modifyRspackConfig(
+        (rspackConfig, { rspack, addRules, appendPlugins, target }) => {
+          if (target === 'node') {
+            return
+          }
 
-        if (disableAddonDocs) {
-          addRules([
-            {
-              test: /\.mdx$/,
-              type: 'javascript/auto',
-            },
-          ])
-        }
-      })
+          rspackConfig.plugins ??= []
+          rspackConfig.plugins.push(
+            new rspack.experiments.VirtualModulesPlugin({
+              [virtualAnnotationsPath]: projectAnnotationsCode,
+            }),
+          )
+
+          if (disableAddonDocs) {
+            addRules([
+              {
+                test: /\.mdx$/,
+                type: 'javascript/auto',
+              },
+            ])
+          } else if (storybookWebpackConfig) {
+            applyWebpackPresetConfig(rspackConfig, storybookWebpackConfig, {
+              addRules,
+              appendPlugins,
+            })
+          }
+        },
+      )
 
       if (disableAddonDocs) {
         api.transform(
@@ -358,9 +381,19 @@ export const storybookTest = async (
   const previewConfigPath = findConfigFile('preview', configDir)
   if (previewConfigPath) {
     // Bridge RsbuildPlugin across potentially distinct minor versions of `@rsbuild/core`.
-    plugins.push(
-      pluginStorybookMock({ previewConfigPath }) as unknown as RsbuildPlugin,
-    )
+    const mockPlugin = pluginStorybookMock({
+      previewConfigPath,
+    }) as unknown as RsbuildPlugin
+    plugins.push({
+      ...mockPlugin,
+      setup(api) {
+        const rstestApi = api.useExposed<RstestExposeAPI>('rstest')
+        if (rstestApi && !rstestApi.getRstestConfig().browser?.enabled) {
+          return
+        }
+        return mockPlugin.setup(api)
+      },
+    })
   }
 
   return plugins
