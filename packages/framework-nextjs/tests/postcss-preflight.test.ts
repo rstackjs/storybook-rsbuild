@@ -218,47 +218,39 @@ export default {
     }
   })
 
-  it('inspects only column-0 top-level YAML `plugins:` (supporting flow-sequence tuples, ignoring nested keys)', async () => {
-    // Top-level block sequence
-    const badYamlDir = makeDir()
-    writeFileSync(
-      join(badYamlDir, '.postcssrc.yaml'),
-      `plugins:\n  - '@tailwindcss/postcss'\n  - autoprefixer\n`,
-    )
-    await expect(checkPostcssConfig(badYamlDir)).rejects.toThrow(
-      /'@tailwindcss\/postcss', 'autoprefixer'/,
-    )
-
-    // Top-level flow-sequence tuple preserving options
-    const tupleYamlDir = makeDir()
-    writeFileSync(
-      join(tupleYamlDir, '.postcssrc.yaml'),
-      `plugins:\n  - [cssnano, {stage: 3}]\n`,
-    )
-    try {
-      await checkPostcssConfig(tupleYamlDir)
-      throw new Error('expected YAML flow-sequence tuple to throw')
-    } catch (err) {
-      const msg = (err as Error).message
-      expect(msg).toContain("'cssnano'")
-      expect(msg).toContain('"stage": 3')
+  it('defers YAML configs (.postcssrc.yaml/.yml and YAML .postcssrc) to Rsbuild while preserving precedence shadowing', async () => {
+    const yamlCases = [
+      `plugins:\n  - # disabled\n`,
+      `"plugins": [false]\n`,
+      `plugins:\n  - [cssnano, { preset: default }]\n`,
+      `plugins: {}\ncustom:\n  plugins: [cssnano]\n`,
+      `plugins:\n  '@tailwindcss/postcss': {}\n`,
+    ]
+    for (const source of yamlCases) {
+      const dir = makeDir()
+      writeFileSync(join(dir, '.postcssrc.yaml'), source)
+      await expect(checkPostcssConfig(dir)).resolves.toBeUndefined()
     }
 
-    // Nested `plugins:` under another key MUST NOT trigger false positive
-    const nestedYamlDir = makeDir()
+    // Non-JSON `.postcssrc` (YAML) also cleanly defers to Rsbuild
+    const rcDir = makeDir()
     writeFileSync(
-      join(nestedYamlDir, '.postcssrc.yaml'),
-      `plugins: {}\ncustom:\n  plugins: [cssnano]\n`,
+      join(rcDir, '.postcssrc'),
+      `plugins:\n  - '@tailwindcss/postcss'\n`,
     )
-    await expect(checkPostcssConfig(nestedYamlDir)).resolves.toBeUndefined()
+    await expect(checkPostcssConfig(rcDir)).resolves.toBeUndefined()
 
-    // Valid YAML object syntax
-    const goodYamlDir = makeDir()
+    // `.postcssrc.yaml` shadows a lower-precedence `postcss.config.mjs`
+    const shadowDir = makeDir()
+    writeFileSync(join(shadowDir, '.postcssrc.yaml'), 'plugins: {}\n')
     writeFileSync(
-      join(goodYamlDir, '.postcssrc.yaml'),
-      `plugins:\n  '@tailwindcss/postcss': {}\n`,
+      join(shadowDir, 'postcss.config.mjs'),
+      `export default { plugins: ['@tailwindcss/postcss'] }\n`,
     )
-    await expect(checkPostcssConfig(goodYamlDir)).resolves.toBeUndefined()
+    expect(findPostcssConfig(shadowDir)).toBe(
+      join(shadowDir, '.postcssrc.yaml'),
+    )
+    await expect(checkPostcssConfig(shadowDir)).resolves.toBeUndefined()
   })
 
   it('skips empty or whitespace-only PostCSS config files matching lilconfig', async () => {

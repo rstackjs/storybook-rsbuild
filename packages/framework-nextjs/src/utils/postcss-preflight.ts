@@ -136,9 +136,6 @@ function formatObjectSyntaxFix(
   if (JSON_FILES.has(fileName)) {
     return `{\n  "plugins": {\n${fmtJson('    ')}\n  }\n}`
   }
-  if (YAML_EXTS.has(ext)) {
-    return `plugins:\n${entries.map((e) => `  '${e.name}': ${fmtVal(e.options, '  ')}`).join('\n')}`
-  }
   const body = entries
     .map((e) => `    '${e.name}': ${fmtVal(e.options, '    ')},`)
     .join('\n')
@@ -357,142 +354,20 @@ async function extractJsTsEntries(configPath: string, source: string) {
   return []
 }
 
-// --- Sound static YAML scanner (column-0 top-level `plugins:` only) ---
-
-function splitTopLevelCommas(raw: string): string[] | null {
-  const out: string[] = []
-  let start = 0
-  let depth = 0
-  let quote = ''
-  for (let i = 0; i < raw.length; i++) {
-    const ch = raw[i]
-    if (quote) {
-      if (quote === '"' && ch === '\\') i++
-      else if (ch === quote) quote = ''
-    } else if (ch === "'" || ch === '"') quote = ch
-    else if (ch === '[' || ch === '{') depth++
-    else if (ch === ']' || ch === '}') {
-      if (--depth < 0) return null
-    } else if (ch === ',' && depth === 0) {
-      out.push(raw.slice(start, i).trim())
-      start = i + 1
-    }
-  }
-  if (quote || depth !== 0) return null
-  const tail = raw.slice(start).trim()
-  if (tail) out.push(tail)
-  return out
-}
-
-function unquoteYamlName(raw: string): string | null {
-  const s = raw.trim()
-  if (!s || s.startsWith('{') || s.startsWith('[')) return null
-  const q = /^(?:'([^']*)'|"([^"]*)")$/.exec(s)
-  return q ? (q[1] ?? q[2] ?? null) : /[:&*]/.test(s) ? null : s
-}
-
-function parseYamlOptions(raw: string, ts: typeof TS | null): unknown {
-  try {
-    return JSON.parse(raw)
-  } catch {
-    if (!ts) return {}
-    const sf = ts.createSourceFile('_.js', `(${raw})`, ts.ScriptTarget.Latest)
-    const stmt = sf.statements[0]
-    if (stmt && ts.isExpressionStatement(stmt)) {
-      const val = evalPureLiteral(ts, stmt.expression)
-      if (val !== UNEVALUABLE && val !== undefined) return val
-    }
-    return {}
-  }
-}
-
-function parseYamlItem(
-  raw: string,
-  ts: typeof TS | null,
-): StringPluginEntry | null {
-  const s = raw.replace(/\s+#[^'"]*$/, '').trim()
-  if (!s) return null
-  if (s.startsWith('[') && s.endsWith(']')) {
-    const items = splitTopLevelCommas(s.slice(1, -1))
-    const name = items?.length ? unquoteYamlName(items[0]) : null
-    if (!name || items!.length > 2) return null
-    return {
-      name,
-      options: items!.length === 2 ? parseYamlOptions(items![1], ts) : {},
-    }
-  }
-  const name = unquoteYamlName(s)
-  return name ? { name, options: {} } : null
-}
-
-async function extractYamlEntries(
-  source: string,
-): Promise<StringPluginEntry[]> {
-  const lines = source.split(/\r?\n/)
-  if (
-    lines.some(
-      (l) =>
-        /^---\s*(?:#.*)?$/.test(l) ||
-        /^\s*<<\s*:/.test(l) ||
-        /(?:^|\s)[&*]\w/.test(l.replace(/\s+#[^'"]*$/, '')),
-    )
-  ) {
-    return []
-  }
-
-  const ts = await loadTypeScript()
-  const TOP_PLUGINS_RE = /^(?:plugins|'plugins'|"plugins")\s*:/
-  let lastTop: StringPluginEntry[] | null = null
-
-  for (let i = 0; i < lines.length; i++) {
-    if (/^\s/.test(lines[i])) continue // Strictly column 0 — ignore nested keys
-    const line = lines[i].replace(/\s+#[^'"]*$/, '').trim()
-    if (!TOP_PLUGINS_RE.test(line)) continue
-
-    const rest = line.replace(TOP_PLUGINS_RE, '').trim()
-    if (rest) {
-      const items =
-        rest.startsWith('[') && rest.endsWith(']')
-          ? splitTopLevelCommas(rest.slice(1, -1))
-          : null
-      const parsed = items?.map((item) => parseYamlItem(item, ts))
-      lastTop =
-        parsed?.length &&
-        parsed.every((e): e is StringPluginEntry => e !== null)
-          ? dedupeEntries(parsed)
-          : null
-      continue
-    }
-
-    const entries: StringPluginEntry[] = []
-    let valid = true
-    let j = i + 1
-    for (; j < lines.length; j++) {
-      if (/^\s*(?:#.*)?$/.test(lines[j])) continue
-      if (!/^\s/.test(lines[j])) break
-      const seq = /^\s+-\s+(.+)$/.exec(lines[j])
-      const entry = seq ? parseYamlItem(seq[1], ts) : null
-      if (!entry) {
-        valid = false
-        break
-      }
-      entries.push(entry)
-    }
-    i = j - 1
-    lastTop = valid && entries.length > 0 ? dedupeEntries(entries) : null
-  }
-  return lastTop ?? []
-}
-
 async function inspectConfigStatically(configPath: string) {
+  const fileName = basename(configPath)
+  // Keep YAML files in `POSTCSS_CONFIG_FILES` solely for exact `postcss-load-config`
+  // precedence shadowing; Next.js does not load YAML PostCSS configs, so let
+  // Rsbuild's native `postcss-load-config` (`yaml`) handle them directly.
+  if (YAML_EXTS.has(extname(configPath))) return []
+
   let source: string
   try {
     source = readFileSync(configPath, 'utf8')
   } catch {
     return []
   }
-  const fileName = basename(configPath)
-  if (YAML_EXTS.has(extname(configPath))) return extractYamlEntries(source)
+
   if (JSON_FILES.has(fileName)) {
     try {
       const parsed = JSON.parse(source)
@@ -500,7 +375,8 @@ async function inspectConfigStatically(configPath: string) {
         fileName === 'package.json' ? parsed?.postcss : parsed,
       )
     } catch {
-      return fileName === '.postcssrc' ? extractYamlEntries(source) : []
+      // Non-JSON `.postcssrc` (e.g. YAML) — let Rsbuild handle it natively.
+      return []
     }
   }
   return extractJsTsEntries(configPath, source)
