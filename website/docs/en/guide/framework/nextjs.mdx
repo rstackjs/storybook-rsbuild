@@ -2,9 +2,9 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 # Next.js
 
-<ApiMeta addedVersion="4.0.2" />
+<ApiMeta addedVersion="4.2.0" />
 
-`storybook-nextjs-rsbuild` builds Next.js 16 component stories with Storybook and Rsbuild, composing `storybook-react-rsbuild` with Next.js's bundler-agnostic config helpers, native SWC bindings (`next/dist/build/swc`), and built-in runtime mocks. It works with Next.js 16 apps built with **Turbopack** or **Webpack**. See the [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs) for a full runnable setup.
+`storybook-nextjs-rsbuild` runs Storybook with Rsbuild for Next.js 16 projects, combining `storybook-react-rsbuild` with Next.js's SWC compiler, declarative `next.config.*` / `.env.*` loading, and built-in runtime mocks. It works with Next.js 16 apps built with **Turbopack** or **Webpack**. For shared Storybook + Next.js authoring patterns, also see [Storybook's Next.js documentation](https://storybook.js.org/docs/get-started/frameworks/nextjs-vite), and see the [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs) for a full runnable setup.
 
 ## Requirements
 
@@ -28,11 +28,11 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
     </tr>
     <tr>
       <td>`react`</td>
-      <td>^18.0.0 or ^19.0.0</td>
+      <td>`^18.2.0 || ^19.0.0` (Next.js 16 requirement)</td>
     </tr>
     <tr>
       <td>`react-dom`</td>
-      <td>^18.0.0 or ^19.0.0</td>
+      <td>`^18.2.0 || ^19.0.0` (Next.js 16 requirement)</td>
     </tr>
     <tr>
       <td>`@rsbuild/core`</td>
@@ -57,13 +57,15 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 ## Setup
 
-Install `storybook-nextjs-rsbuild` and `@rsbuild/core` in your Next.js 16 project:
+Install `storybook`, `@rsbuild/core`, and `storybook-nextjs-rsbuild` in an existing Next.js 16 project (`next` must already be installed):
 
-<PackageManagerTabs command="install @rsbuild/core storybook-nextjs-rsbuild -D" />
+<PackageManagerTabs command="install storybook @rsbuild/core storybook-nextjs-rsbuild -D" />
 
-You do not need `@rsbuild/plugin-react` — `storybook-nextjs-rsbuild` invokes Next.js's SWC bindings directly and registers `@rspack/plugin-react-refresh` in Rsbuild.
+:::info Manual setup for Next.js projects
+`npx storybook@latest init` currently scaffolds only `@storybook/nextjs-vite` or `@storybook/nextjs`. Install `storybook-nextjs-rsbuild` manually as shown above (or migrate an existing Storybook setup). You do not need `@rsbuild/plugin-react` — this framework runs Next.js's SWC compiler and React Fast Refresh directly.
+:::
 
-Configure `.storybook/main.ts`:
+Configure `.storybook/main.ts` (adjust `stories` if your project places components outside `src/`, such as `../components/**` or `../app/**`):
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -71,23 +73,57 @@ import type { StorybookConfig } from 'storybook-nextjs-rsbuild'
 
 const config: StorybookConfig = {
   framework: 'storybook-nextjs-rsbuild', // [!code highlight]
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  stories: [
+    '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    '../components/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+  ],
   staticDirs: ['../public'],
 }
 
 export default config
 ```
 
-See [Storybook Configure](https://storybook.js.org/docs/configure) and [Writing Stories](https://storybook.js.org/docs/writing-stories) for general `main.ts` and CSF usage.
+Configure `.storybook/preview.ts` to import your global stylesheet and opt into App Router if your components use `next/navigation`:
 
-## What the Framework Configures
+```ts twoslash title=".storybook/preview.ts"
+// @noErrors
+import type { Preview } from 'storybook-nextjs-rsbuild'
+import '../src/app/globals.css'
 
-- **Declarative `next.config.*` and `.env.*`**: Loads your Next.js config and environment files directly from `next` and bridges `compiler.*` (Styled Components, Emotion, `removeConsole`, `reactRemoveProperties`, `define`), `modularizeImports`, `transpilePackages`, `experimental.optimizePackageImports`, `env` / `NEXT_PUBLIC_*`, `images.disableStaticImages`, `images.loaderFile`, `trailingSlash`, and `tsconfig.json` / `jsconfig.json` path aliases.
-- **Next.js SWC compilation and Fast Refresh**: Replaces Rsbuild's default JS SWC loader with a standalone loader backed directly by Next.js's `next/dist/build/swc` bindings (leaving `?raw` / worker / data-URI rules intact and avoiding Next.js's webpack loader stack), and registers `@rspack/plugin-react-refresh` in dev.
-- **Node.js browser polyfills and `node:` protocol**: Registers `@rsbuild/plugin-node-polyfill` (respecting `experimental.fallbackNodePolyfills`), provides `Buffer`, and strips `node:` prefixes before Rspack's fallback resolution.
-- **Built-in runtime mocks**: Provides Storybook mocks for `next/image`, `next/legacy/image`, `next/link`, `next/navigation`, `next/router`, `next/headers`, `next/cache`, `next/font/google`, `next/font/local`, `next/head`, and `styled-jsx`.
-- **React framework composition**: Composes `storybook-react-rsbuild`, including [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) and React docgen configuration.
-- **Explicit boundary for custom bundler config**: `next.config.webpack()`, `turbopack.*`, and `sassOptions` are not executed. Express Storybook-specific bundler customizations in [`rsbuildFinal`](/guide/configuration#rsbuildfinal) instead.
+const preview: Preview = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+    },
+  },
+}
+
+export default preview
+```
+
+Start Storybook:
+
+<PackageManagerTabs command="exec storybook dev -p 6006" />
+
+Always import Storybook types (`StorybookConfig`, `Meta`, `StoryObj`, `Preview`) from `storybook-nextjs-rsbuild` rather than `@storybook/react` so `parameters.nextjs` is type-checked without adding a direct `@storybook/react` dependency.
+
+## Configuration Ownership
+
+Each file owns a clear part of the Storybook build:
+
+| File                                                         | Responsibility                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next.config.*`, `.env.*`, `tsconfig.json` / `jsconfig.json` | Automatically loaded from your Next.js project: `compiler.*` (Styled Components, Emotion, `removeConsole`, `reactRemoveProperties`, `define`), `modularizeImports`, `transpilePackages`, `env` / `NEXT_PUBLIC_*`, `images.disableStaticImages`, `images.loaderFile`, `trailingSlash`, `experimental.fallbackNodePolyfills`, and TS/JS path aliases. |
+| `.storybook/main.ts`                                         | Storybook `framework` (`storybook-nextjs-rsbuild`), `framework.options` (`builder`, `nextConfigPath`, `strictMode`), `stories`, `addons`, `staticDirs: ['../public']`, and `rsbuildFinal`.                                                                                                                                                          |
+| `.storybook/preview.ts`                                      | Global CSS imports (such as `app/globals.css`), `parameters.nextjs.appDirectory`, shared `parameters.nextjs.image` defaults, decorators, and loaders.                                                                                                                                                                                               |
+| `rsbuild.config.*` / `rsbuildFinal`                          | Storybook-only bundler customization: Rsbuild plugins (`@rsbuild/plugin-sass`, `@rsbuild/plugin-less`, `@rsbuild/plugin-svgr`), `resolve.alias`, `source.define`, `source.include`, and Rspack fallbacks.                                                                                                                                           |
+
+Important boundaries:
+
+- **`next.config.webpack()` and `turbopack.*` are not executed**: Move Storybook-needed plugins, aliases, defines, or fallbacks into [`rsbuildFinal`](#customizing-rsbuild--rspack).
+- **`experimental.optimizePackageImports`**: Does not run Next.js's webpack barrel loader. Barrel files are bundled using standard Rspack tree-shaking.
+- **`tools.swc` is not applied**: Because `storybook-nextjs-rsbuild` replaces Rsbuild's `builtin:swc-loader` with Next.js's SWC loader, Rsbuild `tools.swc` options are not consumed (a startup warning is logged if `tools.swc` is set). Configure SWC transforms (`compiler.*`, `modularizeImports`, `experimental.swcPlugins`) in `next.config.*` or `tsconfig.json` instead.
+- **`reactCompiler` is not applied**: Next.js's `reactCompiler` option is not wired into Storybook's SWC transform.
 
 ## Options
 
@@ -105,7 +141,7 @@ Options passed to `storybook-builder-rsbuild`. See [`core.builder.options`](/gui
 - **Type:** `string`
 - **Default:** `undefined`
 
-Path to `next.config.*` when it does not reside in the project working directory.
+Path to your Next.js project directory or `next.config.*` file when it does not reside in the working directory. Relative paths are resolved against the **project root (`process.cwd()`)** (matching `rsbuildConfigPath`). If an explicit path does not exist or points to a non-standard filename that Next.js does not load, startup fails fast with a clear error.
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -115,27 +151,35 @@ const config: StorybookConfig = {
   framework: {
     name: 'storybook-nextjs-rsbuild',
     options: {
-      nextConfigPath: '../next.config.ts', // [!code highlight]
+      nextConfigPath: './apps/web/next.config.ts', // [!code highlight]
     },
   },
-  stories: ['../src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
-  staticDirs: ['../public'],
+  stories: ['../apps/web/src/**/*.stories.@(js|jsx|mjs|ts|tsx)'],
+  staticDirs: ['../apps/web/public'],
 }
 
 export default config
 ```
 
+### strictMode
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Controls whether stories render inside React `<StrictMode>` (forwarded to `@storybook/react`).
+
 ## Routing & Mocks
 
 ### App Router & Pages Router
 
-Matching real Next.js and `@storybook/nextjs-vite`, App Router and Pages Router are **mutually exclusive** per story:
+Matching Next.js and `@storybook/nextjs-vite`, App Router and Pages Router are **mutually exclusive** per story:
 
-- **Pages Router (default)**: When `parameters.nextjs.appDirectory` is omitted or `false`, Storybook mounts `PageRouterProvider` (`next/router` works; `next/navigation`'s `useRouter()` throws the App Router invariant). Configure with `parameters.nextjs.router`.
-- **App Router (opt-in)**: Set `parameters.nextjs.appDirectory: true` per story or globally in `.storybook/preview.ts` to mount `AppRouterProvider` (`next/navigation` works; Pages Router context is not mounted). Configure with `parameters.nextjs.navigation` (`pathname`, `query` including string arrays, `segments`, and router spies such as `push` / `replace` / `refresh`).
+- **Pages Router (default)**: When `parameters.nextjs.appDirectory` is omitted or `false`, Storybook mounts Pages Router (`next/router` works; `next/navigation`'s `useRouter()` throws the Next.js App Router invariant). Configure with `parameters.nextjs.router`.
+- **App Router (opt-in)**: Set `parameters.nextjs.appDirectory: true` per story or globally in `.storybook/preview.ts` to mount App Router (`next/navigation` works; Pages Router context is not mounted). Configure with `parameters.nextjs.navigation` (`pathname`, `query` including string arrays, `segments`, and router spies such as `push` / `replace` / `refresh`).
 
-```tsx title="ProductPage.stories.tsx"
-import type { Meta, StoryObj } from '@storybook/react'
+```tsx twoslash title="ProductPage.stories.tsx"
+// @noErrors
+import type { Meta, StoryObj } from 'storybook-nextjs-rsbuild'
 import { fn } from 'storybook/test'
 import { ProductPage } from './ProductPage'
 
@@ -160,36 +204,57 @@ type Story = StoryObj<typeof meta>
 export const Default: Story = {}
 ```
 
-### Built-in Mocks
+### Built-in Mocks & `*.mock` Imports
 
-| API / Feature                          | Behavior in Storybook                                                                                                                                                                    |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next/image` & `next/legacy/image`     | Unoptimized passthrough loader for static imports, `public/` paths, remote URLs, `fill`, and `getImageProps`. Override shared props or custom loaders via `parameters.nextjs.image`.     |
-| `next/link`                            | Mocked `<Link>` (`useLinkStatus`, `as`, `legacyBehavior` + `passHref`, trailing-slash normalization, full `formatUrl` URL-object formatting) that spies on clicks without iframe reload. |
-| `next/navigation`                      | Spied App Router hooks (`useRouter`, `usePathname`, `useSearchParams`, `useParams`, `useSelectedLayoutSegment`, `useSelectedLayoutSegments`, `redirect`, `notFound`, `forbidden`, etc.). |
-| `next/router`                          | Spied Pages Router hooks and singleton (`useRouter`, `Router`, `withRouter`).                                                                                                            |
-| `next/headers`                         | Spyable `headers()`, `cookies()`, and `draftMode()` returning fulfilled thenables compatible with `await`, `React.use()`, and synchronous test setup.                                    |
-| `next/cache`                           | Mocked cache utilities (`revalidatePath`, `revalidateTag`, `updateTag`, `unstable_cache`, `unstable_noStore`, `refresh`, `cacheLife`, `cacheTag`, `io`, `navigation`, `prefetch`, etc.). |
-| `next/font/google` & `next/font/local` | Resolves Google Fonts CSS and emits local font assets under `static/media/` for both `storybook dev` and static `storybook build`.                                                       |
-| `next/head` & `styled-jsx`             | Injects `<Head>` elements into the preview document `<head>` and wraps stories with `StyleRegistry` for `<style jsx>`.                                                                   |
+| API / Feature                          | Behavior in Storybook                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next/image` & `next/legacy/image`     | Uses a passthrough image loader (appending `w`/`q` query params instead of calling `/_next/image`), or your configured `images.loaderFile` from `next.config.*` when set. Supports static imports, `public/` paths (with `staticDirs: ['../public']`), remote URLs, `fill`, and `getImageProps`. Override shared props or loader via `parameters.nextjs.image`. |
+| `next/link`                            | Mocked `<Link>` (`useLinkStatus`, `as`, `legacyBehavior` + `passHref`, trailing-slash normalization, URL objects, and `onNavigate` filtered to client-side navigations) that prevents preview iframe navigation.                                                                                                                                                |
+| `next/navigation`                      | Spied App Router hooks and helpers (`useRouter`, `usePathname`, `useSearchParams`, `useParams`, `useSelectedLayoutSegment`, `useSelectedLayoutSegments`, `redirect`, `permanentRedirect`, `notFound`, `forbidden`, `unauthorized`).                                                                                                                             |
+| `next/router`                          | Spied Pages Router hooks and singleton (`useRouter`, `Router`, `withRouter`).                                                                                                                                                                                                                                                                                   |
+| `next/headers`                         | Spyable `headers()`, `cookies()`, and `draftMode()` returning fulfilled thenables compatible with `await`, `React.use()`, and synchronous test setup.                                                                                                                                                                                                           |
+| `next/cache`                           | Mocked cache utilities (`revalidatePath`, `revalidateTag`, `updateTag`, `unstable_cache`, `unstable_noStore`, `refresh`, `cacheLife`, `cacheTag`, `io`, `navigation`, `prefetch`, etc.).                                                                                                                                                                        |
+| `next/font/google` & `next/font/local` | Resolves Google Fonts CSS and emits local font assets under `static/media/` for both `storybook dev` and static `storybook build`.                                                                                                                                                                                                                              |
+| `next/head` & `styled-jsx`             | Injects `<Head>` elements into the preview document `<head>` and supports `<style jsx>`.                                                                                                                                                                                                                                                                        |
 
-Configure global `appDirectory` or `next/image` defaults in `.storybook/preview.ts`:
+To assert against or seed mocked Next.js modules in stories and `play` functions, import from the `storybook-nextjs-rsbuild/*.mock` subpaths (matching `@storybook/nextjs-vite/*.mock`):
 
-```ts title=".storybook/preview.ts"
-import type { Preview } from '@storybook/react'
+- `storybook-nextjs-rsbuild/navigation.mock`
+- `storybook-nextjs-rsbuild/router.mock`
+- `storybook-nextjs-rsbuild/headers.mock`
+- `storybook-nextjs-rsbuild/cache.mock`
+- `storybook-nextjs-rsbuild/link.mock`
 
-const preview: Preview = {
-  parameters: {
-    nextjs: {
-      appDirectory: true,
-      image: {
-        unoptimized: true,
-      },
-    },
+```tsx twoslash title="Profile.stories.tsx"
+// @noErrors
+import type { Meta, StoryObj } from 'storybook-nextjs-rsbuild'
+import { cookies, headers } from 'storybook-nextjs-rsbuild/headers.mock'
+import { Profile } from './Profile'
+
+const meta = {
+  component: Profile,
+  beforeEach() {
+    headers().set('x-user-role', 'admin')
+    cookies().set('theme', 'dark')
   },
-}
+} satisfies Meta<typeof Profile>
 
-export default preview
+export default meta
+export const Default: StoryObj<typeof meta> = {}
+```
+
+### Static Images & SVG Imports
+
+- **Static raster imports** (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.ico`, `.bmp`): Plain imports (`import logo from './logo.png'`) resolve to `StaticImageData` (`{ src, width, height, blurDataURL }`). Rsbuild asset queries (`?url`, `?inline`, `?raw`) preserve their standard string behavior.
+- **SVG imports**: `.svg` is intentionally handled by Rsbuild's SVG pipeline so `@rsbuild/plugin-svgr` works out of the box. When passing a plain SVG URL import (`import logoUrl from './logo.svg'`) to `<Image>`, supply explicit `width` and `height` (or `fill`) because the imported value is a URL string rather than `StaticImageData`:
+
+```tsx
+import Image from 'next/image'
+import logoUrl from './logo.svg'
+
+export const Logo = () => (
+  <Image src={logoUrl} alt="Logo" width={120} height={32} />
+)
 ```
 
 ## Styling & Customization
@@ -250,7 +315,7 @@ Standard CSS, CSS Modules (`*.module.css`), runtime CSS URLs, `styled-jsx`, Styl
 
 ### PostCSS & Tailwind CSS
 
-Both Tailwind CSS v3 and v4 work through Rsbuild's PostCSS loader when `postcss.config.*` uses standard **object syntax** (which works identically in Next.js and Storybook). Next.js's array-of-strings shorthand (e.g. `plugins: ['@tailwindcss/postcss']`) is unsupported by `postcss-load-config`:
+Both Tailwind CSS v3 and v4 work through Rsbuild's PostCSS loader when `postcss.config.*` uses standard **object syntax** (supported by both Next.js and Rsbuild). Next.js's array-of-strings shorthand (e.g. `plugins: ['@tailwindcss/postcss']`) is unsupported by `postcss-load-config`:
 
 ```js title="postcss.config.mjs"
 export default {
@@ -260,7 +325,7 @@ export default {
 }
 ```
 
-At startup, `storybook-nextjs-rsbuild` runs a read-only preflight check on `postcss.config.*` and fails fast with the exact file path if array-of-strings syntax is detected.
+At startup, `storybook-nextjs-rsbuild` performs a read-only preflight check within Rsbuild's workspace root and fails fast with a copy-pasteable fix snippet (preserving tuple plugin options) if array-of-strings syntax is detected.
 
 ## Component Docgen
 
@@ -272,11 +337,14 @@ Storybook enables server-side docgen ([`features.docgenServer`](https://storyboo
 
 `storybook-nextjs-rsbuild` logs a startup warning if `next.config.*` defines `webpack()` or `turbopack.*` rules/aliases. Move Storybook-needed loaders, aliases, defines, or fallbacks into [`rsbuildFinal`](#customizing-rsbuild--rspack).
 
-### Migrating `framework.options.image` from `@storybook/nextjs`
+### Migrating from `@storybook/nextjs` or `@storybook/nextjs-vite`
 
-`FrameworkOptions` exposes only `builder` and `nextConfigPath`. Move any `framework.options.image` defaults from `.storybook/main.ts` to `parameters.nextjs.image` in `.storybook/preview.ts`.
+- Replace `@storybook/nextjs` / `@storybook/nextjs-vite` imports (types and `*.mock` subpaths) with `storybook-nextjs-rsbuild` / `storybook-nextjs-rsbuild/*.mock`.
+- Relative `framework.options.nextConfigPath` resolves against the project root (`process.cwd()`), not `.storybook/`.
+- `@storybook/nextjs-vite`'s `framework.options.image` (`includeFiles` / `excludeFiles`) is a Vite asset-filter option and is not exposed on `storybook-nextjs-rsbuild` — customize static asset rules in `rsbuildFinal` instead, and configure shared `<Image>` prop defaults via `parameters.nextjs.image` in `.storybook/preview.ts`.
 
 ### Unsupported features
 
 - **Next.js 16 only**: Next.js 15 and legacy `next/config` (`publicRuntimeConfig` / `serverRuntimeConfig`, removed in Next.js 16) are not supported.
 - **No `experimentalRSC`**: Async React Server Components are not supported; stories must render Client Components or synchronous components.
+- **No `reactCompiler` or Rsbuild `tools.swc`**: Next.js's `reactCompiler` option and Rsbuild's `tools.swc` options are not applied by the Next.js SWC loader.

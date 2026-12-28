@@ -156,6 +156,8 @@ Rsbuild resolves `resolve.alias` paths relative to the project root, so `'./src/
 
 For webpack-based addons such as `@storybook/addon-coverage` or `@storybook/addon-styling-webpack`, list the addon in `webpackAddons` (and keep it in `addons` if it also registers UI or preset hooks). See [`webpackAddons`](/guide/configuration#webpackaddons).
 
+If you are migrating from `@storybook/nextjs`, replace `@storybook/nextjs` and `@storybook/nextjs/*.mock` imports with `storybook-nextjs-rsbuild` and `storybook-nextjs-rsbuild/*.mock`, note that relative `framework.options.nextConfigPath` resolves against the project root (`process.cwd()`), and see the [Next.js guide](/guide/framework/nextjs#migrating-from-storybooknextjs-or-storybooknextjs-vite) for full details.
+
 ## Migrating from Vite
 
 See Storybook's [Vite builder documentation](https://storybook.js.org/docs/builders/vite) and [`viteFinal` reference](https://storybook.js.org/docs/api/main-config/main-config-vite-final) for upstream Vite behavior.
@@ -217,6 +219,8 @@ export default config
 | `define`                  | `source.define`                                                                                                                                                                                                                            |
 | `server.proxy`            | `server.proxy`                                                                                                                                                                                                                             |
 | `build.target`            | `output.target`                                                                                                                                                                                                                            |
+
+If you are migrating from `@storybook/nextjs-vite`, replace `@storybook/nextjs-vite` and `@storybook/nextjs-vite/*.mock` imports with `storybook-nextjs-rsbuild` and `storybook-nextjs-rsbuild/*.mock`. Vite-specific `framework.options.image` (`includeFiles` / `excludeFiles`) is not exposed — configure custom static asset rules in `rsbuildFinal` and `<Image>` prop defaults in `parameters.nextjs.image`. See the [Next.js guide](/guide/framework/nextjs#migrating-from-storybooknextjs-or-storybooknextjs-vite).
 
 ## Version History
 
