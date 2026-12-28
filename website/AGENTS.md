@@ -28,15 +28,15 @@ Translating: keep meaning and structure consistent; leave technical terms, comma
 
 ## Chinese prose style
 
-Applies to all Chinese copy in `website/` (`docs/zh/`, `rstack.config.ts` Chinese descriptions, and `theme/`):
+Applies to all Chinese copy in `website/` (`docs/zh/` guides, API/config docs, release blogs, `i18n.json`, and `theme/` pages):
 
-1. **No literal jargon translations**: express mechanisms in plain engineering Chinese or keep standard English terms instead of word-for-word literal translations (e.g. avoid 「无头模式」「一等公民」).
-2. **No translationese or abstract metaphors**: replace blog-style metaphors and filler modifiers (e.g. 「优雅地」「赋能」「爆炸半径」「开箱即用」滥用) with concrete technical phrasing.
-3. **Keep standard English terms & drop redundant glosses**:
-   - Keep everyday domain terms in English with consistent casing (`Builder`, `Framework`, `Renderer`, `Preset`, `Addon`, `Story`, `CSF`, `Preview`, `Manager`, `HMR`, `Docgen`, `Sandbox`, `Chunk`, `Bundle`, `ESM`, `CJS`, `CLI`, `CI`, `Hook`, `Agent`, `Skill`).
-   - Do not append Chinese or English full-name expansions to baseline acronyms (`JSON`, `YAML`, `API`, `SDK`, `HTTP`, `URL`, `HTML`, `CSS`, `CLI`, `CI`, `CORS`, `ESM`, `HMR`).
-   - For niche acronyms (e.g. `MSW`, `MF`, `SWC`, `AST`, `OOM`), add at most a brief Chinese gloss on first mention.
-4. **Voice & punctuation**: use full-width punctuation (`：，。；（）`) in prose and half-width only inside code. Use the product, package, or option as the subject instead of 「我们」; break sentences with 「。」 or 「；」 instead of chaining 「——」; prefer natural engineering connectives (此时 / 由于 / 对于 / 无需 / 通过 / 透传 / 即). Treat the source locale as finalized when translating rather than rewriting it.
+1. **No literal jargon translations**: never translate English metaphors or terms word-for-word into unnatural Chinese (e.g. avoid 「无头命令行」「活性看门狗」「混淆代理」「棘轮循环」「一等公民」). Express the actual mechanism directly in plain engineering Chinese (e.g. 「非交互式 CLI」「卡死检测」「越权调用」), or keep the English term when standard.
+2. **Eliminate translationese & abstract metaphors**: replace Western blog/paper metaphors and padded modifiers (e.g. 「持续策展」「高信号」「甜区」「爆炸半径」「热路径」「胶水」「赋能」「优雅地」) with concrete technical phrasing (e.g. 「持续筛选」「高信息密度」「影响范围」「同步主链路」「适配代码」). Keep established domain terms only in their actual domain (e.g. 「背压」 in flow control; 「快照」「断言」「覆盖率」 in testing).
+3. **Keep common English terms & drop redundant expansions**:
+   - Keep everyday engineering terms in English with consistent casing (e.g. `CLI`, `API`, `SDK`, `Hook`, `Mock`, `Fixture`, `Runner`, `Pool`, `Worker`, `Watch`, `HMR`, `ESM`, `CJS`, `DOM`, `AST`, `Chunk`, `Bundle`, `Tree-shaking`, `CI`, `Agent`, `Prompt`, `Token`) — never force awkward Chinese equivalents (e.g. 「词元」「键值缓存」).
+   - Never append Chinese or English full-name glosses to baseline acronyms (`JSON`, `YAML`, `API`, `SDK`, `HTTP`, `DNS`, `UUID`, `URI`, `TTL`, `CI`, `RPC`, `SSE`, `stdio`, `HTML`, `CSS`, `CLI`, `URL`).
+   - For niche/domain acronyms (e.g. `CDP`, `IPC`, `OOM`, `MCP`, `LLM`), add at most a brief Chinese gloss on first mention — never a long English expansion.
+4. **Voice & punctuation**: use full-width punctuation (`：，。；（）`) in prose and half-width only inside code. Use the product/feature/option as the subject instead of 「我们」; break sentences with 「。」 instead of chaining 「——」; prefer natural engineering connectives (此时 / 由于 / 对于 / 无需 / 通过 / 透传 / 即). Treat the source locale as finalized during translation rather than rewriting it.
 
 ## Commands
 
