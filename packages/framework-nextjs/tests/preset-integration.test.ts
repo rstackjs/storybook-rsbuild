@@ -338,6 +338,135 @@ describe('framework-nextjs Rsbuild preset integration', () => {
     expect(builtJs).toMatch(/static\/image\/pixel\.png/)
   })
 
+  it('B1 + H1: keeps CSS url(../...) assets inside output.path and resolves new URL(..., import.meta.url) to a URL string', async () => {
+    const outer = makeTempDir('sb-next-b1-h1-')
+    const sharedDir = join(outer, 'shared')
+    const nestedRoot = join(outer, 'a/b/c/app')
+    const distDir = join(nestedRoot, 'storybook-static')
+    mkdirSync(sharedDir, { recursive: true })
+    mkdirSync(nestedRoot, { recursive: true })
+
+    // Shared image four levels above the app root (would traverse outside distDir if `[path]` were used)
+    writeFileSync(join(sharedDir, 'outside.png'), TINY_PNG)
+    writeFileSync(join(nestedRoot, 'logo.png'), TINY_PNG)
+    writeFileSync(join(nestedRoot, 'package.json'), '{"name":"b1-h1-app"}\n')
+    writeFileSync(join(nestedRoot, 'next.config.mjs'), 'export default {}\n')
+    setupNodeModules(nestedRoot)
+
+    writeFileSync(
+      join(nestedRoot, 'styles.css'),
+      `.hero { background-image: url('../../../../shared/outside.png'); }\n`,
+    )
+    const entry = join(nestedRoot, 'index.ts')
+    writeFileSync(
+      entry,
+      `import './styles.css'
+import plainImg from './logo.png'
+import urlQueryImg from './logo.png?url'
+import inlineQueryImg from './logo.png?inline'
+import rawQueryImg from './logo.png?raw'
+const metaUrl = new URL('./logo.png', import.meta.url).href
+globalThis.__SB_ASSET_CHECK__ = {
+  plainImg,
+  urlQueryImg,
+  inlineQueryImg,
+  rawQueryImgType: typeof rawQueryImg,
+  metaUrl,
+}
+`,
+    )
+
+    const builtJs = await buildFixture({
+      cwd: nestedRoot,
+      entryFile: entry,
+      distDir,
+      baseConfig: {
+        performance: {
+          chunkSplit: {
+            strategy: 'all-in-one',
+          },
+        },
+      },
+    })
+
+    // B1: zero files escaped outside `distDir` into `outer/`
+    const walkFiles = (root: string, base = root): string[] => {
+      const files: string[] = []
+      for (const item of readdirSync(root, { withFileTypes: true })) {
+        const full = join(root, item.name)
+        if (item.isDirectory()) {
+          if (item.name === 'node_modules') continue
+          files.push(...walkFiles(full, base))
+        } else {
+          files.push(full.slice(base.length + 1).replaceAll('\\', '/'))
+        }
+      }
+      return files
+    }
+
+    const outerFiles = walkFiles(outer)
+    const emittedStaticMedia = outerFiles.filter((f) =>
+      f.includes('static/media/'),
+    )
+    expect(emittedStaticMedia.length).toBeGreaterThanOrEqual(2)
+    for (const file of emittedStaticMedia) {
+      expect(file.startsWith('a/b/c/app/storybook-static/static/media/')).toBe(
+        true,
+      )
+      expect(file).not.toContain('..')
+    }
+    expect(
+      emittedStaticMedia.some((f) =>
+        /storybook-static\/static\/media\/outside\.[a-f0-9]{8}\.png$/.test(f),
+      ),
+    ).toBe(true)
+    expect(
+      emittedStaticMedia.some((f) =>
+        /storybook-static\/static\/media\/logo\.[a-f0-9]{8}\.png$/.test(f),
+      ),
+    ).toBe(true)
+
+    // H1: executing the bundle confirms `new URL('./logo.png', import.meta.url).href`
+    // resolves to a real `static/media/logo.<hash>.png` URL (never `[object Module]`),
+    // while bare import still yields `StaticImageData` and `?url`/`?inline`/`?raw` stay intact.
+    const sandbox: Record<string, any> = {
+      URL,
+      console,
+      document: {
+        currentScript: { src: 'https://preview.test/index.js' },
+        head: { appendChild: () => {} },
+        createElement: () => ({}),
+      },
+      location: { href: 'https://preview.test/' },
+    }
+    sandbox.globalThis = sandbox
+    sandbox.window = sandbox
+    sandbox.self = sandbox
+    runInNewContext(builtJs, sandbox)
+
+    const result = sandbox.__SB_ASSET_CHECK__ as {
+      plainImg: {
+        src: string
+        width: number
+        height: number
+        blurDataURL: string
+      }
+      urlQueryImg: string
+      inlineQueryImg: string
+      rawQueryImgType: string
+      metaUrl: string
+    }
+    expect(result.metaUrl).toMatch(/static\/media\/logo\.[a-f0-9]{8}\.png$/)
+    expect(result.metaUrl).not.toContain('object')
+    expect(result.plainImg).toMatchObject({ width: 1, height: 1 })
+    expect(result.plainImg.src).toMatch(
+      /static\/media\/logo\.[a-f0-9]{8}\.png$/,
+    )
+    expect(result.urlQueryImg).toMatch(/static\/image\/logo\.png$/)
+    expect(result.inlineQueryImg).toMatch(/^data:image\/png;base64,/)
+    expect(result.rawQueryImgType).toBe('string')
+  })
+
   it('M7: wires real images.loaderFile end-to-end through sb-original/next-image-loader and executes getImageProps', async () => {
     const dir = makeTempDir('sb-next-loader-file-')
     writeFileSync(join(dir, 'package.json'), '{"name":"loader-app"}\n')

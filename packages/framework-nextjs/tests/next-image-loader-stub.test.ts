@@ -359,4 +359,52 @@ describe('next-image-loader-stub', () => {
       /^static\/media\/_\/shared\/icon\.[a-f0-9]{8}\.png$/,
     )
   })
+
+  it('defaults to flat content-hashed filenames and never leaks Windows drive letters or .. across drives', () => {
+    const emitted: Array<{ filename: string; content: Buffer }> = []
+
+    // Default template (no filename option) with cross-drive Windows paths
+    const defaultCode = stubLoader.call(
+      {
+        rootContext: 'C:\\app',
+        resourcePath: 'D:\\ui\\logo.png',
+        getOptions: () => ({ disableStaticImages: false }),
+        emitFile(filename: string, content: Buffer) {
+          emitted.push({ filename, content })
+        },
+      },
+      TINY_PNG,
+    )
+    expect(emitted[0].filename).toMatch(
+      /^static\/media\/logo\.[a-f0-9]{8}\.png$/,
+    )
+    expect(emitted[0].filename).not.toContain(':')
+    expect(emitted[0].filename).not.toContain('..')
+    expect(evalDefaultExport(defaultCode)).toMatchObject({
+      src: emitted[0].filename,
+      width: 1,
+      height: 1,
+    })
+
+    // Explicit `[path]` template across Windows drives also omits drive prefix
+    stubLoader.call(
+      {
+        rootContext: 'C:\\app',
+        resourcePath: 'D:\\ui\\logo.png',
+        getOptions: () => ({
+          filename: 'static/media/[path][name].[contenthash:8][ext]',
+          disableStaticImages: true,
+        }),
+        emitFile(filename: string, content: Buffer) {
+          emitted.push({ filename, content })
+        },
+      },
+      TINY_PNG,
+    )
+    expect(emitted[1].filename).toMatch(
+      /^static\/media\/logo\.[a-f0-9]{8}\.png$/,
+    )
+    expect(emitted[1].filename).not.toContain(':')
+    expect(emitted[1].filename).not.toContain('..')
+  })
 })

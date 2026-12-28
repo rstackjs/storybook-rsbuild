@@ -35,31 +35,30 @@ type RequestCookiesThenable = Promise<RequestCookiesMock> &
     set: RequestCookiesSetSpy
   }
 
-let requestCookiesMock: RequestCookiesMock | undefined
+let boundHeaders: ReturnType<typeof headers> | undefined
 let requestCookiesPromise: RequestCookiesThenable | undefined
 
-function resetCookiesAdapter(freshHeaders: ReturnType<typeof headers>): void {
-  requestCookiesMock = new RequestCookiesMock(freshHeaders)
-  requestCookiesPromise = createFulfilledAdapterPromise(requestCookiesMock)
-}
-
 export const cookies = fn(() => {
-  if (requestCookiesPromise === undefined) {
-    resetCookiesAdapter(headers())
+  const currentHeaders = headers()
+  if (requestCookiesPromise === undefined || boundHeaders !== currentHeaders) {
+    boundHeaders = currentHeaders
+    requestCookiesPromise = createFulfilledAdapterPromise(
+      new RequestCookiesMock(currentHeaders),
+    )
   }
-  return requestCookiesPromise!
+  return requestCookiesPromise
 }).mockName('next/headers::cookies()')
 
 const originalRestore = cookies.mockRestore.bind(cookies)
 
-// will be called automatically by the test loader
+// Called automatically by the test loader / `restoreAllMocks()`. Clear lazily
+// so pre-set `headers().set('cookie', ...)` is visible on first `cookies()`
+// call and restore ordering between `cookies` and `headers` never desyncs them.
 cookies.mockRestore = () => {
   originalRestore()
   cookies.mockName('next/headers::cookies()')
   headers.mockRestore()
-  const freshHeaders = headers()
-  resetCookiesAdapter(freshHeaders)
-  freshHeaders.get.mockClear()
-  headers.mockClear()
+  boundHeaders = undefined
+  requestCookiesPromise = undefined
   return cookies
 }

@@ -117,6 +117,7 @@ export function findPostcssConfig(
 function formatObjectSyntaxFix(
   configPath: string,
   entries: StringPluginEntry[],
+  exportSyntax?: 'esm' | 'cjs',
 ): string {
   const fileName = basename(configPath)
   const ext = extname(configPath)
@@ -139,8 +140,29 @@ function formatObjectSyntaxFix(
   const body = entries
     .map((e) => `    '${e.name}': ${fmtVal(e.options, '    ')},`)
     .join('\n')
-  const head = CJS_EXTS.has(ext) ? 'module.exports = {' : 'export default {'
+  const head =
+    exportSyntax === 'cjs' || CJS_EXTS.has(ext)
+      ? 'module.exports = {'
+      : 'export default {'
   return `${head}\n  plugins: {\n${body}\n  },\n}`
+}
+
+/**
+ * TypeScript 7 ships a version-only JS entry (`{ version, versionMajorMinor }`)
+ * without `createSourceFile` / `ScriptTarget`. Feature-detect the compiler AST
+ * surface so TS 7 installs skip JS/TS static preflight cleanly instead of crashing.
+ */
+function isTypeScriptAstSupported(ts: unknown): ts is typeof TS {
+  if (!ts || typeof ts !== 'object') return false
+  const candidate = ts as Partial<typeof TS>
+  return (
+    typeof candidate.createSourceFile === 'function' &&
+    candidate.ScriptTarget?.Latest !== undefined &&
+    candidate.ScriptKind?.TS !== undefined &&
+    candidate.ScriptKind?.JS !== undefined &&
+    candidate.SyntaxKind !== undefined &&
+    candidate.NodeFlags?.Const !== undefined
+  )
 }
 
 let cachedTs: typeof TS | null | undefined
@@ -148,7 +170,8 @@ async function loadTypeScript(): Promise<typeof TS | null> {
   if (cachedTs === undefined) {
     try {
       const mod = await import('typescript')
-      cachedTs = mod.default ?? mod
+      const candidate = mod.default ?? mod
+      cachedTs = isTypeScriptAstSupported(candidate) ? candidate : null
     } catch {
       cachedTs = null
     }
@@ -157,6 +180,14 @@ async function loadTypeScript(): Promise<typeof TS | null> {
 }
 
 // --- Pure static JS/TS AST helpers (strictly sound Forms A & B only) ---
+
+interface StaticInspectionResult {
+  entries: StringPluginEntry[]
+  complete: boolean
+  exportSyntax?: 'esm' | 'cjs'
+}
+
+const EMPTY_INSPECTION: StaticInspectionResult = { entries: [], complete: true }
 
 function unwrapTs(ts: typeof TS, expr: TS.Expression): TS.Expression {
   let n = expr
@@ -224,9 +255,13 @@ function evalPureLiteral(
   return UNEVALUABLE
 }
 
-function getExportedTarget(ts: typeof TS, stmt: TS.Statement) {
-  if (ts.isExportAssignment(stmt) && !stmt.isExportEquals)
-    return stmt.expression
+function getExportedTarget(
+  ts: typeof TS,
+  stmt: TS.Statement,
+): { target: TS.Expression; syntax: 'esm' | 'cjs' } | null {
+  if (ts.isExportAssignment(stmt) && !stmt.isExportEquals) {
+    return { target: stmt.expression, syntax: 'esm' }
+  }
   if (
     ts.isExpressionStatement(stmt) &&
     ts.isBinaryExpression(stmt.expression) &&
@@ -236,14 +271,18 @@ function getExportedTarget(ts: typeof TS, stmt: TS.Statement) {
     stmt.expression.left.expression.text === 'module' &&
     stmt.expression.left.name.text === 'exports'
   ) {
-    return stmt.expression.right
+    return { target: stmt.expression.right, syntax: 'cjs' }
   }
   return null
 }
 
-function extractEntriesFromPureObject(ts: typeof TS, expr: TS.Expression) {
+function extractEntriesFromPureObject(
+  ts: typeof TS,
+  expr: TS.Expression,
+  exportSyntax: 'esm' | 'cjs',
+): StaticInspectionResult {
   const obj = unwrapTs(ts, expr)
-  if (!ts.isObjectLiteralExpression(obj)) return []
+  if (!ts.isObjectLiteralExpression(obj)) return EMPTY_INSPECTION
   let pluginsNode: TS.Expression | null = null
   for (const prop of obj.properties) {
     if (
@@ -253,7 +292,7 @@ function extractEntriesFromPureObject(ts: typeof TS, expr: TS.Expression) {
       ts.isMethodDeclaration(prop) ||
       (prop.name && ts.isComputedPropertyName(prop.name))
     ) {
-      return []
+      return EMPTY_INSPECTION
     }
     if (
       ts.isPropertyAssignment(prop) &&
@@ -268,11 +307,12 @@ function extractEntriesFromPureObject(ts: typeof TS, expr: TS.Expression) {
     }
   }
   const arr = pluginsNode ? unwrapTs(ts, pluginsNode) : null
-  if (!arr || !ts.isArrayLiteralExpression(arr)) return []
+  if (!arr || !ts.isArrayLiteralExpression(arr)) return EMPTY_INSPECTION
 
   const out: StringPluginEntry[] = []
+  let complete = true
   for (const rawEl of arr.elements) {
-    if (ts.isSpreadElement(rawEl)) return []
+    if (ts.isSpreadElement(rawEl)) return EMPTY_INSPECTION
     const el = unwrapTs(ts, rawEl)
     if (ts.isStringLiteral(el) || ts.isNoSubstitutionTemplateLiteral(el)) {
       out.push({ name: el.text, options: {} })
@@ -285,25 +325,43 @@ function extractEntriesFromPureObject(ts: typeof TS, expr: TS.Expression) {
         !ts.isStringLiteral(first) &&
         !ts.isNoSubstitutionTemplateLiteral(first)
       ) {
+        complete = false
         continue
       }
       if (el.elements.length === 1) {
         out.push({ name: first.text, options: {} })
       } else {
         const second = unwrapTs(ts, el.elements[1])
-        const opts = ts.isObjectLiteralExpression(second)
-          ? evalPureLiteral(ts, second)
-          : UNEVALUABLE
-        if (opts !== UNEVALUABLE) out.push({ name: first.text, options: opts })
+        if (ts.isIdentifier(second) && second.text === 'undefined') {
+          out.push({ name: first.text, options: {} })
+        } else {
+          const opts = evalPureLiteral(ts, second)
+          if (opts !== UNEVALUABLE) {
+            out.push({ name: first.text, options: opts ?? {} })
+          } else {
+            out.push({ name: first.text, options: {} })
+            complete = false
+          }
+        }
       }
+    } else {
+      complete = false
     }
   }
-  return dedupeEntries(out)
+  const deduped = dedupeEntries(out)
+  return {
+    entries: deduped,
+    complete: complete && deduped.length === out.length,
+    exportSyntax,
+  }
 }
 
-async function extractJsTsEntries(configPath: string, source: string) {
+async function extractJsTsEntries(
+  configPath: string,
+  source: string,
+): Promise<StaticInspectionResult> {
   const ts = await loadTypeScript()
-  if (!ts) return []
+  if (!ts) return EMPTY_INSPECTION
   const ext = extname(configPath)
   const sf = ts.createSourceFile(
     configPath,
@@ -325,7 +383,9 @@ async function extractJsTsEntries(configPath: string, source: string) {
   // Form A: single `export default <obj>` or `module.exports = <obj>`
   if (stmts.length === 1) {
     const exported = getExportedTarget(ts, stmts[0])
-    return exported ? extractEntriesFromPureObject(ts, exported) : []
+    return exported
+      ? extractEntriesFromPureObject(ts, exported.target, exported.syntax)
+      : EMPTY_INSPECTION
   }
 
   // Form B: `const id = <obj>; export default id;` (or `module.exports = id;`)
@@ -336,56 +396,74 @@ async function extractJsTsEntries(configPath: string, source: string) {
       (declStmt.declarationList.flags & ts.NodeFlags.Const) === 0 ||
       declStmt.declarationList.declarations.length !== 1
     ) {
-      return []
+      return EMPTY_INSPECTION
     }
     const decl = declStmt.declarationList.declarations[0]
     const exported = getExportedTarget(ts, exportStmt)
-    const target = exported ? unwrapTs(ts, exported) : null
+    const target = exported ? unwrapTs(ts, exported.target) : null
     if (
       ts.isIdentifier(decl.name) &&
       decl.initializer &&
+      exported &&
       target &&
       ts.isIdentifier(target) &&
       target.text === decl.name.text
     ) {
-      return extractEntriesFromPureObject(ts, decl.initializer)
+      return extractEntriesFromPureObject(ts, decl.initializer, exported.syntax)
     }
   }
-  return []
+  return EMPTY_INSPECTION
 }
 
-async function inspectConfigStatically(configPath: string) {
+async function inspectConfigStatically(
+  configPath: string,
+): Promise<StaticInspectionResult> {
   const fileName = basename(configPath)
   // Keep YAML files in `POSTCSS_CONFIG_FILES` solely for exact `postcss-load-config`
   // precedence shadowing; Next.js does not load YAML PostCSS configs, so let
   // Rsbuild's native `postcss-load-config` (`yaml`) handle them directly.
-  if (YAML_EXTS.has(extname(configPath))) return []
+  if (YAML_EXTS.has(extname(configPath))) return EMPTY_INSPECTION
 
   let source: string
   try {
     source = readFileSync(configPath, 'utf8')
   } catch {
-    return []
+    return EMPTY_INSPECTION
   }
 
   if (JSON_FILES.has(fileName)) {
     try {
       const parsed = JSON.parse(source)
-      return extractStringPluginEntries(
-        fileName === 'package.json' ? parsed?.postcss : parsed,
-      )
+      const target = fileName === 'package.json' ? parsed?.postcss : parsed
+      const plugins =
+        target && typeof target === 'object'
+          ? (target as { plugins?: unknown }).plugins
+          : undefined
+      const entries = extractStringPluginEntries(target)
+      const complete =
+        Array.isArray(plugins) &&
+        plugins.every(
+          (item) =>
+            typeof item === 'string' ||
+            (Array.isArray(item) &&
+              (item.length === 1 || item.length === 2) &&
+              typeof item[0] === 'string'),
+        ) &&
+        entries.length === plugins.length
+      return { entries, complete }
     } catch {
       // Non-JSON `.postcssrc` (e.g. YAML) — let Rsbuild handle it natively.
-      return []
+      return EMPTY_INSPECTION
     }
   }
   return extractJsTsEntries(configPath, source)
 }
 
 /**
- * Purely static, mathematically sound, read-only preflight check for PostCSS
- * configs using Next.js's array-of-strings `plugins` shorthand. Never imports
- * or executes user JS/TS configs — Rsbuild remains the sole executor.
+ * Purely static, read-only preflight check for common PostCSS configs using
+ * Next.js's array-of-strings `plugins` shorthand (JSON and canonical
+ * single-object JS/TS forms). Never imports or executes user JS/TS configs —
+ * Rsbuild remains the sole executor.
  */
 export async function checkPostcssConfig(
   searchRoot: string,
@@ -395,15 +473,19 @@ export async function checkPostcssConfig(
   const configPath = findPostcssConfig(searchRoot, options.stopDir)
   if (!configPath) return
 
-  const stringPlugins = await inspectConfigStatically(configPath)
-  if (stringPlugins.length > 0) {
-    const fixSnippet = formatObjectSyntaxFix(configPath, stringPlugins)
+  const { entries, complete, exportSyntax } =
+    await inspectConfigStatically(configPath)
+  if (entries.length > 0) {
+    const names = entries.map((p) => `'${p.name}'`).join(', ')
+    const fixSection = complete
+      ? 'Switch to object syntax (supported by both Next.js and Rsbuild):\n\n' +
+        `${formatObjectSyntaxFix(configPath, entries, exportSyntax)}\n\n`
+      : 'Convert `plugins` from an array to object syntax (preserving your existing plugin options, supported by both Next.js and Rsbuild).\n\n'
     throw new Error(
       `Unsupported PostCSS config syntax in ${configPath}.\n` +
-        `Next.js's array-of-strings \`plugins\` shorthand (${stringPlugins.map((p) => `'${p.name}'`).join(', ')}) ` +
+        `Next.js's array-of-strings \`plugins\` shorthand (${names}) ` +
         'is not supported by Rsbuild / postcss-load-config.\n\n' +
-        'Switch to object syntax (supported by both Next.js and Rsbuild):\n\n' +
-        `${fixSnippet}\n\n` +
+        fixSection +
         `See ${POSTCSS_DOCS_URL}`,
     )
   }

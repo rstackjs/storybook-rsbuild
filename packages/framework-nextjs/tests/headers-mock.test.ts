@@ -1,6 +1,7 @@
 import React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it } from 'rstack/test'
+import { restoreAllMocks } from 'storybook/test'
 // @ts-ignore we must ignore types here as during compilation they are not generated yet
 import {
   cookies,
@@ -129,5 +130,40 @@ describe('next/headers export mock', () => {
     expect(renderToStaticMarkup(React.createElement(RequestReader))).toBe(
       '<div>dark:zh-CN</div>',
     )
+  })
+
+  it('H2: keeps cookies() and headers() synchronized across repeated storybook/test restoreAllMocks() rounds', () => {
+    // Round 0 (before any restoreAllMocks): cookies -> headers
+    cookies().set('initial', '0')
+    expect(headers().get('cookie')).toBe('initial=0')
+
+    // Round 1 after restoreAllMocks: cookies().set -> headers().get
+    restoreAllMocks()
+    expect(cookies.mock.calls.length).toBe(0)
+    expect(headers.mock.calls.length).toBe(0)
+    expect(headers().get('cookie')).toBeNull()
+
+    cookies().set('k', 'v')
+    expect(cookies().get('k')).toEqual({ name: 'k', value: 'v' })
+    expect(headers().get('cookie')).toBe('k=v')
+
+    // Round 2 after restoreAllMocks: pre-set headers().set('cookie', ...) -> cookies().get
+    restoreAllMocks()
+    expect(cookies.mock.calls.length).toBe(0)
+    expect(headers.mock.calls.length).toBe(0)
+
+    headers().set('cookie', 'a=1')
+    expect(cookies().get('a')).toEqual({ name: 'a', value: '1' })
+    expect(cookies().get('k')).toBeUndefined()
+
+    // Subsequent writes through cookies() keep updating the same headers() adapter
+    cookies().set('b', '2')
+    expect(headers().get('cookie')).toBe('a=1; b=2')
+
+    // Restoring headers alone also rebinds cookies() on next access
+    headers.mockRestore()
+    expect(cookies().get('a')).toBeUndefined()
+    cookies().set('c', '3')
+    expect(headers().get('cookie')).toBe('c=3')
   })
 })

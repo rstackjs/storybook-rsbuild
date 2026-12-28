@@ -459,6 +459,15 @@ describe('next/link mock', () => {
 
     expect(childClick).toHaveBeenCalledTimes(1)
     expect(event.defaultPrevented).toBe(true)
+
+    // Next.js 16 wraps string/number legacyBehavior children in an `<a>` element
+    expect(
+      renderMarkup(
+        <MockLink href="/legacy-text" legacyBehavior>
+          Legacy text
+        </MockLink>,
+      ),
+    ).toBe('<a href="/legacy-text">Legacy text</a>')
   })
 
   describe('trailingSlash', () => {

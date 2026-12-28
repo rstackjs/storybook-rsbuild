@@ -97,7 +97,7 @@ const LESS_RE = /\.less(\?|$)/
 // `.svg` so `@rsbuild/plugin-svgr` / custom SVG rules work cleanly.
 const STATIC_IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|ico|bmp)$/i
 const CSS_ISSUER_RE = /\.(css|scss|sass|less)$/
-const STATIC_IMAGE_FILENAME = 'static/media/[path][name][ext]'
+const STATIC_IMAGE_FILENAME = 'static/media/[name].[contenthash:8][ext]'
 
 const STYLE_PREFLIGHTS = [
   {
@@ -311,6 +311,7 @@ export const rsbuildFinal: NonNullable<
             .oneOf('next-static-image')
             .test(STATIC_IMAGE_RE)
             .issuer({ not: CSS_ISSUER_RE })
+            .dependency({ not: ['url'] })
             .type('javascript/auto')
           nextStaticImageRule
             .use('next-image-loader-stub')
@@ -319,6 +320,13 @@ export const rsbuildFinal: NonNullable<
               filename: STATIC_IMAGE_FILENAME,
               disableStaticImages: buildData.imagesDisableStaticImports,
             })
+
+          const nextStaticImageUrlRule = imageRule
+            .oneOf('next-static-image-url')
+            .test(STATIC_IMAGE_RE)
+            .dependency('url')
+            .type('asset/resource')
+            .set('generator', { filename: STATIC_IMAGE_FILENAME })
 
           const nextStaticImageCssRule = imageRule
             .oneOf('next-static-image-css')
@@ -329,6 +337,7 @@ export const rsbuildFinal: NonNullable<
 
           if (imageRule.oneOfs.has(defaultImageOneOf)) {
             nextStaticImageRule.before(defaultImageOneOf)
+            nextStaticImageUrlRule.before(defaultImageOneOf)
             nextStaticImageCssRule.before(defaultImageOneOf)
           }
         }

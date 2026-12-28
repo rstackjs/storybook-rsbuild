@@ -206,16 +206,16 @@ export const Default: Story = {}
 
 ### 内置 Mock 与 `*.mock` 导入 {#built-in-mocks}
 
-| API / 特性                              | Storybook 中的行为                                                                                                                                                                                                                                                                                                                     |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next/image` 与 `next/legacy/image`     | 使用透传 loader 直接加载图片（在源 URL 上附加 `w`/`q` 参数，不请求 `/_next/image`），若 `next.config.*` 配置了自定义 `images.loaderFile` 则优先使用该 loader。支持静态导入、`public/` 路径（配合 `staticDirs: ['../public']`）、远程 URL、`fill` 与 `getImageProps`，可通过 `parameters.nextjs.image` 覆盖默认 props 或自定义 loader。 |
-| `next/link`                             | Mock 版 `<Link>`（支持 `useLinkStatus`、`as`、`legacyBehavior` + `passHref`、`trailingSlash` 路径规范化、URL 对象及仅在客户端路由跳转时触发的 `onNavigate`），始终拦截 preview iframe 跳转。                                                                                                                                           |
-| `next/navigation`                       | 支持 spy 断言的 App Router Hook 与工具函数（`useRouter`、`usePathname`、`useSearchParams`、`useParams`、`useSelectedLayoutSegment`、`useSelectedLayoutSegments`、`redirect`、`permanentRedirect`、`notFound`、`forbidden`、`unauthorized`）。                                                                                          |
-| `next/router`                           | 支持 spy 断言的 Pages Router Hook 与单例（`useRouter`、`Router`、`withRouter`）。                                                                                                                                                                                                                                                      |
-| `next/headers`                          | 支持 spy 断言的 `headers()`、`cookies()` 与 `draftMode()`，返回已 fulfilled 的 thenable 对象，同时兼容 `await`、`React.use()` 与同步测试初始化。                                                                                                                                                                                       |
-| `next/cache`                            | Mock 缓存工具函数（`revalidatePath`、`revalidateTag`、`updateTag`、`unstable_cache`、`unstable_noStore`、`refresh`、`cacheLife`、`cacheTag`、`io`、`navigation`、`prefetch` 等）。                                                                                                                                                     |
-| `next/font/google` 与 `next/font/local` | 解析 Google Fonts CSS 并将本地字体资源输出到 `static/media/`，在 `storybook dev` 和静态 `storybook build` 中均可正常加载。                                                                                                                                                                                                             |
-| `next/head` 与 `styled-jsx`             | 将 `<Head>` 元素注入 preview 文档的 `<head>`，并支持 `<style jsx>`。                                                                                                                                                                                                                                                                   |
+| API / 特性                              | Storybook 中的行为                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `next/image` 与 `next/legacy/image`     | 使用透传 loader 直接加载图片（在源 URL 上附加 `w`/`q` 参数，不请求 `/_next/image`），若 `next.config.*` 配置了自定义 `images.loaderFile` 则优先使用该 loader。支持静态导入、`public/` 路径（配合 `staticDirs: ['../public']`）、远程 URL、`fill` 与 `getImageProps`，可通过 `parameters.nextjs.image` 覆盖默认 props 或自定义 loader。            |
+| `next/link`                             | Mock 版 `<Link>`（支持 `useLinkStatus`、`as`、`legacyBehavior` + `passHref`、`trailingSlash` 路径规范化、URL 对象及仅在客户端路由跳转时触发的 `onNavigate`），始终拦截 preview iframe 跳转。若使用 Pages Router 动态路由 `UrlObject`（如 `{ pathname: '/blog/[id]', query: { id: '42' } }`），请显式传入 `as` 属性（与上游 Storybook 行为一致）。 |
+| `next/navigation`                       | 支持 spy 断言的 App Router Hook 与工具函数（`useRouter`、`usePathname`、`useSearchParams`、`useParams`、`useSelectedLayoutSegment`、`useSelectedLayoutSegments`、`redirect`、`permanentRedirect`、`notFound`、`forbidden`、`unauthorized`）。                                                                                                     |
+| `next/router`                           | 支持 spy 断言的 Pages Router Hook 与单例（`useRouter`、`Router`、`withRouter`）。                                                                                                                                                                                                                                                                 |
+| `next/headers`                          | 支持 spy 断言的 `headers()`、`cookies()` 与 `draftMode()`，返回已 fulfilled 的 thenable 对象，同时兼容 `await`、`React.use()` 与同步测试初始化。                                                                                                                                                                                                  |
+| `next/cache`                            | Mock 缓存工具函数（`revalidatePath`、`revalidateTag`、`updateTag`、`unstable_cache`、`unstable_noStore`、`refresh`、`cacheLife`、`cacheTag`、`io`、`navigation`、`prefetch` 等）。                                                                                                                                                                |
+| `next/font/google` 与 `next/font/local` | 解析 Google Fonts CSS 并将本地字体资源输出到 `static/media/`，在 `storybook dev` 和静态 `storybook build` 中均可正常加载。                                                                                                                                                                                                                        |
+| `next/head` 与 `styled-jsx`             | 将 `<Head>` 元素注入 preview 文档的 `<head>`，并支持 `<style jsx>`。                                                                                                                                                                                                                                                                              |
 
 在 stories 或 `play` 函数中初始化或断言 mock 状态时，请从 `storybook-nextjs-rsbuild/*.mock` 子路径导入（与 `@storybook/nextjs-vite/*.mock` 对齐）：
 
@@ -261,7 +261,9 @@ export const Logo = () => (
 
 ### 自定义 Rsbuild 与 Rspack {#customizing-rsbuild--rspack}
 
-使用 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 配合 `mergeRsbuildConfig` 注册 Rsbuild 插件（SVGR、Sass、Less）、alias、define 或 Rspack fallback，替代 `next.config.webpack()`：
+使用 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 配合 `mergeRsbuildConfig` 注册 Rsbuild 插件（SVGR、Sass、Less）、alias、define 或 Rspack fallback，替代 `next.config.webpack()`。如使用下方同时启用 Sass 与 SVGR 的示例，请先安装这两个插件：
+
+<PackageManagerTabs command="install @rsbuild/plugin-sass @rsbuild/plugin-svgr -D" />
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -325,7 +327,7 @@ export default {
 }
 ```
 
-启动时，`storybook-nextjs-rsbuild` 会在 Rsbuild 的 workspace 范围内检查 `postcss.config.*`（不会修改原文件）；若检测到字符串数组语法，会立即报错并给出保留插件参数的对象语法替换示例。
+启动时，`storybook-nextjs-rsbuild` 会在 Rsbuild 的 workspace 范围内对常见的静态 JSON 与单对象 JS/TS 配置执行只读预检，提前捕获字符串数组简写并给出替换提示（复杂或动态配置会直接交由 Rsbuild 的 PostCSS loader 处理）。
 
 ## 组件 docgen {#component-docgen}
 

@@ -265,7 +265,9 @@ function changeFontDisplayToSwap(css) {
 function getCSSMeta(options) {
   const className = getClassName(options)
   const style = getStylesObj(options)
-  const variableClassName = `__variable_${className}`
+  const variableClassName = options.classNamesId
+    ? `__variable_${className}_${options.classNamesId}`
+    : `__variable_${className}`
 
   const classNamesCSS = `
     .${className} {

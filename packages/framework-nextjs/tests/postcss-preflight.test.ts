@@ -9,7 +9,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'rstack/test'
+import { afterEach, describe, expect, it, rs } from 'rstack/test'
 import {
   checkPostcssConfig,
   extractStringPluginEntries,
@@ -115,6 +115,43 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
       const msg = (err as Error).message
       expect(msg).toContain('module.exports = {')
       expect(msg).toContain('"grid": true')
+    }
+
+    // M1: `.js` file using `module.exports =` + boolean tuple options preserves
+    // CJS export syntax and boolean options without silently dropping entries
+    const cjsJsDir = makeDir()
+    writeFileSync(
+      join(cjsJsDir, 'postcss.config.js'),
+      `module.exports = { plugins: ['tailwindcss', ['autoprefixer', true], ['cssnano', false]] }\n`,
+    )
+    try {
+      await checkPostcssConfig(cjsJsDir)
+      throw new Error('expected throw')
+    } catch (err) {
+      const msg = (err as Error).message
+      expect(msg).toContain('module.exports = {')
+      expect(msg).not.toContain('export default {')
+      expect(msg).toContain("'tailwindcss': {},")
+      expect(msg).toContain("'autoprefixer': true,")
+      expect(msg).toContain("'cssnano': false,")
+    }
+
+    // M1: when any plugin entry cannot be losslessly represented statically,
+    // fail fast naming the string plugins but omit the auto-rewritten snippet
+    const lossyDir = makeDir()
+    writeFileSync(
+      join(lossyDir, 'postcss.config.js'),
+      `module.exports = { plugins: ['tailwindcss', ['autoprefixer', dynamicOpts]] }\n`,
+    )
+    try {
+      await checkPostcssConfig(lossyDir)
+      throw new Error('expected throw')
+    } catch (err) {
+      const msg = (err as Error).message
+      expect(msg).toContain("'tailwindcss', 'autoprefixer'")
+      expect(msg).toContain('Convert `plugins` from an array to object syntax')
+      expect(msg).not.toContain('module.exports = {')
+      expect(msg).not.toContain('export default {')
     }
 
     // TypeScript Form B with import type + type annotation + satisfies
@@ -321,5 +358,47 @@ export default {
     writeFileSync(join(standalone, 'package.json'), '{"name":"standalone"}\n')
     expect(findWorkspaceRoot(standalone)).toBe(standalone)
     expect(findPostcssConfig(standalone)).toBeNull()
+  })
+
+  it('B2: gracefully skips JS/TS AST preflight when TypeScript exports a version-only entry (TS 7.x)', async () => {
+    const dir = makeDir()
+    writeFileSync(
+      join(dir, 'postcss.config.mjs'),
+      `export default { plugins: { '@tailwindcss/postcss': {} } }\n`,
+    )
+    const arrayDir = makeDir()
+    writeFileSync(
+      join(arrayDir, 'postcss.config.mjs'),
+      `export default { plugins: ['@tailwindcss/postcss'] }\n`,
+    )
+    const jsonDir = makeDir()
+    writeFileSync(
+      join(jsonDir, '.postcssrc.json'),
+      JSON.stringify({ plugins: ['@tailwindcss/postcss'] }),
+    )
+
+    rs.resetModules()
+    rs.doMock('typescript', () => ({
+      version: '7.1.2',
+      versionMajorMinor: '7.1',
+      default: { version: '7.1.2', versionMajorMinor: '7.1' },
+    }))
+    try {
+      const ts7Preflight = await import('../src/utils/postcss-preflight')
+      // Valid and array-shorthand JS/TS configs skip AST preflight without crashing
+      await expect(
+        ts7Preflight.checkPostcssConfig(dir),
+      ).resolves.toBeUndefined()
+      await expect(
+        ts7Preflight.checkPostcssConfig(arrayDir),
+      ).resolves.toBeUndefined()
+      // JSON preflight still works without TypeScript AST support
+      await expect(ts7Preflight.checkPostcssConfig(jsonDir)).rejects.toThrow(
+        /Unsupported PostCSS config syntax/,
+      )
+    } finally {
+      rs.doUnmock('typescript')
+      rs.resetModules()
+    }
   })
 })

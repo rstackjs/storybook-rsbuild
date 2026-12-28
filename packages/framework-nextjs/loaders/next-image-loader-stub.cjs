@@ -245,24 +245,45 @@ function readImageDimensions(content, resourcePath) {
   return dims
 }
 
+const DEFAULT_IMAGE_FILENAME = 'static/media/[name].[contenthash:8][ext]'
+const WIN_DRIVE_RE = /^([a-zA-Z]):\//
+
+function splitDrive(posixPath) {
+  const match = WIN_DRIVE_RE.exec(posixPath)
+  return match
+    ? { drive: match[1].toLowerCase(), rest: posixPath.slice(2) }
+    : { drive: null, rest: posixPath }
+}
+
 function interpolateAssetName(loaderContext, template, content) {
-  const resourcePath = loaderContext.resourcePath || ''
-  const context = loaderContext.rootContext || process.cwd()
-  const extWithDot = path.extname(resourcePath)
+  const effectiveTemplate = template || DEFAULT_IMAGE_FILENAME
+  const rawResource = (loaderContext.resourcePath || '').replaceAll('\\', '/')
+  const rawContext = (loaderContext.rootContext || process.cwd()).replaceAll(
+    '\\',
+    '/',
+  )
+  const extWithDot = path.posix.extname(rawResource)
   const ext = extWithDot ? extWithDot.slice(1) : ''
-  const name = path.basename(resourcePath, extWithDot)
+  const name = path.posix.basename(rawResource, extWithDot)
 
   let dirPrefix = ''
-  if (resourcePath) {
-    const relDir = path
-      .relative(context, path.dirname(resourcePath))
-      .replaceAll('\\', '/')
-    if (relDir && relDir !== '.') {
-      const safeDir = relDir
-        .split('/')
-        .map((seg) => (seg === '..' ? '_' : seg))
-        .join('/')
-      dirPrefix = safeDir.endsWith('/') ? safeDir : `${safeDir}/`
+  if (rawResource && effectiveTemplate.includes('[path]')) {
+    const res = splitDrive(rawResource)
+    const ctx = splitDrive(rawContext)
+    // Cross-drive Windows paths (e.g. C:\app vs D:\ui\logo.png) have no safe
+    // relative directory prefix; omit dirPrefix instead of emitting `D:/...`.
+    if (res.drive === ctx.drive) {
+      const relDir = path.posix.relative(ctx.rest, path.posix.dirname(res.rest))
+      if (relDir && relDir !== '.' && !relDir.startsWith('/')) {
+        const safeDir = relDir
+          .split('/')
+          .map((seg) => (seg === '..' ? '_' : seg.replaceAll(':', '_')))
+          .filter(Boolean)
+          .join('/')
+        if (safeDir) {
+          dirPrefix = `${safeDir}/`
+        }
+      }
     }
   }
 
@@ -277,7 +298,7 @@ function interpolateAssetName(loaderContext, template, content) {
     return len ? fullHash.slice(0, Number(len)) : fullHash
   }
 
-  return template
+  return effectiveTemplate
     .replaceAll('[path]', () => dirPrefix)
     .replaceAll('[name]', () => name)
     .replace(/\.?\[ext\]/g, () => (ext ? `.${ext}` : ''))

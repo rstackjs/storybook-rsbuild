@@ -37,28 +37,25 @@ class HeadersAdapterMock extends HeadersAdapter {
   )
 }
 
-let headersAdapterMock: HeadersAdapterMock | undefined
 let headersAdapterPromise:
   (Promise<HeadersAdapterMock> & HeadersAdapterMock) | undefined
 
-function resetHeadersAdapter(): void {
-  headersAdapterMock = new HeadersAdapterMock()
-  headersAdapterPromise = createFulfilledAdapterPromise(headersAdapterMock)
-}
-
 export const headers = fn(() => {
   if (headersAdapterPromise === undefined) {
-    resetHeadersAdapter()
+    headersAdapterPromise = createFulfilledAdapterPromise(
+      new HeadersAdapterMock(),
+    )
   }
-  return headersAdapterPromise!
+  return headersAdapterPromise
 }).mockName('next/headers::headers()')
 
 const originalRestore = headers.mockRestore.bind(headers)
 
-// This fn is called by ./cookies to restore the headers in the right order
+// Reset lazily so `restoreAllMocks()` never races with `cookies.mockRestore()`
+// or allocates orphaned spies mid-restore.
 headers.mockRestore = () => {
   originalRestore()
   headers.mockName('next/headers::headers()')
-  resetHeadersAdapter()
+  headersAdapterPromise = undefined
   return headers
 }

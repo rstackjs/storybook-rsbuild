@@ -438,27 +438,51 @@ describe('storybook-nextjs-font-loader', () => {
         },
       }
 
+      const modA = { exports: {} as Record<string, any> }
+      const modB = { exports: {} as Record<string, any> }
       runInNewContext(outA, {
-        module: { exports: {} },
-        exports: {},
+        module: modA,
+        exports: modA.exports,
         document: fakeDocument,
       })
       runInNewContext(outB, {
-        module: { exports: {} },
-        exports: {},
+        module: modB,
+        exports: modB.exports,
         document: fakeDocument,
       })
 
+      // M2: distinct Google font `variable` options must export distinct
+      // `.variable` class names and emit separate CSS selectors so one element
+      // never receives both CSS variables.
+      expect(modA.exports.variable).toMatch(
+        /^__variable_inter-normal-400_[a-f0-9]{6}$/,
+      )
+      expect(modB.exports.variable).toMatch(
+        /^__variable_inter-normal-400_[a-f0-9]{6}$/,
+      )
+      expect(modA.exports.variable).not.toBe(modB.exports.variable)
+
       const allIds = [...styles.keys()]
       expect(allIds.filter((id) => id.startsWith('font-face-'))).toHaveLength(1)
-      expect(allIds.filter((id) => id.startsWith('classnames-'))).toHaveLength(
-        2,
+      const classNameStyles = [...styles.values()].filter((s) =>
+        s.id.startsWith('classnames-'),
       )
-      const combinedCSS = [...styles.values()]
-        .map((s) => s.innerHTML)
-        .join('\n')
-      expect(combinedCSS).toContain("--font-sans: 'Inter';")
-      expect(combinedCSS).toContain("--font-body: 'Inter';")
+      expect(classNameStyles).toHaveLength(2)
+
+      const sansStyle = classNameStyles.find((s) =>
+        s.innerHTML.includes(`.${modA.exports.variable}`),
+      )
+      const bodyStyle = classNameStyles.find((s) =>
+        s.innerHTML.includes(`.${modB.exports.variable}`),
+      )
+      expect(sansStyle?.innerHTML).toContain(
+        `.${modA.exports.variable} { --font-sans: 'Inter'; }`,
+      )
+      expect(sansStyle?.innerHTML).not.toContain('--font-body')
+      expect(bodyStyle?.innerHTML).toContain(
+        `.${modB.exports.variable} { --font-body: 'Inter'; }`,
+      )
+      expect(bodyStyle?.innerHTML).not.toContain('--font-sans')
     } finally {
       delete (globalThis as any).__SB_TEST_FETCH_GFONT_VARS
     }

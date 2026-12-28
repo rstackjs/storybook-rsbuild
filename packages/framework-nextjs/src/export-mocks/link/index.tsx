@@ -316,7 +316,10 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
   }
 
   if (legacyBehavior) {
-    const child = React.Children.only(children) as React.ReactElement<any>
+    const child =
+      typeof children === 'string' || typeof children === 'number'
+        ? React.createElement('a', null, children)
+        : (React.Children.only(children) as React.ReactElement<any>)
     const childProps: Record<string, any> = {
       ref,
       onClick: (e: React.MouseEvent<HTMLAnchorElement>) => {
