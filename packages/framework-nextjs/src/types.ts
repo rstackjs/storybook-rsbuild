@@ -27,8 +27,13 @@ type BuilderName = CompatibleString<'storybook-builder-rsbuild'>
 export type FrameworkOptions = {
   builder?: BuilderOptions
   /**
-   * Path to the Next.js configuration file (for example, `../next.config.ts`).
-   * Relative paths are resolved against Storybook's `configDir`.
+   * Enable React `<StrictMode>` in the Storybook preview (forwarded to `@storybook/react`).
+   */
+  strictMode?: boolean
+  /**
+   * Path to the Next.js configuration file or project directory
+   * (for example, `./next.config.ts` or `../apps/web`).
+   * Relative paths are resolved against the project root (`process.cwd()`).
    */
   nextConfigPath?: string
 }

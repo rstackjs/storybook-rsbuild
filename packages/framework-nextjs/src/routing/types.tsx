@@ -33,10 +33,16 @@ export interface AppRouterInstance {
   replace(href: string, options?: NextNavigateOptions): void
   prefetch(href: string, options?: NextPrefetchOptions): void
   experimental_gesturePush?(href: string, options?: NextNavigateOptions): void
-  bfcacheId: string
+  readonly bfcacheId: string
 }
 
-export type NextNavigationParameters = Partial<AppRouterInstance> & {
+/**
+ * `bfcacheId` is derived contextually by Next.js's `useRouter()` from
+ * `LayoutRouterContext` (`'_b_0_'` in Storybook) and is not overridable.
+ */
+export type NextNavigationParameters = Partial<
+  Omit<AppRouterInstance, 'bfcacheId'>
+> & {
   pathname?: string
   query?: NextNavigationQuery
   segments?: NextNavigationSegments

@@ -4,6 +4,9 @@ import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'rstack/test'
 
 const PACKAGE_DIR = resolve(__dirname, '..')
+const REAL_NEXT_SWC_OPTIONS = require.resolve('next/dist/build/swc/options', {
+  paths: [PACKAGE_DIR],
+})
 
 const nextSwcLoader: {
   (this: any, source: Buffer | string, inputSourceMap?: unknown): void
@@ -33,7 +36,7 @@ function runLoader(
   })
 }
 
-describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
+describe('next-swc-loader (via next/dist/build/swc + next/dist/build/swc/options)', () => {
   const tempDirs: string[] = []
 
   const makeProjectWithMockSwc = (tag: string) => {
@@ -45,6 +48,12 @@ describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
     writeFileSync(
       join(dir, 'node_modules/next/package.json'),
       `{"name":"next","version":"16.4.6"}\n`,
+    )
+    // Delegate `options.js` to the real installed `next/dist/build/swc/options`
+    // so tests validate the actual Next.js options builder shape.
+    writeFileSync(
+      join(swcDir, 'options.js'),
+      `module.exports = require(${JSON.stringify(REAL_NEXT_SWC_OPTIONS)})\n`,
     )
     writeFileSync(
       join(swcDir, 'index.js'),
@@ -58,11 +67,13 @@ describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
           source: String(src),
           filename: opts.filename,
           development: opts.isDevelopment,
+          reactDev: opts.jsc.transform.react.development,
           refresh: opts.jsc.transform.react.refresh,
+          nodeEnvDefine: opts.jsc.transform.optimizer?.globals?.envs?.NODE_ENV,
+          envBugfixes: opts.env?.bugfixes,
           syntax: opts.jsc.parser.syntax,
           tsx: opts.jsc.parser.tsx,
           jsx: opts.jsc.parser.jsx,
-          moduleType: opts.module && opts.module.type,
           styledComponents: opts.styledComponents,
           emotion: opts.emotion,
           autoModularizeImports: opts.autoModularizeImports,
@@ -99,64 +110,75 @@ describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
     expect(code).toBe(src)
   })
 
-  it('skips plain node_modules files while transpiling transpilePackages, Next.js internals, and force-transpile patterns', async () => {
-    const dir = makeProjectWithMockSwc('exclude')
-
-    // Plain node_modules file without force-transpile keywords is skipped
-    const plainSrc = Buffer.from('export const plain = 1\n')
-    const skipped = await runLoader(
+  it('compiles node_modules TSX passed through by Rsbuild source.include without a redundant second exclusion', async () => {
+    const dir = makeProjectWithMockSwc('sourceInclude')
+    const { code } = await runLoader(
       {
-        resourcePath: join(dir, 'node_modules/some-lib/index.js'),
-        getOptions: () => ({ rootDir: dir, transpilePackages: ['acme-ui'] }),
-      },
-      plainSrc,
-    )
-    expect(skipped.code).toBe(plainSrc)
-
-    // Package listed in transpilePackages is transpiled
-    const transpiled = await runLoader(
-      {
-        resourcePath: join(dir, 'node_modules/acme-ui/src/Button.tsx'),
+        resourcePath: join(dir, 'node_modules/app-ui/button.tsx'),
         mode: 'development',
         getOptions: () => ({
           rootDir: dir,
-          transpilePackages: ['acme-ui'],
-          hasReactRefresh: true,
+          hasReactRefresh: false,
+          supportedBrowsers: ['chrome 120'],
         }),
       },
-      Buffer.from('export const Button = () => <button />'),
+      Buffer.from(
+        'export const Button = ({ n }: { n: number }) => <button>{n}</button>',
+      ),
     )
-    const parsedTranspiled = JSON.parse(String(transpiled.code))
-    expect(parsedTranspiled.tag).toBe('exclude')
-    expect(parsedTranspiled.syntax).toBe('typescript')
-    expect(parsedTranspiled.tsx).toBe(true)
-
-    // node_modules file importing next/font triggers force transpile
-    const forceFont = await runLoader(
-      {
-        resourcePath: join(dir, 'node_modules/other-lib/font.js'),
-        mode: 'production',
-        getOptions: () => ({ rootDir: dir, transpilePackages: [] }),
-      },
-      Buffer.from("import { Inter } from 'next/font/google'\n"),
-    )
-    expect(JSON.parse(String(forceFont.code)).tag).toBe('exclude')
-
-    // Next.js client internals are always transpiled and output CommonJS
-    const nextClient = await runLoader(
-      {
-        resourcePath: join(dir, 'node_modules/next/dist/client/link.js'),
-        mode: 'production',
-        getOptions: () => ({ rootDir: dir, transpilePackages: [] }),
-      },
-      Buffer.from('export default function Link() {}'),
-    )
-    const parsedNextClient = JSON.parse(String(nextClient.code))
-    expect(parsedNextClient.tag).toBe('exclude')
-    expect(parsedNextClient.moduleType).toBe('commonjs')
+    const parsed = JSON.parse(String(code))
+    expect(parsed.tag).toBe('sourceInclude')
+    expect(parsed.syntax).toBe('typescript')
+    expect(parsed.tsx).toBe(true)
+    expect(parsed.envBugfixes).toBe(true)
   })
 
-  it('resolves next/dist/build/swc from options.rootDir and forwards Next.js compiler options', async () => {
+  it('preserves developmentModeForBuild without hardcoding NODE_ENV or enabling Fast Refresh', async () => {
+    const dir = makeProjectWithMockSwc('devForBuild')
+
+    const withDevForBuild = await runLoader(
+      {
+        resourcePath: join(dir, 'src/Probe.tsx'),
+        mode: 'production',
+        getOptions: () => ({
+          rootDir: dir,
+          developmentModeForBuild: true,
+          hasReactRefresh: false,
+          supportedBrowsers: ['chrome 120'],
+        }),
+      },
+      Buffer.from('export const env = process.env.NODE_ENV'),
+    )
+    const parsedOn = JSON.parse(String(withDevForBuild.code))
+    expect(parsedOn.development).toBe(true)
+    expect(parsedOn.reactDev).toBe(true)
+    expect(parsedOn.refresh).toBe(false)
+    expect(parsedOn.nodeEnvDefine).toBeUndefined()
+    expect(parsedOn.envBugfixes).toBe(true)
+
+    const withBabelRemoveBugfixes = await runLoader(
+      {
+        resourcePath: join(dir, 'src/Probe.tsx'),
+        mode: 'production',
+        getOptions: () => ({
+          rootDir: dir,
+          developmentModeForBuild: false,
+          babelRemoveBugfixes: true,
+          hasReactRefresh: false,
+          supportedBrowsers: ['chrome 120'],
+        }),
+      },
+      Buffer.from('export const env = process.env.NODE_ENV'),
+    )
+    const parsedOff = JSON.parse(String(withBabelRemoveBugfixes.code))
+    expect(parsedOff.development).toBe(false)
+    expect(parsedOff.reactDev).toBe(false)
+    expect(parsedOff.refresh).toBe(false)
+    expect(parsedOff.nodeEnvDefine).toBeUndefined()
+    expect(parsedOff.envBugfixes).toBeUndefined()
+  })
+
+  it('resolves next/dist/build/swc from options.rootDir, forwards compiler options, and disables incomplete autoModularizeImports', async () => {
     const dir = makeProjectWithMockSwc('rootDir')
     const filePath = join(dir, 'src/Component.tsx')
     const { code, map } = await runLoader(
@@ -198,13 +220,13 @@ describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
       tsx: true,
       styledComponents: { displayName: true },
       emotion: { enabled: true, autoLabel: true },
-      autoModularizeImports: { packages: ['lucide-react'] },
       modularizeImports: { lodash: { transform: 'lodash/{{member}}' } },
       fontLoaders: {
         fontLoaders: ['next/font/local', 'next/font/google'],
         relativeFilePathFromRoot: join('src', 'Component.tsx'),
       },
     })
+    expect(parsed.autoModularizeImports).toBeUndefined()
     expect(parsed.serverComponents).toBeUndefined()
     expect(map).toEqual({
       version: 3,
@@ -213,31 +235,34 @@ describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
     })
   })
 
-  it('falls back to this.rootContext when options.rootDir is absent', async () => {
+  it('handles .ts, .mts, and .cts files without JSX parsing and falls back to this.rootContext', async () => {
     const dir = makeProjectWithMockSwc('rootContext')
-    const { code } = await runLoader(
-      {
-        rootContext: dir,
-        resourcePath: join(dir, 'entry.ts'),
-        mode: 'production',
-        getOptions: () => ({}),
-      },
-      Buffer.from('export const y: string = "ok"'),
-    )
-    const parsed = JSON.parse(String(code))
-    expect(parsed.tag).toBe('rootContext')
-    expect(parsed.syntax).toBe('typescript')
-    expect(parsed.tsx).toBe(false)
-    expect(parsed.development).toBe(false)
+    for (const file of ['entry.ts', 'entry.mts', 'entry.cts']) {
+      const { code } = await runLoader(
+        {
+          rootContext: dir,
+          resourcePath: join(dir, file),
+          mode: 'production',
+          getOptions: () => ({}),
+        },
+        Buffer.from('export const y: string = "ok"'),
+      )
+      const parsed = JSON.parse(String(code))
+      expect(parsed.tag).toBe('rootContext')
+      expect(parsed.syntax).toBe('typescript')
+      expect(parsed.tsx).toBe(false)
+      expect(parsed.development).toBe(false)
+    }
   })
 
-  it('compiles real TSX with next/font, styled-jsx, styled-components, and optimizePackageImports via next@16 SWC bindings', async () => {
+  it('compiles real TSX with next/font, styled-jsx, and styled-components while leaving NODE_ENV for DefinePlugin and avoiding __barrel_optimize__', async () => {
     const { code } = await runLoader(
       {
         resourcePath: join(PACKAGE_DIR, 'src/Demo.tsx'),
-        mode: 'development',
+        mode: 'production',
         getOptions: () => ({
           rootDir: PACKAGE_DIR,
+          developmentModeForBuild: true,
           hasReactRefresh: false,
           supportedBrowsers: ['chrome 120'],
           nextConfig: {
@@ -258,7 +283,7 @@ describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
         const Box = styled.div\`color: red;\`
         export function Demo({ label }: { label: string }) {
           return (
-            <Box className={inter.className}>
+            <Box className={inter.className} data-env={process.env.NODE_ENV}>
               <Heart />
               <span>{label}</span>
               <style jsx>{\`span { color: blue; }\`}</style>
@@ -271,8 +296,10 @@ describe('next-swc-loader (standalone via next/dist/build/swc)', () => {
     const js = String(code)
     // next/font rewritten to synthetic target.css import
     expect(js).toContain('next/font/google/target.css?')
-    // optimizePackageImports rewritten to __barrel_optimize__ matchResource
-    expect(js).toContain('__barrel_optimize__')
+    // optimizePackageImports does NOT emit incomplete __barrel_optimize__ rewrite
+    expect(js).not.toContain('__barrel_optimize__')
+    // process.env.NODE_ENV stays intact for Rspack DefinePlugin
+    expect(js).toContain('process.env.NODE_ENV')
     // styled-jsx compiled to _JSXStyle import
     expect(js).toContain('styled-jsx/style')
     // styled-components displayName injected

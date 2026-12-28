@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -12,8 +13,6 @@ import { logger } from 'storybook/internal/node-logger'
 import {
   configLoadPhase,
   detectNextConfigCaveats,
-  getNextVersion,
-  isWebpackOnlyConfigError,
   loadNextBuildData,
 } from '../src/utils/next-config'
 
@@ -81,29 +80,6 @@ describe('detectNextConfigCaveats', () => {
   })
 })
 
-describe('isWebpackOnlyConfigError', () => {
-  it('matches Next.js Turbopack/webpack-only config validation errors', () => {
-    expect(
-      isWebpackOnlyConfigError(
-        new Error(
-          'The "sassOptions.functions" option is not supported when using Turbopack.',
-        ),
-      ),
-    ).toBe(true)
-    expect(
-      isWebpackOnlyConfigError(
-        new Error(
-          '`experimental.cssChunking: "strict"` is only supported with webpack.',
-        ),
-      ),
-    ).toBe(true)
-    expect(isWebpackOnlyConfigError(new Error('SyntaxError in config'))).toBe(
-      false,
-    )
-    expect(isWebpackOnlyConfigError('not an error')).toBe(false)
-  })
-})
-
 describe('loadNextBuildData fail-fast checks', () => {
   const tempDirs: string[] = []
   const makeTempDir = () => {
@@ -124,7 +100,6 @@ describe('loadNextBuildData fail-fast checks', () => {
     await expect(loadNextBuildData(dir, { dev: true })).rejects.toThrow(
       /could not resolve "next"/,
     )
-    expect(getNextVersion(dir)).toBeNull()
   })
 
   it('fails fast when installed next major version is not 16', async () => {
@@ -136,7 +111,6 @@ describe('loadNextBuildData fail-fast checks', () => {
       '{"name":"next","version":"15.5.0"}\n',
     )
 
-    expect(getNextVersion(dir)).toEqual([15, 5])
     await expect(loadNextBuildData(dir, { dev: true })).rejects.toThrow(
       /requires Next\.js 16.*found next@15\.5\.0/,
     )
@@ -221,7 +195,7 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
     }
   })
 
-  it('loads build data standalone in dev & prod, including env, defines, aliases, and finalTranspilePackages', async () => {
+  it('loads build data standalone in dev & prod, including define-env, aliases, and imagesLoaderFile', async () => {
     const fixtureDir = createFixture({
       withAppDir: true,
       envFile: 'NEXT_PUBLIC_FROM_DOTENV=hello-dotenv\n',
@@ -236,9 +210,6 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
       },
       nextConfigMjs: `export default {
   transpilePackages: ['acme-ui'],
-  experimental: {
-    optimizePackageImports: ['@acme/barrel-pkg'],
-  },
   images: {
     disableStaticImages: true,
     loader: 'custom',
@@ -269,13 +240,17 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
     delete process.env.NEXT_PUBLIC_FROM_DOTENV
 
     try {
-      const devData = await loadNextBuildData(fixtureDir, { dev: true })
+      const devData = await loadNextBuildData(fixtureDir, {
+        dev: true,
+        expectedConfigFile: join(fixtureDir, 'next.config.mjs'),
+      })
 
-      // Env guards restored cleanly
+      // Env guards restored cleanly; TURBOPACK untouched
       expect(process.env.TURBOPACK).toBeUndefined()
       expect(process.env.__NEXT_PRIVATE_RENDER_WORKER).toBeUndefined()
 
-      // Defines from getDefineEnv(): NEXT_PUBLIC_*, nextConfig.env, compiler.define, __NEXT_*
+      // Defines from exempted `next/dist/build/define-env`: NEXT_PUBLIC_*,
+      // nextConfig.env, compiler.define, __NEXT_IMAGE_OPTS, process.browser
       expect(devData.defines['process.env.NEXT_PUBLIC_FROM_DOTENV']).toBe(
         '"hello-dotenv"',
       )
@@ -289,26 +264,17 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
       expect(devData.defines['process.env.__NEXT_IMAGE_OPTS']).toBeDefined()
       expect(devData.defines['process.browser']).toBe('true')
 
-      // Aliases (shared-runtime + loaderFile + browserVariantModules; no webpack-only polyfill aliases)
+      // Upstream-aligned aliases only (no image-loader or browser-variant aliases)
       expect(devData.alias['@opentelemetry/api']).toContain(
         join('next', 'dist', 'compiled', '@opentelemetry', 'api'),
       )
       expect(
         devData.alias['next/dist/shared/lib/app-router-context'],
       ).toContain('app-router-context.shared-runtime')
-      expect(devData.alias.url).toBeUndefined()
-      expect(devData.alias.setimmediate).toBeUndefined()
-      expect(devData.alias['next/dist/shared/lib/image-loader']).toBe(
+      expect(devData.alias['next/dist/shared/lib/image-loader']).toBeUndefined()
+      expect(devData.imagesLoaderFile).toBe(
         join(fixtureDir, 'custom-image-loader.js'),
       )
-      expect(devData.alias['next/dist/shared/lib/image-loader.js']).toBe(
-        join(fixtureDir, 'custom-image-loader.js'),
-      )
-      expect(
-        Object.keys(devData.alias).some((k) =>
-          k.endsWith('server-async-storage.js$'),
-        ),
-      ).toBe(true)
 
       // Node polyfill toggle defaults to true
       expect(devData.fallbackNodePolyfills).toBe(true)
@@ -317,11 +283,9 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
       expect(devData.jsConfigPath).toBe(join(fixtureDir, 'tsconfig.json'))
       expect(devData.imagesDisableStaticImports).toBe(true)
 
-      // User transpilePackages vs SWC finalTranspilePackages
+      // User transpilePackages (no redundant copy on clientSwcOptions)
       expect(devData.transpilePackages).toEqual(['acme-ui'])
-      expect(devData.clientSwcOptions.transpilePackages).toEqual(
-        expect.arrayContaining(['acme-ui', 'geist', '@acme/barrel-pkg']),
-      )
+      expect(devData.clientSwcOptions.transpilePackages).toBeUndefined()
       expect(devData.clientSwcOptions.esm).toBe(false)
       expect(devData.clientSwcOptions.hasReactRefresh).toBe(true)
       expect(devData.clientSwcOptions.rootDir).toBe(fixtureDir)
@@ -345,29 +309,28 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
     }
   })
 
-  it('loads Turbopack-only experimental flags cleanly via TURBOPACK=auto', async () => {
+  it('preserves user next.config errors without message-string retries', async () => {
+    const markerFile = join(tmpdir(), `sb-next-retry-count-${Date.now()}.txt`)
     const fixtureDir = createFixture({
-      nextConfigMjs: `export default {
-  reactCompiler: true,
-  experimental: {
-    turbopackRustReactCompiler: true,
-  },
+      nextConfigMjs: `import { appendFileSync } from 'node:fs'
+export default () => {
+  appendFileSync(${JSON.stringify(markerFile)}, '1')
+  throw new Error('custom failure: only supported with webpack')
 }\n`,
     })
 
-    const savedTurbopack = process.env.TURBOPACK
-    delete process.env.TURBOPACK
     try {
-      const data = await loadNextBuildData(fixtureDir, { dev: true })
-      expect(data.clientSwcOptions.nextConfig.reactCompiler).toBe(true)
-      expect(process.env.TURBOPACK).toBeUndefined()
+      await expect(
+        loadNextBuildData(fixtureDir, { dev: true }),
+      ).rejects.toThrow(/custom failure: only supported with webpack/)
+      // Must invoke user config function exactly once (no blind retry)
+      expect(readFileSync(markerFile, 'utf8')).toBe('1')
     } finally {
-      if (savedTurbopack === undefined) delete process.env.TURBOPACK
-      else process.env.TURBOPACK = savedTurbopack
+      rmSync(markerFile, { force: true })
     }
   })
 
-  it('retries without TURBOPACK when next.config uses a Webpack-only option', async () => {
+  it('loads webpack-only options cleanly without setting TURBOPACK', async () => {
     const fixtureDir = createFixture({
       nextConfigMjs: `export default {
   experimental: {
@@ -389,6 +352,35 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
     }
   })
 
+  it('fails fast when expectedConfigFile does not match what Next.js actually loaded', async () => {
+    const fixtureDir = createFixture({
+      nextConfigMjs: 'export default { trailingSlash: true }\n',
+      extraFiles: {
+        'next.config.custom.mjs': 'export default { trailingSlash: false }\n',
+      },
+    })
+
+    await expect(
+      loadNextBuildData(fixtureDir, {
+        dev: true,
+        expectedConfigFile: join(fixtureDir, 'next.config.custom.mjs'),
+      }),
+    ).rejects.toThrow(/next\.config\.custom\.mjs.*loaded.*next\.config\.mjs/)
+
+    // Directory with only a non-standard config filename and no standard next.config.*
+    const emptyConfigDir = createFixture({
+      extraFiles: {
+        'next.config.custom.mjs': 'export default {}\n',
+      },
+    })
+    await expect(
+      loadNextBuildData(emptyConfigDir, {
+        dev: true,
+        expectedConfigFile: join(emptyConfigDir, 'next.config.custom.mjs'),
+      }),
+    ).rejects.toThrow(/no config file was loaded/)
+  })
+
   it('sets fallbackNodePolyfills to false when experimental.fallbackNodePolyfills is false', async () => {
     const fixtureDir = createFixture({
       nextConfigMjs: `export default {
@@ -402,25 +394,34 @@ describe('loadNextBuildData — standalone Next.js 16 assembly', () => {
     expect(data.fallbackNodePolyfills).toBe(false)
   })
 
-  it('loads cleanly in a component-library repo without pages/ or app/ directories', async () => {
-    const fixtureDir = createFixture({
-      withAppDir: false,
-      withPagesDir: false,
+  it('detects src/pages and src/app as well as repos without pages/ or app/', async () => {
+    const srcLayoutDir = createFixture({
+      extraFiles: {
+        'src/app/page.tsx': 'export default function Page() { return null }\n',
+        'src/pages/index.tsx':
+          'export default function Index() { return null }\n',
+      },
+      nextConfigMjs: 'export default {}\n',
+    })
+    const srcData = await loadNextBuildData(srcLayoutDir, { dev: true })
+    expect(srcData.clientSwcOptions.appDir).toBe(join(srcLayoutDir, 'src/app'))
+    expect(srcData.clientSwcOptions.pagesDir).toBe(
+      join(srcLayoutDir, 'src/pages'),
+    )
+
+    const libDir = createFixture({
       jsconfig: {
         compilerOptions: {
           baseUrl: '.',
           paths: { '@ui/*': ['./components/*'] },
         },
       },
-      nextConfigMjs: `export default {
-  trailingSlash: true,
-}\n`,
+      nextConfigMjs: 'export default { trailingSlash: true }\n',
     })
-
-    const data = await loadNextBuildData(fixtureDir, { dev: true })
-    expect(data.clientSwcOptions.pagesDir).toBeUndefined()
-    expect(data.clientSwcOptions.appDir).toBeUndefined()
-    expect(data.jsConfigPath).toBe(join(fixtureDir, 'jsconfig.json'))
-    expect(data.defines['process.env.__NEXT_TRAILING_SLASH']).toBe('true')
+    const libData = await loadNextBuildData(libDir, { dev: true })
+    expect(libData.clientSwcOptions.pagesDir).toBeUndefined()
+    expect(libData.clientSwcOptions.appDir).toBeUndefined()
+    expect(libData.jsConfigPath).toBe(join(libDir, 'jsconfig.json'))
+    expect(libData.defines['process.env.__NEXT_TRAILING_SLASH']).toBe('true')
   })
 })

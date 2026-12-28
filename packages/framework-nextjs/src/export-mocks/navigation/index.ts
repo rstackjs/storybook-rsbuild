@@ -3,14 +3,10 @@ import * as actual from 'next/dist/client/components/navigation.js'
 import { NextjsRouterMocksNotAvailable } from 'storybook/internal/preview-errors'
 import type { Mock } from 'storybook/test'
 import { fn } from 'storybook/test'
-import {
-  getRedirectError,
-  RedirectStatusCode,
-  type RedirectType,
-} from '../../next-internals'
+import { getRedirectError, RedirectStatusCode } from '../../next-internals'
 
 let navigationAPI: {
-  bfcacheId: string
+  readonly bfcacheId: string
   push: Mock
   replace: Mock
   forward: Mock
@@ -18,6 +14,7 @@ let navigationAPI: {
   prefetch: Mock
   refresh: Mock
   hmrRefresh: Mock
+  experimental_gesturePush: Mock
 }
 
 /**
@@ -35,6 +32,9 @@ export const createNavigation = (overrides?: any) => {
     prefetch: fn().mockName('next/navigation::useRouter().prefetch'),
     refresh: fn().mockName('next/navigation::useRouter().refresh'),
     hmrRefresh: fn().mockName('next/navigation::useRouter().hmrRefresh'),
+    experimental_gesturePush: fn().mockName(
+      'next/navigation::useRouter().experimental_gesturePush',
+    ),
   }
 
   if (overrides) {
@@ -47,12 +47,12 @@ export const createNavigation = (overrides?: any) => {
     })
   }
 
-  // Matches Next.js 16.3+ `useRouter()` (`'_b_' + bfcacheIdNumber + '_'`) so
+  // Matches Next.js 16.3+ `useRouter()` (`'_b_' + bfcacheIdNumber + '_'`)
+  // where `AppRouterProvider` supplies `bfcacheId: 0`, so
   // `getRouter().bfcacheId === useRouter().bfcacheId === '_b_0_'`.
   navigationAPI = {
     ...navigationActions,
-    bfcacheId:
-      typeof overrides?.bfcacheId === 'string' ? overrides.bfcacheId : '_b_0_',
+    bfcacheId: '_b_0_',
   }
 
   return navigationAPI
@@ -71,15 +71,18 @@ export const getRouter = () => {
 // re-exports of the actual module
 export * from 'next/dist/client/components/navigation.js'
 
+type RedirectTypeValue =
+  (typeof actual.RedirectType)[keyof typeof actual.RedirectType]
+
 // mock utilities/overrides (as of Next v14.2.0)
 export const redirect = fn(
-  (url: string, type: RedirectType = 'push'): never => {
+  (url: string, type: RedirectTypeValue = actual.RedirectType.push): never => {
     throw getRedirectError(url, type, RedirectStatusCode.SeeOther)
   },
 ).mockName('next/navigation::redirect')
 
 export const permanentRedirect = fn(
-  (url: string, type: RedirectType = 'push'): never => {
+  (url: string, type: RedirectTypeValue = actual.RedirectType.push): never => {
     throw getRedirectError(url, type, RedirectStatusCode.PermanentRedirect)
   },
 ).mockName('next/navigation::permanentRedirect')
@@ -105,6 +108,12 @@ export const useServerInsertedHTML = fn(actual.useServerInsertedHTML).mockName(
 )
 export const notFound = fn(actual.notFound).mockName(
   'next/navigation::notFound',
+)
+export const forbidden = fn(actual.forbidden).mockName(
+  'next/navigation::forbidden',
+)
+export const unauthorized = fn(actual.unauthorized).mockName(
+  'next/navigation::unauthorized',
 )
 
 // Params, not exported by Next.js, is manually declared to avoid inference issues.

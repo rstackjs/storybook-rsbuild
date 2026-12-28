@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -11,30 +12,42 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'rstack/test'
 import {
   checkPostcssConfig,
-  extractStringPluginNames,
+  extractStringPluginEntries,
   findPostcssConfig,
+  findWorkspaceRoot,
 } from '../src/utils/postcss-preflight'
 
-describe('extractStringPluginNames', () => {
-  it('extracts string and tuple plugin names from config objects', () => {
+describe('extractStringPluginEntries', () => {
+  it('extracts string and tuple plugin entries while preserving tuple options', () => {
     expect(
-      extractStringPluginNames({
-        plugins: ['@tailwindcss/postcss', ['autoprefixer', {}]],
+      extractStringPluginEntries({
+        plugins: [
+          '@tailwindcss/postcss',
+          ['postcss-preset-env', { stage: 3, features: { nesting: true } }],
+          ['autoprefixer'],
+        ],
       }),
-    ).toEqual(['@tailwindcss/postcss', 'autoprefixer'])
+    ).toEqual([
+      { name: '@tailwindcss/postcss', options: {} },
+      {
+        name: 'postcss-preset-env',
+        options: { stage: 3, features: { nesting: true } },
+      },
+      { name: 'autoprefixer', options: {} },
+    ])
     expect(
-      extractStringPluginNames({ plugins: { '@tailwindcss/postcss': {} } }),
+      extractStringPluginEntries({ plugins: { '@tailwindcss/postcss': {} } }),
     ).toEqual([])
     expect(
-      extractStringPluginNames({
+      extractStringPluginEntries({
         plugins: [() => ({ postcssPlugin: 'custom' })],
       }),
     ).toEqual([])
-    expect(extractStringPluginNames(null)).toEqual([])
+    expect(extractStringPluginEntries(null)).toEqual([])
   })
 })
 
-describe('checkPostcssConfig & findPostcssConfig', () => {
+describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
   const tempDirs: string[] = []
   const makeDir = () => {
     const dir = mkdtempSync(join(tmpdir(), 'sb-postcss-preflight-'))
@@ -72,6 +85,24 @@ describe('checkPostcssConfig & findPostcssConfig', () => {
     expect(readdirSync(dir)).toEqual(['postcss.config.mjs'])
   })
 
+  it('preserves tuple plugin options in the suggested fix snippet', async () => {
+    const dir = makeDir()
+    writeFileSync(
+      join(dir, 'postcss.config.mjs'),
+      `export default {\n  plugins: [['postcss-preset-env', { stage: 3 }], '@tailwindcss/postcss'],\n}\n`,
+    )
+
+    try {
+      await checkPostcssConfig(dir)
+      throw new Error('expected checkPostcssConfig to throw')
+    } catch (err) {
+      const msg = (err as Error).message
+      expect(msg).toContain("'postcss-preset-env': {")
+      expect(msg).toContain('"stage": 3')
+      expect(msg).toContain("'@tailwindcss/postcss': {},")
+    }
+  })
+
   it('detects dynamic spreads, conditionals, and function exports accurately', async () => {
     const spreadDir = makeDir()
     writeFileSync(
@@ -96,11 +127,16 @@ describe('checkPostcssConfig & findPostcssConfig', () => {
     const cjsDir = makeDir()
     writeFileSync(
       join(cjsDir, 'postcss.config.cjs'),
-      `module.exports = { plugins: ['tailwindcss', ['autoprefixer', {}]] }\n`,
+      `module.exports = { plugins: ['tailwindcss', ['autoprefixer', { grid: true }]] }\n`,
     )
-    await expect(checkPostcssConfig(cjsDir)).rejects.toThrow(
-      /module\.exports = \{/,
-    )
+    try {
+      await checkPostcssConfig(cjsDir)
+      throw new Error('expected throw')
+    } catch (err) {
+      const msg = (err as Error).message
+      expect(msg).toContain('module.exports = {')
+      expect(msg).toContain('"grid": true')
+    }
 
     const tsDir = makeDir()
     writeFileSync(
@@ -116,11 +152,11 @@ describe('checkPostcssConfig & findPostcssConfig', () => {
     const jsonDir = makeDir()
     writeFileSync(
       join(jsonDir, '.postcssrc.json'),
-      JSON.stringify({ plugins: ['@tailwindcss/postcss'] }),
+      JSON.stringify({
+        plugins: [['postcss-preset-env', { stage: 2 }]],
+      }),
     )
-    await expect(checkPostcssConfig(jsonDir)).rejects.toThrow(
-      /@tailwindcss\/postcss/,
-    )
+    await expect(checkPostcssConfig(jsonDir)).rejects.toThrow(/"stage": 2/)
 
     const pkgDir = makeDir()
     writeFileSync(
@@ -133,35 +169,72 @@ describe('checkPostcssConfig & findPostcssConfig', () => {
     await expect(checkPostcssConfig(pkgDir)).rejects.toThrow(/"postcss"/)
   })
 
-  it('passes for object syntax, array of plugin functions, unrelated inner objects, regex literals, and missing config', async () => {
-    const objDir = makeDir()
+  it('avoids executing valid object-syntax JS/TS PostCSS configs', async () => {
+    const dir = makeDir()
+    const marker = join(dir, 'executed.txt')
     writeFileSync(
-      join(objDir, 'postcss.config.mjs'),
-      `const ignored = { plugins: ['not-postcss'] }\nconst re = /\\//\nexport default {\n  plugins: { '@tailwindcss/postcss': {} },\n}\nvoid ignored; void re\n`,
+      join(dir, 'postcss.config.mjs'),
+      `import { writeFileSync } from 'node:fs'\nwriteFileSync(${JSON.stringify(marker)}, 'ran')\nexport default {\n  plugins: { '@tailwindcss/postcss': {} },\n}\n`,
     )
-    await expect(checkPostcssConfig(objDir)).resolves.toBeUndefined()
-
-    const fnPluginsDir = makeDir()
-    writeFileSync(
-      join(fnPluginsDir, 'postcss.config.cjs'),
-      `const myPlugin = () => ({ postcssPlugin: 'my-plugin' })\nmodule.exports = { plugins: [myPlugin()] }\n`,
-    )
-    await expect(checkPostcssConfig(fnPluginsDir)).resolves.toBeUndefined()
-
-    const emptyDir = makeDir()
-    await expect(checkPostcssConfig(emptyDir)).resolves.toBeUndefined()
+    await expect(checkPostcssConfig(dir)).resolves.toBeUndefined()
+    expect(existsSync(marker)).toBe(false)
   })
 
-  it('walks upward to detect parent PostCSS configs from a nested configDir', async () => {
-    const root = makeDir()
-    const nested = join(root, '.storybook')
-    mkdirSync(nested, { recursive: true })
-    const configPath = join(root, 'postcss.config.mjs')
+  it('matches Rsbuild config precedence (YAML and TS before JS)', async () => {
+    const yamlDir = makeDir()
+    writeFileSync(join(yamlDir, '.postcssrc.yaml'), 'plugins: {}\n')
     writeFileSync(
-      configPath,
+      join(yamlDir, 'postcss.config.js'),
+      `module.exports = { plugins: ['@tailwindcss/postcss'] }\n`,
+    )
+    expect(findPostcssConfig(yamlDir)).toBe(join(yamlDir, '.postcssrc.yaml'))
+    await expect(checkPostcssConfig(yamlDir)).resolves.toBeUndefined()
+
+    const tsDir = makeDir()
+    writeFileSync(
+      join(tsDir, 'postcss.config.ts'),
+      `export default { plugins: { '@tailwindcss/postcss': {} } }\n`,
+    )
+    writeFileSync(
+      join(tsDir, 'postcss.config.js'),
+      `module.exports = { plugins: ['@tailwindcss/postcss'] }\n`,
+    )
+    expect(findPostcssConfig(tsDir)).toBe(join(tsDir, 'postcss.config.ts'))
+    await expect(checkPostcssConfig(tsDir)).resolves.toBeUndefined()
+  })
+
+  it('stops at the workspace root boundary (never scans above pnpm-workspace.yaml or standalone package.json)', async () => {
+    const outer = makeDir()
+    writeFileSync(
+      join(outer, 'postcss.config.mjs'),
       `export default { plugins: ['@tailwindcss/postcss'] }\n`,
     )
-    expect(findPostcssConfig(nested)).toBe(configPath)
-    await expect(checkPostcssConfig(nested)).rejects.toThrow(configPath)
+
+    // Monorepo workspace boundary via pnpm-workspace.yaml
+    const repo = join(outer, 'repo')
+    const app = join(repo, 'apps/web')
+    mkdirSync(app, { recursive: true })
+    writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n')
+    writeFileSync(join(app, 'package.json'), '{"name":"web"}\n')
+
+    expect(findWorkspaceRoot(app)).toBe(repo)
+    expect(findPostcssConfig(app)).toBeNull()
+    await expect(checkPostcssConfig(app)).resolves.toBeUndefined()
+
+    // Config inside workspace root IS found from sub-app
+    const repoPostcss = join(repo, 'postcss.config.mjs')
+    writeFileSync(
+      repoPostcss,
+      `export default { plugins: ['@tailwindcss/postcss'] }\n`,
+    )
+    expect(findPostcssConfig(app)).toBe(repoPostcss)
+    await expect(checkPostcssConfig(app)).rejects.toThrow(repoPostcss)
+
+    // Standalone package (nearest package.json without workspaces) stops at its own dir
+    const standalone = join(outer, 'standalone')
+    mkdirSync(standalone, { recursive: true })
+    writeFileSync(join(standalone, 'package.json'), '{"name":"standalone"}\n')
+    expect(findWorkspaceRoot(standalone)).toBe(standalone)
+    expect(findPostcssConfig(standalone)).toBeNull()
   })
 })

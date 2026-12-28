@@ -10,7 +10,10 @@ import React, { useContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, rs } from 'rstack/test'
 // @ts-ignore we must ignore types here as during compilation they are not generated yet
-import { createNavigation } from 'storybook-nextjs-rsbuild/navigation.mock'
+import {
+  createNavigation,
+  getRouter,
+} from 'storybook-nextjs-rsbuild/navigation.mock'
 import {
   GlobalLayoutRouterContext,
   LayoutRouterContext,
@@ -101,7 +104,12 @@ describe('AppRouterProvider', () => {
     })
   })
 
-  it('supports next/navigation useRouter() on Next 16.4 with bfcacheId === "_b_0_"', () => {
+  it('supports next/navigation useRouter() on Next 16.4 with bfcacheId and experimental_gesturePush matching getRouter()', () => {
+    const gesturePushImpl = rs.fn()
+    createNavigation({
+      experimental_gesturePush: gesturePushImpl,
+    })
+
     let routerSnapshot: ReturnType<typeof useRouter> | undefined
 
     function Probe() {
@@ -113,15 +121,22 @@ describe('AppRouterProvider', () => {
       <Probe />
     ))
 
+    const api = getRouter()
     expect(html).toBe('<span>_b_0_</span>')
-    expect(routerSnapshot?.bfcacheId).toBe('_b_0_')
-    expect(typeof routerSnapshot?.push).toBe('function')
-    expect(typeof routerSnapshot?.replace).toBe('function')
-    expect(typeof routerSnapshot?.refresh).toBe('function')
-    expect(typeof (routerSnapshot as any)?.hmrRefresh).toBe('function')
-    expect(typeof routerSnapshot?.back).toBe('function')
-    expect(typeof routerSnapshot?.forward).toBe('function')
-    expect(typeof routerSnapshot?.prefetch).toBe('function')
+    expect(routerSnapshot).toMatchObject({
+      bfcacheId: api.bfcacheId,
+      push: api.push,
+      replace: api.replace,
+      refresh: api.refresh,
+      hmrRefresh: api.hmrRefresh,
+      back: api.back,
+      forward: api.forward,
+      prefetch: api.prefetch,
+      experimental_gesturePush: api.experimental_gesturePush,
+    })
+
+    ;(routerSnapshot as any)?.experimental_gesturePush('/gesture-target')
+    expect(gesturePushImpl).toHaveBeenCalledWith('/gesture-target')
   })
 
   it('preserves array query values and skips undefined query values in useSearchParams()', () => {

@@ -47,15 +47,6 @@ const config: BuildEntries = {
       },
     ],
   },
-  extraOutputs: {
-    './empty-module': './loaders/empty-module.cjs',
-    './next-image-loader-stub': './loaders/next-image-loader-stub.cjs',
-    './next-image-mock': './loaders/next-image-mock.js',
-    './next-legacy-image-mock': './loaders/next-legacy-image-mock.js',
-    './storybook-nextjs-font-loader':
-      './loaders/storybook-nextjs-font-loader.cjs',
-    './next-swc-loader': './loaders/next-swc-loader.cjs',
-  },
 }
 
 export default config

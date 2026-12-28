@@ -24,12 +24,26 @@ const renderHref = (props: Record<string, unknown>) => {
   return /href="([^"]*)"/.exec(html)?.[1]
 }
 
-const makeClickEvent = () => {
+const makeClickEvent = (overrides: Record<string, unknown> = {}) => {
+  const attrs = (overrides.attrs ?? {}) as Record<string, string | undefined>
+  const { attrs: _attrs, ...rest } = overrides
   const e = {
     defaultPrevented: false,
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    nativeEvent: { which: 1 },
+    currentTarget: {
+      getAttribute: (name: string) => attrs[name] ?? null,
+      hasAttribute: (name: string) =>
+        name in attrs && attrs[name] !== undefined,
+    },
     preventDefault() {
       e.defaultPrevented = true
     },
+    ...rest,
   }
   return e as unknown as React.MouseEvent<HTMLAnchorElement>
 }
@@ -249,6 +263,117 @@ describe('next/link mock', () => {
       expect(recorded).toHaveLength(1)
     } finally {
       unsubscribe()
+    }
+  })
+
+  it('prevents iframe navigation but skips onNavigate for external URLs, target, download, modifier keys, and non-primary clicks', () => {
+    const originalLocation = globalThis.location
+    Object.defineProperty(globalThis, 'location', {
+      value: {
+        href: 'http://localhost:6006/iframe.html',
+        origin: 'http://localhost:6006',
+        protocol: 'http:',
+      },
+      configurable: true,
+      writable: true,
+    })
+
+    try {
+      const skippedCases: Array<{
+        label: string
+        props: Record<string, unknown>
+        eventOverrides?: Record<string, unknown>
+      }> = [
+        {
+          label: 'external https URL',
+          props: { href: 'https://example.com/docs' },
+        },
+        {
+          label: 'protocol-relative URL',
+          props: { href: '//example.com/docs' },
+        },
+        { label: 'mailto scheme', props: { href: 'mailto:hello@example.com' } },
+        { label: 'tel scheme', props: { href: 'tel:+123456789' } },
+        {
+          label: 'target=_blank prop',
+          props: { href: '/about', target: '_blank' },
+        },
+        {
+          label: 'target=_top attr',
+          props: { href: '/about' },
+          eventOverrides: { attrs: { target: '_top' } },
+        },
+        {
+          label: 'download prop',
+          props: { href: '/file.pdf', download: true },
+        },
+        {
+          label: 'download attr',
+          props: { href: '/file.pdf' },
+          eventOverrides: { attrs: { download: '' } },
+        },
+        {
+          label: 'ctrlKey click',
+          props: { href: '/about' },
+          eventOverrides: { ctrlKey: true },
+        },
+        {
+          label: 'metaKey click',
+          props: { href: '/about' },
+          eventOverrides: { metaKey: true },
+        },
+        {
+          label: 'shiftKey click',
+          props: { href: '/about' },
+          eventOverrides: { shiftKey: true },
+        },
+        {
+          label: 'altKey click',
+          props: { href: '/about' },
+          eventOverrides: { altKey: true },
+        },
+        {
+          label: 'middle mouse button',
+          props: { href: '/about' },
+          eventOverrides: { button: 1, nativeEvent: { which: 2 } },
+        },
+        {
+          label: 'right mouse button',
+          props: { href: '/about' },
+          eventOverrides: { button: 2, nativeEvent: { which: 3 } },
+        },
+      ]
+
+      for (const { props, eventOverrides } of skippedCases) {
+        const onNavigate = rs.fn()
+        const event = makeClickEvent(eventOverrides)
+        getAnchorOnClick({ ...props, onNavigate })(event)
+        // Always prevent Storybook iframe navigation
+        expect(event.defaultPrevented).toBe(true)
+        expect(onNavigate).not.toHaveBeenCalled()
+      }
+
+      // Same-origin absolute URL and target="_self" ARE client navigations
+      for (const props of [
+        { href: 'http://localhost:6006/same-origin' },
+        { href: '/about', target: '_self' },
+      ]) {
+        const onNavigate = rs.fn()
+        const event = makeClickEvent()
+        getAnchorOnClick({ ...props, onNavigate })(event)
+        expect(event.defaultPrevented).toBe(true)
+        expect(onNavigate).toHaveBeenCalledTimes(1)
+      }
+    } finally {
+      if (originalLocation === undefined) {
+        delete (globalThis as { location?: Location }).location
+      } else {
+        Object.defineProperty(globalThis, 'location', {
+          value: originalLocation,
+          configurable: true,
+          writable: true,
+        })
+      }
     }
   })
 

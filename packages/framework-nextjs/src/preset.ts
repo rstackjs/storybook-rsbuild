@@ -5,7 +5,7 @@ import {
 } from '@rsbuild/plugin-node-polyfill'
 import { ReactRefreshRspackPlugin } from '@rspack/plugin-react-refresh'
 import { createRequire } from 'node:module'
-import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path'
+import { dirname, join, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rsbuildFinal as reactRsbuildFinal } from 'storybook-react-rsbuild/preset'
 import { logger } from 'storybook/internal/node-logger'
@@ -14,12 +14,12 @@ import type { FrameworkOptions, StorybookConfig } from './types'
 import { loadNextBuildData } from './utils/next-config'
 import { checkPostcssConfig } from './utils/postcss-preflight'
 import {
-  buildAliasLayers,
   buildTranspilePackagePattern,
+  hasCustomToolsSwc,
   isNextCompiledDirnameWarning,
-  makeBarrelRule,
   makeFontRule,
   NODE_BUILTINS_FALLBACK,
+  resolveNextConfigTarget,
   resolveNodeProtocolRequest,
   rulesHandleLess,
   rulesHandleSass,
@@ -29,27 +29,26 @@ import {
 
 const resolve = (id: string) => fileURLToPath(import.meta.resolve(id))
 
+// Works both from compiled `dist/preset.js` and source `src/preset.ts`.
+const PACKAGE_ROOT = resolvePath(dirname(fileURLToPath(import.meta.url)), '..')
+const loaderPath = (file: string) => join(PACKAGE_ROOT, 'loaders', file)
+
 const BUILDER_PATH = resolve('storybook-builder-rsbuild')
 const RENDERER_PATH = resolve('@storybook/react/preset')
 const PREVIEW_PATH = resolve('storybook-nextjs-rsbuild/preview')
-const NEXT_IMAGE_MOCK = resolve('storybook-nextjs-rsbuild/next-image-mock')
-const NEXT_LEGACY_IMAGE_MOCK = resolve(
-  'storybook-nextjs-rsbuild/next-legacy-image-mock',
-)
-const NEXT_IMAGE_LOADER_STUB = resolve(
-  'storybook-nextjs-rsbuild/next-image-loader-stub',
-)
 const HEADERS_MOCK = resolve('storybook-nextjs-rsbuild/headers.mock')
 const NAVIGATION_MOCK = resolve('storybook-nextjs-rsbuild/navigation.mock')
 const ROUTER_MOCK = resolve('storybook-nextjs-rsbuild/router.mock')
 const CACHE_MOCK = resolve('storybook-nextjs-rsbuild/cache.mock')
 const LINK_MOCK = resolve('storybook-nextjs-rsbuild/link.mock')
-const NEXT_SWC_LOADER = resolve('storybook-nextjs-rsbuild/next-swc-loader')
-const FONT_LOADER = resolve(
-  'storybook-nextjs-rsbuild/storybook-nextjs-font-loader',
-)
-const EMPTY_MODULE = resolve('storybook-nextjs-rsbuild/empty-module')
 const STYLED_JSX_DIR = dirname(resolve('styled-jsx/package.json'))
+
+const NEXT_IMAGE_MOCK = loaderPath('next-image-mock.js')
+const NEXT_LEGACY_IMAGE_MOCK = loaderPath('next-legacy-image-mock.js')
+const NEXT_IMAGE_LOADER_STUB = loaderPath('next-image-loader-stub.cjs')
+const NEXT_SWC_LOADER = loaderPath('next-swc-loader.cjs')
+const FONT_LOADER = loaderPath('storybook-nextjs-font-loader.cjs')
+const EMPTY_MODULE = loaderPath('empty-module.cjs')
 
 export const core: PresetProperty<'core'> = async (config, options) => {
   const frameworkOptions = await options.presets.apply<FrameworkOptions | null>(
@@ -162,29 +161,34 @@ export const rsbuildFinal: NonNullable<
   const frameworkOptions = await options.presets.apply<FrameworkOptions | null>(
     'frameworkOptions',
   )
-  const nextConfigPath = frameworkOptions?.nextConfigPath
-
-  const resolvedNextConfigPath = nextConfigPath
-    ? isAbsolute(nextConfigPath)
-      ? nextConfigPath
-      : resolvePath(options.configDir ?? process.cwd(), nextConfigPath)
-    : undefined
-
-  const nextConfigDir = resolvedNextConfigPath
-    ? dirname(resolvedNextConfigPath)
-    : undefined
-  const projectDir = resolvePath(nextConfigDir ?? process.cwd())
+  const cwd = process.cwd()
+  const { projectDir, expectedConfigFile } = resolveNextConfigTarget(
+    frameworkOptions?.nextConfigPath,
+    cwd,
+  )
 
   const isDev = options.configType !== 'PRODUCTION'
+  const developmentModeForBuild = Boolean(
+    options.features?.developmentModeForBuild,
+  )
+  const babelRemoveBugfixes = Boolean(
+    (options.features as Record<string, unknown> | undefined)
+      ?.babelRemoveBugfixes,
+  )
 
-  // Read-only PostCSS preflight: reject Next.js's array-of-strings shorthand
-  // with an actionable fix before Rsbuild's postcss-load-config crashes.
-  await checkPostcssConfig(projectDir, {
-    extraSearchDirs: options.configDir ? [options.configDir] : [],
+  // Read-only PostCSS preflight aligned with Rsbuild's rootPath & workspace
+  // boundary (never scans `.storybook/` or outside the workspace).
+  const rsbuildRoot = reactConfig.root
+    ? resolvePath(cwd, reactConfig.root)
+    : cwd
+  await checkPostcssConfig(rsbuildRoot, {
     env: isDev ? 'development' : 'production',
   })
 
-  const buildData = await loadNextBuildData(projectDir, { dev: isDev })
+  const buildData = await loadNextBuildData(projectDir, {
+    dev: isDev,
+    expectedConfigFile,
+  })
 
   const projectRequire = createRequire(
     join(buildData.projectDir, 'package.json'),
@@ -200,6 +204,7 @@ export const rsbuildFinal: NonNullable<
   const storybookOverrideAliases = {
     'next/image$': NEXT_IMAGE_MOCK,
     'next/legacy/image$': NEXT_LEGACY_IMAGE_MOCK,
+    'sb-original/next-image-loader': buildData.imagesLoaderFile ?? EMPTY_MODULE,
     'sb-original/next/image': resolveFromProjectOrSelf('next/image'),
     'sb-original/next/legacy/image':
       resolveFromProjectOrSelf('next/legacy/image'),
@@ -213,17 +218,14 @@ export const rsbuildFinal: NonNullable<
     'styled-jsx/style.js': join(STYLED_JSX_DIR, 'style'),
   }
 
-  const allAliases = buildAliasLayers(buildData.alias, storybookOverrideAliases)
+  const allAliases = {
+    ...buildData.alias,
+    ...storybookOverrideAliases,
+  }
 
   logger.info('Using Next.js SWC loader for JS/TS compilation')
 
   const nextFontRule = makeFontRule(FONT_LOADER, buildData.projectDir)
-  const nextBarrelRule = makeBarrelRule([
-    {
-      loader: NEXT_SWC_LOADER,
-      options: { ...buildData.clientSwcOptions, hasReactRefresh: false },
-    },
-  ])
 
   // Rsbuild (and reactRsbuildFinal's developmentModeForBuild) owns NODE_ENV.
   const nextDefines: Record<string, string> = { ...buildData.defines }
@@ -287,48 +289,96 @@ export const rsbuildFinal: NonNullable<
         if (chain.module.rules.has(CHAIN_ID.RULE.CSS)) {
           chain.module.rule(CHAIN_ID.RULE.CSS).exclude.add(TARGET_CSS_RE)
         }
+
+        // Insert Next.js static-image branches inside `CHAIN_ID.RULE.IMAGE`
+        // right before the fallback `image-asset` oneOf so Rsbuild's `?url`,
+        // `?inline`, `?raw`, and `with { type: 'text' }` queries stay intact.
         if (chain.module.rules.has(CHAIN_ID.RULE.IMAGE)) {
-          chain.module.rule(CHAIN_ID.RULE.IMAGE).exclude.add(STATIC_IMAGE_RE)
-        }
-        if (chain.module.rules.has(CHAIN_ID.RULE.JS)) {
-          const jsRule = chain.module.rule(CHAIN_ID.RULE.JS)
-          const jsMainId = (CHAIN_ID as { ONE_OF?: { JS_MAIN?: string } })
-            .ONE_OF?.JS_MAIN
-          const targetJsRule =
-            jsMainId && jsRule.oneOfs.has(jsMainId)
-              ? jsRule.oneOf(jsMainId)
-              : jsRule
+          const imageRule = chain.module.rule(CHAIN_ID.RULE.IMAGE)
+          const defaultImageOneOf = `${CHAIN_ID.RULE.IMAGE}-asset`
 
-          const usingHMR =
-            isDev &&
-            isRsbuildDev &&
-            environment.config.dev?.hmr !== false &&
-            target === 'web' &&
-            process.env.NODE_ENV !== 'production'
-
-          targetJsRule
-            .use(CHAIN_ID.USE.SWC)
-            .loader(NEXT_SWC_LOADER)
+          const nextStaticImageRule = imageRule
+            .oneOf('next-static-image')
+            .test(STATIC_IMAGE_RE)
+            .issuer({ not: CSS_ISSUER_RE })
+            .type('javascript/auto')
+          nextStaticImageRule
+            .use('next-image-loader-stub')
+            .loader(NEXT_IMAGE_LOADER_STUB)
             .options({
-              ...buildData.clientSwcOptions,
-              hasReactRefresh: usingHMR,
+              filename: STATIC_IMAGE_FILENAME,
+              disableStaticImages: buildData.imagesDisableStaticImports,
             })
 
-          if (
-            usingHMR &&
-            !chain.plugins.has(CHAIN_ID.PLUGIN.REACT_FAST_REFRESH)
-          ) {
-            chain
-              .plugin(CHAIN_ID.PLUGIN.REACT_FAST_REFRESH)
-              .use(ReactRefreshRspackPlugin, [
-                {
-                  test: jsRule.get('test'),
-                  include: jsRule.include.values(),
-                  exclude: jsRule.exclude.values(),
-                  resourceQuery: { not: /^\?raw$/ },
-                },
-              ])
+          const nextStaticImageCssRule = imageRule
+            .oneOf('next-static-image-css')
+            .test(STATIC_IMAGE_RE)
+            .issuer(CSS_ISSUER_RE)
+            .type('asset/resource')
+            .set('generator', { filename: STATIC_IMAGE_FILENAME })
+
+          if (imageRule.oneOfs.has(defaultImageOneOf)) {
+            nextStaticImageRule.before(defaultImageOneOf)
+            nextStaticImageCssRule.before(defaultImageOneOf)
           }
+        }
+
+        if (!chain.module.rules.has(CHAIN_ID.RULE.JS)) {
+          throw new Error(
+            'storybook-nextjs-rsbuild could not find Rsbuild JS rule (`CHAIN_ID.RULE.JS`). ' +
+              'Ensure `@rsbuild/core` >= 2.0.0 is installed.',
+          )
+        }
+        const jsRule = chain.module.rule(CHAIN_ID.RULE.JS)
+        if (!jsRule.oneOfs.has(CHAIN_ID.ONE_OF.JS_MAIN)) {
+          throw new Error(
+            'storybook-nextjs-rsbuild could not find Rsbuild v2 `CHAIN_ID.ONE_OF.JS_MAIN` rule. ' +
+              'Ensure `@rsbuild/core` >= 2.0.0 is installed.',
+          )
+        }
+        const targetJsRule = jsRule.oneOf(CHAIN_ID.ONE_OF.JS_MAIN)
+
+        if (hasCustomToolsSwc(environment.config.tools?.swc)) {
+          logger.warn(
+            'Detected custom `tools.swc` configuration. storybook-nextjs-rsbuild ' +
+              'replaces Rsbuild’s `builtin:swc-loader` with Next.js’s SWC loader ' +
+              '(`next/dist/build/swc`), so Rsbuild `tools.swc` options are not ' +
+              'applied. Configure SWC transforms (`compiler.*`, `modularizeImports`, ' +
+              'or `experimental.swcPlugins`) in `next.config.*` or `tsconfig.json` instead.',
+          )
+        }
+
+        const usingHMR =
+          isDev &&
+          isRsbuildDev &&
+          environment.config.dev?.hmr !== false &&
+          target === 'web' &&
+          process.env.NODE_ENV !== 'production'
+
+        targetJsRule
+          .use(CHAIN_ID.USE.SWC)
+          .loader(NEXT_SWC_LOADER)
+          .options({
+            ...buildData.clientSwcOptions,
+            developmentModeForBuild,
+            babelRemoveBugfixes,
+            hasReactRefresh: usingHMR,
+          })
+
+        if (
+          usingHMR &&
+          !chain.plugins.has(CHAIN_ID.PLUGIN.REACT_FAST_REFRESH)
+        ) {
+          chain
+            .plugin(CHAIN_ID.PLUGIN.REACT_FAST_REFRESH)
+            .use(ReactRefreshRspackPlugin, [
+              {
+                test: jsRule.get('test'),
+                include: jsRule.include.values(),
+                exclude: jsRule.exclude.values(),
+                resourceQuery: { not: /^\?raw$/ },
+              },
+            ])
         }
 
         const existingIgnoreWarnings = chain.get('ignoreWarnings')
@@ -356,32 +406,6 @@ export const rsbuildFinal: NonNullable<
         }
 
         rspackConfig.module.rules.unshift(nextFontRule)
-        if (nextBarrelRule) {
-          rspackConfig.module.rules.unshift(nextBarrelRule)
-        }
-
-        rspackConfig.module.rules.push(
-          {
-            test: STATIC_IMAGE_RE,
-            issuer: { not: CSS_ISSUER_RE },
-            use: [
-              {
-                loader: NEXT_IMAGE_LOADER_STUB,
-                options: {
-                  filename: STATIC_IMAGE_FILENAME,
-                  disableStaticImages: buildData.imagesDisableStaticImports,
-                  projectDir: buildData.projectDir,
-                },
-              },
-            ],
-          },
-          {
-            test: STATIC_IMAGE_RE,
-            issuer: CSS_ISSUER_RE,
-            type: 'asset/resource',
-            generator: { filename: STATIC_IMAGE_FILENAME },
-          },
-        )
 
         rspackConfig.plugins.push(
           new StripNodeProtocolPlugin(),

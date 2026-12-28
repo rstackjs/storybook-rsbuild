@@ -1,4 +1,3 @@
-import * as builtinNextImageLoader from 'next/dist/shared/lib/image-loader.js'
 import { afterEach, describe, expect, it } from 'rstack/test'
 // @ts-expect-error -- uncompiled JS loader helper
 import * as defaultLoaderMod from '../loaders/next-image-default-loader.js'
@@ -69,26 +68,22 @@ describe('next-image-default-loader', () => {
   })
 
   describe('resolveFallbackLoader', () => {
-    it('falls back to the passthrough loader for Next.js built-in image-loader', () => {
-      const resolved = resolveFallbackLoader(
-        builtinNextImageLoader,
-        'next/image',
-      )
+    it('falls back to the passthrough loader when no custom loaderFile is aliased', () => {
+      const resolved = resolveFallbackLoader({}, 'next/image')
       expect(resolved({ src: '/logo.png', width: 100 })).toBe(
         '/logo.png?w=100&q=75',
       )
 
-      // Also handles double-wrapped CJS/ESM default exports
-      const doubleWrapped = resolveFallbackLoader(
-        { default: builtinNextImageLoader },
+      const doubleWrappedEmpty = resolveFallbackLoader(
+        { default: {} },
         'next/legacy/image',
       )
-      expect(doubleWrapped({ src: '/logo.png', width: 80 })).toBe(
+      expect(doubleWrappedEmpty({ src: '/logo.png', width: 80 })).toBe(
         '/logo.png?w=80&q=75',
       )
     })
 
-    it('preserves a custom loaderFile export without __next_img_default', () => {
+    it('preserves a custom loaderFile export across CJS/ESM wrapper shapes', () => {
       const customLoader = ({ src, width }: { src: string; width: number }) =>
         `https://cdn.example.com${src}?width=${width}`
 

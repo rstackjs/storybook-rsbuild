@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { importModule } from 'storybook/internal/common'
 
@@ -6,24 +6,27 @@ const POSTCSS_DOCS_URL =
   'https://storybook.rsbuild.rs/guide/framework/nextjs#postcss--tailwind-css'
 
 /**
- * Search order matching `postcss-load-config` (`lilconfig`).
+ * Search order matching Rsbuild's bundled `postcss-load-config@6` (`lilconfig`):
+ * JSON -> YAML -> TS -> JS.
  */
 const POSTCSS_CONFIG_FILES = [
   'package.json',
   '.postcssrc',
   '.postcssrc.json',
+  '.postcssrc.yaml',
+  '.postcssrc.yml',
+  '.postcssrc.ts',
+  '.postcssrc.cts',
+  '.postcssrc.mts',
   '.postcssrc.js',
   '.postcssrc.cjs',
   '.postcssrc.mjs',
-  '.postcssrc.ts',
-  '.postcssrc.mts',
-  '.postcssrc.cts',
+  'postcss.config.ts',
+  'postcss.config.cts',
+  'postcss.config.mts',
   'postcss.config.js',
   'postcss.config.cjs',
   'postcss.config.mjs',
-  'postcss.config.ts',
-  'postcss.config.mts',
-  'postcss.config.cts',
 ] as const
 
 const JSON_CONFIG_FILES = new Set([
@@ -31,40 +34,106 @@ const JSON_CONFIG_FILES = new Set([
   '.postcssrc',
   '.postcssrc.json',
 ])
+const YAML_EXTENSIONS = new Set(['.yaml', '.yml'])
 const CJS_EXTENSIONS = new Set(['.cjs', '.cts'])
 
+export interface StringPluginEntry {
+  name: string
+  options: unknown
+}
+
+function isFileSync(filePath: string): boolean {
+  try {
+    return statSync(filePath).isFile()
+  } catch {
+    return false
+  }
+}
+
 /**
- * Extract Next.js array-of-strings plugin names (`['@tailwindcss/postcss']` or
- * `[['autoprefixer', {}]]`) from a loaded PostCSS config object.
- * Plugin functions/objects (standard PostCSS array form) are ignored.
+ * Mirrors `@rsbuild/core`'s `findWorkspaceRoot(root)` so PostCSS preflight
+ * searches the exact same workspace boundary as Rsbuild's `loadUserPostcssrc`.
  */
-export function extractStringPluginNames(config: unknown): string[] {
+export function findWorkspaceRoot(root: string): string {
+  const start = resolve(root)
+  let packageRoot: string | undefined
+  let current = start
+
+  while (true) {
+    if (
+      isFileSync(join(current, 'pnpm-workspace.yaml')) ||
+      isFileSync(join(current, 'lerna.json'))
+    ) {
+      return current
+    }
+
+    const packageJson = join(current, 'package.json')
+    if (isFileSync(packageJson)) {
+      packageRoot ??= current
+      try {
+        const pkg = JSON.parse(readFileSync(packageJson, 'utf8'))
+        if (pkg?.workspaces) return current
+      } catch {
+        // Ignore malformed package.json while probing workspace root
+      }
+    }
+
+    const parent = dirname(current)
+    if (parent === current) return packageRoot ?? start
+    current = parent
+  }
+}
+
+/**
+ * Extract Next.js array-of-strings plugin entries (`['@tailwindcss/postcss']`
+ * or `[['postcss-preset-env', { stage: 3 }]]`) from a loaded PostCSS config
+ * object, preserving tuple plugin options. Plugin functions/objects are ignored.
+ */
+export function extractStringPluginEntries(
+  config: unknown,
+): StringPluginEntry[] {
   if (!config || typeof config !== 'object') return []
   const plugins = (config as { plugins?: unknown }).plugins
   if (!Array.isArray(plugins)) return []
 
-  const names: string[] = []
+  const seen = new Set<string>()
+  const entries: StringPluginEntry[] = []
   for (const entry of plugins) {
     if (typeof entry === 'string') {
-      names.push(entry)
+      if (!seen.has(entry)) {
+        seen.add(entry)
+        entries.push({ name: entry, options: {} })
+      }
     } else if (Array.isArray(entry) && typeof entry[0] === 'string') {
-      names.push(entry[0])
+      const name = entry[0]
+      if (!seen.has(name)) {
+        seen.add(name)
+        entries.push({
+          name,
+          options: entry.length > 1 && entry[1] !== undefined ? entry[1] : {},
+        })
+      }
     }
   }
-  return [...new Set(names)]
+  return entries
 }
 
 /**
  * Locate the nearest PostCSS configuration file walking upward from `startDir`,
- * matching `postcss-load-config`'s search order. Purely read-only.
+ * stopping at `stopDir` (defaulting to `findWorkspaceRoot(startDir)` to match
+ * Rsbuild's `loadUserPostcssrc`). Purely read-only.
  */
-export function findPostcssConfig(startDir: string): string | null {
+export function findPostcssConfig(
+  startDir: string,
+  stopDir: string = findWorkspaceRoot(startDir),
+): string | null {
   let current = resolve(startDir)
+  const resolvedStop = resolve(stopDir)
 
   while (true) {
     for (const filename of POSTCSS_CONFIG_FILES) {
       const candidate = join(current, filename)
-      if (!existsSync(candidate)) continue
+      if (!isFileSync(candidate)) continue
 
       if (filename === 'package.json') {
         try {
@@ -81,38 +150,56 @@ export function findPostcssConfig(startDir: string): string | null {
       return candidate
     }
 
+    if (current === resolvedStop) return null
     const parent = dirname(current)
     if (parent === current) return null
     current = parent
   }
 }
 
+function formatOptionValue(options: unknown, indent: string): string {
+  const serialized = JSON.stringify(options, null, 2)
+  if (serialized === undefined) return '{}'
+  return serialized.replaceAll('\n', `\n${indent}`)
+}
+
 function formatObjectSyntaxFix(
   configPath: string,
-  pluginNames: string[],
+  entries: StringPluginEntry[],
 ): string {
   const fileName = basename(configPath)
   const ext = extname(configPath)
-  const entries = pluginNames.map((name) => `    '${name}': {},`).join('\n')
 
   if (fileName === 'package.json') {
-    const jsonEntries = pluginNames
-      .map((name) => `      ${JSON.stringify(name)}: {}`)
+    const jsonEntries = entries
+      .map(
+        ({ name, options }) =>
+          `      ${JSON.stringify(name)}: ${formatOptionValue(options, '      ')}`,
+      )
       .join(',\n')
     return `{\n  "postcss": {\n    "plugins": {\n${jsonEntries}\n    }\n  }\n}`
   }
 
   if (JSON_CONFIG_FILES.has(fileName)) {
-    const jsonEntries = pluginNames
-      .map((name) => `    ${JSON.stringify(name)}: {}`)
+    const jsonEntries = entries
+      .map(
+        ({ name, options }) =>
+          `    ${JSON.stringify(name)}: ${formatOptionValue(options, '    ')}`,
+      )
       .join(',\n')
     return `{\n  "plugins": {\n${jsonEntries}\n  }\n}`
   }
 
+  const jsEntries = entries
+    .map(
+      ({ name, options }) =>
+        `    '${name}': ${formatOptionValue(options, '    ')},`,
+    )
+    .join('\n')
   const exportPrefix = CJS_EXTENSIONS.has(ext)
     ? 'module.exports = {'
     : 'export default {'
-  return `${exportPrefix}\n  plugins: {\n${entries}\n  },\n}`
+  return `${exportPrefix}\n  plugins: {\n${jsEntries}\n  },\n}`
 }
 
 async function loadPostcssConfig(
@@ -120,6 +207,13 @@ async function loadPostcssConfig(
   env: string,
 ): Promise<unknown> {
   const fileName = basename(configPath)
+  const ext = extname(configPath)
+
+  if (YAML_EXTENSIONS.has(ext)) {
+    // Let Rsbuild's postcss-load-config handle YAML configs without executing JS.
+    return undefined
+  }
+
   if (JSON_CONFIG_FILES.has(fileName)) {
     try {
       const parsed = JSON.parse(readFileSync(configPath, 'utf8'))
@@ -128,6 +222,18 @@ async function loadPostcssConfig(
       // Non-JSON `.postcssrc` (e.g. YAML) — let Rsbuild handle it normally
       return undefined
     }
+  }
+
+  // Fast static skip: any JS/TS config declaring an array of string plugin
+  // names must construct or reference an array (`[` or `Array`). Skipping
+  // object-syntax configs avoids double-executing user configs before Rsbuild.
+  try {
+    const source = readFileSync(configPath, 'utf8')
+    if (!/\[|\bArray\b/.test(source)) {
+      return undefined
+    }
+  } catch {
+    return undefined
   }
 
   try {
@@ -142,7 +248,7 @@ async function loadPostcssConfig(
         file: {
           dirname: dirname(configPath),
           basename: fileName,
-          extname: extname(configPath),
+          extname: ext,
         },
         options: {},
       })
@@ -155,8 +261,8 @@ async function loadPostcssConfig(
 }
 
 export interface CheckPostcssConfigOptions {
-  extraSearchDirs?: string[]
   env?: string
+  stopDir?: string
 }
 
 /**
@@ -164,37 +270,29 @@ export interface CheckPostcssConfigOptions {
  * `plugins` shorthand (e.g. `plugins: ['@tailwindcss/postcss']`), which causes
  * Rsbuild's `postcss-load-config` to fail with a cryptic TypeError.
  *
- * Loads the config object directly (without modifying any files on disk) and
- * throws a clear, actionable error showing the detected config path and the
- * copy-pasteable object-syntax replacement.
+ * Uses the exact same root and workspace boundary as Rsbuild (`findWorkspaceRoot`)
+ * so configs outside the workspace or in `.storybook/` are never executed.
  */
 export async function checkPostcssConfig(
-  projectDir: string,
+  searchRoot: string,
   options: CheckPostcssConfigOptions = {},
 ): Promise<void> {
-  const { extraSearchDirs = [], env = process.env.NODE_ENV ?? 'development' } =
-    options
-  const checkedFiles = new Set<string>()
-  const dirsToSearch = [projectDir, ...extraSearchDirs]
+  if (!searchRoot) return
+  const { env = process.env.NODE_ENV ?? 'development', stopDir } = options
+  const configPath = findPostcssConfig(searchRoot, stopDir)
+  if (!configPath) return
 
-  for (const dir of dirsToSearch) {
-    if (!dir) continue
-    const configPath = findPostcssConfig(dir)
-    if (!configPath || checkedFiles.has(configPath)) continue
-    checkedFiles.add(configPath)
-
-    const loaded = await loadPostcssConfig(configPath, env)
-    const stringPlugins = extractStringPluginNames(loaded)
-    if (stringPlugins.length > 0) {
-      const fixSnippet = formatObjectSyntaxFix(configPath, stringPlugins)
-      throw new Error(
-        `Unsupported PostCSS config syntax in ${configPath}.\n` +
-          `Next.js's array-of-strings \`plugins\` shorthand (${stringPlugins.map((p) => `'${p}'`).join(', ')}) ` +
-          'is not supported by Rsbuild / postcss-load-config.\n\n' +
-          'Switch to object syntax (supported by both Next.js and Rsbuild):\n\n' +
-          `${fixSnippet}\n\n` +
-          `See ${POSTCSS_DOCS_URL}`,
-      )
-    }
+  const loaded = await loadPostcssConfig(configPath, env)
+  const stringPlugins = extractStringPluginEntries(loaded)
+  if (stringPlugins.length > 0) {
+    const fixSnippet = formatObjectSyntaxFix(configPath, stringPlugins)
+    throw new Error(
+      `Unsupported PostCSS config syntax in ${configPath}.\n` +
+        `Next.js's array-of-strings \`plugins\` shorthand (${stringPlugins.map((p) => `'${p.name}'`).join(', ')}) ` +
+        'is not supported by Rsbuild / postcss-load-config.\n\n' +
+        'Switch to object syntax (supported by both Next.js and Rsbuild):\n\n' +
+        `${fixSnippet}\n\n` +
+        `See ${POSTCSS_DOCS_URL}`,
+    )
   }
 }

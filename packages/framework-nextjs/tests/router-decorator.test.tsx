@@ -18,6 +18,7 @@ import {
 } from 'storybook-nextjs-rsbuild/navigation.mock'
 import { HeadManagerDecorator } from '../src/head-manager/decorator'
 import { ImageDecorator } from '../src/images/decorator'
+import type { FrameworkOptions, Meta, Preview, StoryObj } from '../src/index'
 import {
   AppRouterContext,
   getRedirectError,
@@ -87,7 +88,7 @@ function renderDecorated(
   )
 }
 
-describe('RouterDecorator mutual exclusivity (Decision 3A)', () => {
+describe('RouterDecorator mutual exclusivity', () => {
   it('mounts ONLY AppRouterProvider when appDirectory is true', () => {
     createNavigation({})
 
@@ -162,6 +163,133 @@ describe('RouterDecorator mutual exclusivity (Decision 3A)', () => {
     expect(appRouterErrors[0]?.message).toContain(
       'invariant expected app router to be mounted',
     )
+  })
+
+  it('forwards router pathname/query fallback when appDirectory is true and navigation omits them', () => {
+    createNavigation({})
+
+    let pathname = ''
+    let queryVal: string | null = null
+
+    const Story = () => {
+      pathname = usePathname()
+      queryVal = useSearchParams().get('tab')
+      return <span>{pathname}</span>
+    }
+
+    renderDecorated(Story, {
+      appDirectory: true,
+      router: { pathname: '/from-router', query: { tab: 'details' } },
+    })
+    expect(pathname).toBe('/from-router')
+    expect(queryVal).toBe('details')
+
+    // navigation overrides router when both are present
+    renderDecorated(Story, {
+      appDirectory: true,
+      router: { pathname: '/from-router', query: { tab: 'old' } },
+      navigation: { pathname: '/from-navigation', query: { tab: 'new' } },
+    })
+    expect(pathname).toBe('/from-navigation')
+    expect(queryVal).toBe('new')
+  })
+
+  it('warns in development when parameters.nextjs.navigation is set without appDirectory: true', () => {
+    createRouter({ pathname: '/legacy' })
+    const warnSpy = rs.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      renderToStaticMarkup(
+        <>
+          {RouterDecorator(
+            () => (
+              <span>pages</span>
+            ),
+            {
+              parameters: {
+                nextjs: {
+                  navigation: { pathname: '/ignored' },
+                },
+              },
+            } as unknown as Addon_StoryContext,
+          )}
+        </>,
+      )
+
+      expect(
+        warnSpy.mock.calls.some((args) =>
+          String(args[0]).includes('parameters.nextjs.navigation'),
+        ),
+      ).toBe(true)
+    } finally {
+      warnSpy.mockRestore()
+    }
+  })
+
+  it('provides typed Meta, StoryObj, Preview, and FrameworkOptions from package entrypoint', () => {
+    function Demo({ label }: { label: string }) {
+      return <span>{label}</span>
+    }
+
+    const opts: FrameworkOptions = {
+      strictMode: true,
+      nextConfigPath: './next.config.ts',
+    }
+    const preview: Preview = {
+      parameters: {
+        nextjs: {
+          appDirectory: true,
+          navigation: { pathname: '/home' },
+        },
+      },
+    }
+    const meta = {
+      component: Demo,
+      args: { label: 'hi' },
+      parameters: {
+        layout: 'centered',
+        nextjs: {
+          appDirectory: true,
+          navigation: { pathname: '/demo', query: { q: '1' } },
+          image: { loading: 'eager' },
+        },
+      },
+    } satisfies Meta<typeof Demo>
+    const story: StoryObj<typeof meta> = {
+      parameters: {
+        nextjs: {
+          appDirectory: false,
+          router: { pathname: '/legacy' },
+        },
+      },
+    }
+
+    // Compile-time check: invalid nextjs parameter types are rejected
+    const _invalidPreview: Preview = {
+      parameters: {
+        nextjs: {
+          // @ts-expect-error -- appDirectory must be boolean
+          appDirectory: 'yes',
+        },
+      },
+    }
+    const _invalidNavigation: Meta<typeof Demo> = {
+      component: Demo,
+      parameters: {
+        nextjs: {
+          navigation: {
+            // @ts-expect-error -- bfcacheId is derived by useRouter() and not overridable
+            bfcacheId: '_b_7_',
+          },
+        },
+      },
+    }
+
+    expect(opts.strictMode).toBe(true)
+    expect(meta.parameters.nextjs.appDirectory).toBe(true)
+    expect(preview.parameters?.nextjs?.appDirectory).toBe(true)
+    expect(story.parameters?.nextjs?.appDirectory).toBe(false)
+    expect(_invalidPreview).toBeDefined()
+    expect(_invalidNavigation).toBeDefined()
   })
 })
 

@@ -7,8 +7,8 @@
  */
 'use client'
 
-import * as _ConfiguredImageLoader from 'next/dist/shared/lib/image-loader.js'
 import * as React from 'react'
+import * as _ConfiguredImageLoader from 'sb-original/next-image-loader'
 import * as _NextLegacyImage from 'sb-original/next/legacy/image'
 import { ImageContext } from 'storybook-nextjs-rsbuild/image-context'
 import { resolveFallbackLoader } from './next-image-default-loader.js'

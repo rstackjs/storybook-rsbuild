@@ -3,77 +3,75 @@
  * builder/loader paths at module load via `import.meta.resolve`.
  */
 
+import { existsSync, statSync } from 'node:fs'
 import { builtinModules } from 'node:module'
+import { dirname, isAbsolute, resolve as resolvePath } from 'node:path'
 
 /* -------------------------------------------------------------------------- */
-/* Alias layering                                                             */
+/* nextConfigPath resolution                                                  */
 /* -------------------------------------------------------------------------- */
 
-function stripExactMatchMarker(key: string): string {
-  return key.endsWith('$') ? key.slice(0, -1) : key
+export interface ResolvedNextConfigTarget {
+  projectDir: string
+  expectedConfigFile?: string
 }
-
-const BLOCKED_REACT_ALIASES = ['react', 'react-dom', 'react-server-dom-webpack']
-
-export function filterNextAliases(
-  alias: Record<string, string | string[] | false>,
-): Record<string, string | string[] | false> {
-  const filtered: Record<string, string | string[] | false> = {}
-  for (const [key, value] of Object.entries(alias)) {
-    const bare = stripExactMatchMarker(key)
-    if (
-      BLOCKED_REACT_ALIASES.some((b) => bare === b || bare.startsWith(`${b}/`))
-    ) {
-      continue
-    }
-    filtered[key] = value
-  }
-  return filtered
-}
-
-const PROTECTED_NEXT_EXACT_ALIASES = new Set([
-  'next/image',
-  'next/legacy/image',
-  'next/headers',
-  'next/navigation',
-  'next/router',
-  'next/cache',
-  'next/link',
-])
 
 /**
- * Framework-owned alias keys whose resolution must stay owned by Storybook
- * mocks / singletons (`next/image`, `next/legacy/image`, `next/headers`,
- * `next/navigation`, `next/router`, `next/cache`, `next/link`, and
- * `styled-jsx` / `styled-jsx/*`).
+ * Resolve `framework.options.nextConfigPath` against the project root (`cwd`),
+ * matching `builder-rsbuild`'s `rsbuildConfigPath` semantics. Accepts either a
+ * directory or an explicit config file path, failing fast if the path does not
+ * exist.
  */
-export function isProtectedFrameworkAliasKey(key: string): boolean {
-  const bare = stripExactMatchMarker(key)
-  return (
-    PROTECTED_NEXT_EXACT_ALIASES.has(bare) ||
-    bare === 'styled-jsx' ||
-    bare.startsWith('styled-jsx/')
+export function resolveNextConfigTarget(
+  nextConfigPath: string | undefined,
+  cwd: string = process.cwd(),
+): ResolvedNextConfigTarget {
+  const rootDir = resolvePath(cwd)
+  if (!nextConfigPath) {
+    return { projectDir: rootDir, expectedConfigFile: undefined }
+  }
+
+  const resolved = isAbsolute(nextConfigPath)
+    ? resolvePath(nextConfigPath)
+    : resolvePath(rootDir, nextConfigPath)
+
+  if (!existsSync(resolved)) {
+    throw new Error(
+      `Configured \`framework.options.nextConfigPath\` ("${nextConfigPath}", ` +
+        `resolved to "${resolved}") does not exist. Relative paths are ` +
+        `resolved against the project root (${rootDir}).`,
+    )
+  }
+
+  if (statSync(resolved).isDirectory()) {
+    return { projectDir: resolved, expectedConfigFile: undefined }
+  }
+
+  return { projectDir: dirname(resolved), expectedConfigFile: resolved }
+}
+
+/* -------------------------------------------------------------------------- */
+/* tools.swc detection                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Detects user-supplied `tools.swc` entries in the merged Rsbuild config.
+ * `storybook-builder-rsbuild` registers a single function entry for
+ * `env.bugfixes`; any non-empty object entry or multiple entries indicate
+ * user-configured `tools.swc` options that `next-swc-loader` cannot consume.
+ */
+export function hasCustomToolsSwc(toolsSwc: unknown): boolean {
+  if (!toolsSwc) return false
+  const entries = (Array.isArray(toolsSwc) ? toolsSwc : [toolsSwc]).filter(
+    (entry) => entry != null,
   )
-}
-
-export type AliasMap = Record<string, string | string[] | false>
-
-/**
- * Assemble `resolve.alias` with framework overrides spread FIRST so insertion
- * order keeps mocks and singletons ahead, while stripping React/RSC and
- * protected keys from Next.js base aliases.
- */
-export function buildAliasLayers(
-  base: AliasMap,
-  overrides: AliasMap,
-): AliasMap {
-  const filteredBase = filterNextAliases(base)
-  for (const key of Object.keys(filteredBase)) {
-    if (isProtectedFrameworkAliasKey(key)) {
-      delete filteredBase[key]
-    }
-  }
-  return { ...overrides, ...filteredBase }
+  if (entries.length > 1) return true
+  return entries.some(
+    (entry) =>
+      typeof entry === 'object' &&
+      entry !== null &&
+      Object.keys(entry).length > 0,
+  )
 }
 
 /* -------------------------------------------------------------------------- */
@@ -155,24 +153,6 @@ export function makeFontRule(loaderPath: string, projectDir: string) {
     options: { projectDir },
     type: 'javascript/auto' as const,
   }
-}
-
-/**
- * Anchored matchResource pattern for `optimizePackageImports` requests
- * (`__barrel_optimize__?names=…!=!<pkg>`). Real filesystem paths start with `/`
- * or a drive letter, so anchoring prevents accidental matches on user files.
- */
-export const BARREL_OPTIMIZE_RE = /^__barrel_optimize__/
-
-/**
- * Routes `__barrel_optimize__` matchResource requests through the Next.js SWC
- * loader chain so TypeScript barrel modules compile instead of being parsed as
- * raw JS.
- */
-export function makeBarrelRule(
-  loaderChain: any[] | null,
-): { test: RegExp; use: any[] } | null {
-  return loaderChain ? { test: BARREL_OPTIMIZE_RE, use: loaderChain } : null
 }
 
 /* -------------------------------------------------------------------------- */

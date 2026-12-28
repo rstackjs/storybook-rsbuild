@@ -15,21 +15,39 @@ export const RouterDecorator = (
   Story: React.FC,
   { parameters }: Addon_StoryContext,
 ): React.ReactNode => {
+  const nextjs = parameters.nextjs
   const nextAppDirectory =
-    (parameters.nextjs?.appDirectory as NextAppDirectory | undefined) ?? false
+    (nextjs?.appDirectory as NextAppDirectory | undefined) ?? false
 
   if (nextAppDirectory) {
+    const routerFallback: Partial<RouteParams> = {}
+    if (nextjs?.router?.pathname !== undefined) {
+      routerFallback.pathname = nextjs.router.pathname
+    }
+    if (nextjs?.router?.query !== undefined) {
+      routerFallback.query = nextjs.router.query
+    }
+
     return (
       <AppRouterProvider
         routeParams={{
           ...defaultRouterParams,
-          ...parameters.nextjs?.navigation,
+          ...routerFallback,
+          ...nextjs?.navigation,
         }}
       >
         <RedirectBoundary>
           <Story />
         </RedirectBoundary>
       </AppRouterProvider>
+    )
+  }
+
+  if (process.env.NODE_ENV !== 'production' && nextjs?.navigation) {
+    console.warn(
+      '[storybook-nextjs-rsbuild] `parameters.nextjs.navigation` is configured ' +
+        'without `parameters.nextjs.appDirectory: true`. Set `appDirectory: true` ' +
+        'in your story or `.storybook/preview.ts` to mount App Router (`next/navigation`).',
     )
   }
 

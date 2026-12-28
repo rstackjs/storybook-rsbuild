@@ -1,15 +1,15 @@
-import { describe, expect, it } from 'rstack/test'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'rstack/test'
 import {
-  BARREL_OPTIMIZE_RE,
-  buildAliasLayers,
   buildTranspilePackagePattern,
-  filterNextAliases,
+  hasCustomToolsSwc,
   isNextCompiledDirnameWarning,
-  isProtectedFrameworkAliasKey,
   isRuntimeCssUrl,
-  makeBarrelRule,
   makeFontRule,
   NODE_BUILTINS_FALLBACK,
+  resolveNextConfigTarget,
   resolveNodeProtocolRequest,
   rulesHandleLess,
   rulesHandleSass,
@@ -17,111 +17,77 @@ import {
   withRuntimeUrlFilter,
 } from '../src/utils/preset-helpers'
 
-describe('filterNextAliases', () => {
-  it('drops react / react-dom / react-server-dom-webpack aliases', () => {
-    const input = {
-      react: '/next/dist/compiled/react',
-      'react-dom': '/next/dist/compiled/react-dom',
-      'react-dom/client': '/next/dist/compiled/react-dom/client',
-      'react-server-dom-webpack/client': '/somewhere',
-      'next/head': '/next/dist/shared/lib/head',
-    }
-    expect(filterNextAliases(input)).toEqual({
-      'next/head': '/next/dist/shared/lib/head',
-    })
-  })
-
-  it('drops exact-match ($) react keys while keeping unrelated keys', () => {
-    const input = {
-      react$: '/preact/compat',
-      'react-dom$': '/preact/compat',
-      'react/jsx-runtime$': '/preact/jsx-runtime',
-      reactish$: '/reactish',
-      react$$: '/weird',
-      'next/head': false as const,
-      'next/custom': ['/a', '/b'],
-    }
-    expect(filterNextAliases(input)).toEqual({
-      reactish$: '/reactish',
-      react$$: '/weird',
-      'next/head': false,
-      'next/custom': ['/a', '/b'],
-    })
-  })
-})
-
-describe('isProtectedFrameworkAliasKey', () => {
-  it('protects all Storybook Next.js mocks and styled-jsx keys', () => {
-    for (const k of [
-      'next/image',
-      'next/image$',
-      'next/legacy/image',
-      'next/legacy/image$',
-      'next/headers',
-      'next/headers$',
-      'next/navigation',
-      'next/navigation$',
-      'next/router',
-      'next/router$',
-      'next/cache',
-      'next/cache$',
-      'next/link',
-      'next/link$',
-      'styled-jsx',
-      'styled-jsx$',
-      'styled-jsx/style',
-      'styled-jsx/style.js',
-      'styled-jsx/css$',
-    ]) {
-      expect(isProtectedFrameworkAliasKey(k)).toBe(true)
-    }
-  })
-
-  it('does not protect unrelated or subpath keys outside styled-jsx', () => {
-    for (const k of [
-      'next/head',
-      'next/dynamic',
-      'next/imagex',
-      'next/navigation/sub',
-      'sb-original/next/image',
-      'styled-jsxx',
-      'react',
-    ]) {
-      expect(isProtectedFrameworkAliasKey(k)).toBe(false)
-    }
-  })
-})
-
-describe('buildAliasLayers', () => {
-  const OVERRIDES = {
-    'next/image$': '/mock/next-image',
-    'next/navigation$': '/mock/navigation',
-    'styled-jsx': '/resolved/styled-jsx',
+describe('resolveNextConfigTarget', () => {
+  const tempDirs: string[] = []
+  const makeDir = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sb-next-config-target-'))
+    tempDirs.push(dir)
+    return dir
   }
 
-  it('spreads overrides FIRST and strips react + protected keys from base', () => {
-    const base = {
-      react: '/base/react',
-      'next/image': '/base/image',
-      'next/navigation': '/base/nav',
-      'styled-jsx$': '/base/styled-jsx',
-      'next/head': '/base/head',
+  afterEach(() => {
+    while (tempDirs.length > 0) {
+      rmSync(tempDirs.pop()!, { recursive: true, force: true })
     }
-    const alias = buildAliasLayers(base, OVERRIDES)
-    expect(Object.keys(alias)).toEqual([
-      'next/image$',
-      'next/navigation$',
-      'styled-jsx',
-      'next/head',
-    ])
-    expect(alias).toEqual({
-      'next/image$': '/mock/next-image',
-      'next/navigation$': '/mock/navigation',
-      'styled-jsx': '/resolved/styled-jsx',
-      'next/head': '/base/head',
+  })
+
+  it('defaults to cwd when nextConfigPath is omitted', () => {
+    const cwd = makeDir()
+    expect(resolveNextConfigTarget(undefined, cwd)).toEqual({
+      projectDir: cwd,
+      expectedConfigFile: undefined,
     })
-    // Input not mutated
-    expect(base.react).toBe('/base/react')
+  })
+
+  it('resolves relative file and directory paths against project root (cwd)', () => {
+    const workspace = makeDir()
+    const webApp = join(workspace, 'apps/web')
+    mkdirSync(webApp, { recursive: true })
+    const cfgFile = join(webApp, 'next.config.mjs')
+    writeFileSync(cfgFile, 'export default {}\n')
+
+    expect(
+      resolveNextConfigTarget('./apps/web/next.config.mjs', workspace),
+    ).toEqual({
+      projectDir: webApp,
+      expectedConfigFile: cfgFile,
+    })
+    expect(resolveNextConfigTarget('./apps/web', workspace)).toEqual({
+      projectDir: webApp,
+      expectedConfigFile: undefined,
+    })
+    expect(resolveNextConfigTarget(cfgFile, workspace)).toEqual({
+      projectDir: webApp,
+      expectedConfigFile: cfgFile,
+    })
+  })
+
+  it('fails fast when an explicit nextConfigPath does not exist', () => {
+    const cwd = makeDir()
+    expect(() =>
+      resolveNextConfigTarget('./missing/next.config.ts', cwd),
+    ).toThrow(/does not exist.*project root/)
+  })
+})
+
+describe('hasCustomToolsSwc', () => {
+  it('ignores empty/missing values and a single builder-rsbuild function entry', () => {
+    expect(hasCustomToolsSwc(undefined)).toBe(false)
+    expect(hasCustomToolsSwc({})).toBe(false)
+    expect(hasCustomToolsSwc((cfg: any) => cfg)).toBe(false)
+    expect(hasCustomToolsSwc([(cfg: any) => cfg])).toBe(false)
+  })
+
+  it('detects non-empty object configs and multiple merged entries', () => {
+    expect(
+      hasCustomToolsSwc({
+        jsc: { transform: { react: { importSource: '@emotion/react' } } },
+      }),
+    ).toBe(true)
+    expect(hasCustomToolsSwc([(cfg: any) => cfg, (cfg: any) => cfg])).toBe(true)
+    expect(
+      hasCustomToolsSwc([(cfg: any) => cfg, { jsc: { target: 'es2022' } }]),
+    ).toBe(true)
   })
 })
 
@@ -211,7 +177,7 @@ describe('CSS URL handling', () => {
   })
 })
 
-describe('TARGET_CSS_RE, makeFontRule, BARREL_OPTIMIZE_RE, makeBarrelRule', () => {
+describe('TARGET_CSS_RE and makeFontRule', () => {
   it('matches synthetic next/font target.css without false-positives on user CSS', () => {
     expect(TARGET_CSS_RE.test('node_modules/next/font/google/target.css')).toBe(
       true,
@@ -232,18 +198,6 @@ describe('TARGET_CSS_RE, makeFontRule, BARREL_OPTIMIZE_RE, makeBarrelRule', () =
       options: { projectDir: '/my/app' },
       type: 'javascript/auto',
     })
-  })
-
-  it('anchors barrel optimize matcher to start of matchResource', () => {
-    const chain = [{ loader: '/shim.cjs', options: {} }]
-    const rule = makeBarrelRule(chain)!
-    expect(rule.test).toBe(BARREL_OPTIMIZE_RE)
-    expect(rule.test.test('__barrel_optimize__')).toBe(true)
-    expect(
-      rule.test.test('__barrel_optimize__?names=Button!=!@mui/material'),
-    ).toBe(true)
-    expect(rule.test.test('/abs/path/__barrel_optimize__.ts')).toBe(false)
-    expect(makeBarrelRule(null)).toBeNull()
   })
 })
 

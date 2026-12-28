@@ -1,9 +1,90 @@
 // Port: @storybook/nextjs-vite/src/export-mocks/link/index.tsx
 import React from 'react'
 import { fn } from 'storybook/test'
-import { formatUrl } from '../../next-internals'
 
 const linkAction = fn().mockName('next/link::Link')
+
+const SLASHED_PROTOCOLS_RE = /https?|ftp|gopher|file/
+const ABSOLUTE_SCHEME_RE = /^[a-zA-Z][a-zA-Z\d+\-.]*:/
+
+function stringifyQueryParam(value: unknown): string {
+  if (
+    typeof value === 'string' ||
+    (typeof value === 'number' && !Number.isNaN(value)) ||
+    typeof value === 'boolean'
+  ) {
+    return String(value)
+  }
+  return ''
+}
+
+function queryToSearchParams(query: Record<string, unknown>): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) {
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        params.append(key, stringifyQueryParam(item))
+      }
+    } else {
+      params.append(key, stringifyQueryParam(value))
+    }
+  }
+  return params.toString()
+}
+
+/**
+ * Formats a `UrlObject` or `URL` instance consistently with Next.js's
+ * `formatUrl`, without importing internal `next/dist/shared/lib/router/utils/format-url`.
+ */
+function formatUrlObject(urlObj: Record<string, any> | URL): string {
+  if (urlObj instanceof URL) {
+    return urlObj.href
+  }
+
+  const { hostname } = urlObj
+  let auth = urlObj.auth
+  let protocol = urlObj.protocol || ''
+  let pathname = urlObj.pathname || ''
+  let hash = urlObj.hash || ''
+  let query = urlObj.query || ''
+  let host: string | false = false
+
+  auth = auth ? `${encodeURIComponent(auth).replace(/%3A/i, ':')}@` : ''
+
+  if (urlObj.host) {
+    host = auth + urlObj.host
+  } else if (hostname) {
+    host = auth + (~hostname.indexOf(':') ? `[${hostname}]` : hostname)
+    if (urlObj.port) {
+      host += `:${urlObj.port}`
+    }
+  }
+
+  if (query && typeof query === 'object') {
+    query = queryToSearchParams(query)
+  }
+
+  let search = urlObj.search || (query && `?${query}`) || ''
+  if (protocol && !protocol.endsWith(':')) protocol += ':'
+
+  if (
+    urlObj.slashes ||
+    ((!protocol || SLASHED_PROTOCOLS_RE.test(protocol)) && host !== false)
+  ) {
+    host = `//${host || ''}`
+    if (pathname && pathname[0] !== '/') pathname = `/${pathname}`
+  } else if (!host) {
+    host = ''
+  }
+
+  if (hash && hash[0] !== '#') hash = `#${hash}`
+  if (search && search[0] !== '?') search = `?${search}`
+
+  pathname = pathname.replace(/[?#]/g, encodeURIComponent)
+  search = search.replace('#', '%23')
+
+  return `${protocol}${host}${pathname}${search}${hash}`
+}
 
 /*
  * Mirrors next/dist/client/normalize-trailing-slash, which the real <Link> applies to
@@ -55,6 +136,71 @@ const normalizePathTrailingSlash = (path: string) => {
   return `${removeTrailingSlash(pathname)}${query}${hash}`
 }
 
+function isLocalHref(href: unknown): boolean {
+  if (typeof href !== 'string') return false
+  const isAbsolute = ABSOLUTE_SCHEME_RE.test(href) || href.startsWith('//')
+  if (!isAbsolute) return true
+
+  // Non-HTTP(S) schemes (mailto:, tel:, javascript:, etc.) are never SPA navs.
+  if (!/^(?:https?:)?\/\//i.test(href)) {
+    return false
+  }
+
+  const loc = globalThis.location
+  if (!loc?.href || !/^https?:$/i.test(loc.protocol)) {
+    return false
+  }
+
+  try {
+    return new URL(href, loc.href).origin === loc.origin
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Mirrors Next.js's `linkClicked` client-navigation filter
+ * (`next/dist/client/app-dir/link.js`): `onNavigate` only fires for
+ * unmodified primary-button clicks on local destinations without `download`
+ * or a non-`_self` `target`.
+ */
+function shouldTriggerClientNavigation(
+  e: React.MouseEvent<HTMLAnchorElement>,
+  href: unknown,
+  restProps: Record<string, unknown>,
+): boolean {
+  const targetAttr =
+    (typeof e.currentTarget?.getAttribute === 'function'
+      ? e.currentTarget.getAttribute('target')
+      : undefined) ??
+    (typeof restProps.target === 'string' ? restProps.target : undefined)
+
+  if (targetAttr && targetAttr !== '_self') {
+    return false
+  }
+
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+    return false
+  }
+
+  if (
+    (typeof e.button === 'number' && e.button !== 0) ||
+    e.nativeEvent?.which === 2
+  ) {
+    return false
+  }
+
+  const hasDownload =
+    Boolean(restProps.download) ||
+    (typeof e.currentTarget?.hasAttribute === 'function' &&
+      e.currentTarget.hasAttribute('download'))
+  if (hasDownload) {
+    return false
+  }
+
+  return isLocalHref(href)
+}
+
 const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
   {
     href,
@@ -77,7 +223,7 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
   const resolvedHref = as ?? href
   const rawHref =
     typeof resolvedHref === 'object' && resolvedHref !== null
-      ? formatUrl(resolvedHref)
+      ? formatUrlObject(resolvedHref)
       : resolvedHref
   const hrefString =
     typeof rawHref === 'string' ? normalizePathTrailingSlash(rawHref) : rawHref
@@ -86,7 +232,13 @@ const MockLink = React.forwardRef<HTMLAnchorElement, any>(function MockLink(
     if (e.defaultPrevented) {
       return
     }
+    // Always prevent actual iframe navigation in Storybook preview.
     e.preventDefault()
+
+    if (!shouldTriggerClientNavigation(e, hrefString, rest)) {
+      return
+    }
+
     if (typeof onNavigate === 'function') {
       let isDefaultPrevented = false
       onNavigate({
