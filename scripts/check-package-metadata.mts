@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, posix, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -59,23 +59,25 @@ function collectExportTargets(value: unknown, targets: Set<string>): void {
   }
 }
 
-function globToRegExp(pattern: string): RegExp {
-  const escaped = pattern
-    .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-    .replace(/\*\*\//g, '__GLOBSTAR_SLASH__')
-    .replace(/\*\*/g, '__GLOBSTAR__')
-    .replace(/\*/g, '[^/]*')
-    .replace(/__GLOBSTAR_SLASH__/g, '(?:.*/)?')
-    .replace(/__GLOBSTAR__/g, '.*')
-  return new RegExp(`^${escaped}$`)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function hasDtsTypesCondition(entry: unknown): boolean {
+  return (
+    isRecord(entry) &&
+    typeof entry.types === 'string' &&
+    entry.types.endsWith('.d.ts')
+  )
 }
 
 function matchesFilesPattern(relPath: string, rawPattern: string): boolean {
   const pattern = rawPattern.replace(/^\.\//, '').replace(/\/+$/, '')
-  if (!pattern.includes('*')) {
-    return relPath === pattern || relPath.startsWith(`${pattern}/`)
-  }
-  return globToRegExp(pattern).test(relPath)
+  return (
+    relPath === pattern ||
+    relPath.startsWith(`${pattern}/`) ||
+    posix.matchesGlob(relPath, pattern)
+  )
 }
 
 function isCoveredByFiles(relPath: string, files: string[]): boolean {
@@ -111,9 +113,14 @@ if (!expectedNodeEngine) {
 
 const issues: string[] = []
 
-// 1. Every workspace package.json outside packages/ must be private so
-// `pnpm -r publish` can never publish sandboxes, scripts, or website.
-let privateChecked = 0
+// 1. Root package.json and every workspace package.json outside packages/ must
+// be private so `pnpm -r publish` can never publish root, sandboxes, scripts, or website.
+let privateChecked = 1
+if (rootPkg.private !== true) {
+  issues.push(
+    '[package.json] must set "private": true to prevent accidental npm publish',
+  )
+}
 for (const workspaceDir of NON_PUBLISHABLE_WORKSPACES) {
   const fullWorkspaceDir = join(rootDir, workspaceDir)
   if (!existsSync(fullWorkspaceDir)) continue
@@ -132,7 +139,8 @@ for (const workspaceDir of NON_PUBLISHABLE_WORKSPACES) {
 }
 
 // 2. Publishable packages under packages/* must share consistent metadata,
-// omit deprecated fields, and include all non-dist export targets in `files`.
+// omit deprecated fields, declare `.d.ts` types for `.` / `./node`, and
+// include all non-dist export targets in `files`.
 let publishableChecked = 0
 for (const dir of readdirSync(packagesDir).sort()) {
   const pkgDir = join(packagesDir, dir)
@@ -168,6 +176,25 @@ for (const dir of readdirSync(packagesDir).sort()) {
   }
   if ('bundler' in pkg) {
     issues.push(`[${label}] deprecated "bundler" field must be removed`)
+  }
+
+  const exportsMap = isRecord(pkg.exports) ? pkg.exports : undefined
+  // ATTW ignores `untyped-resolution` package-wide for packages with runtime-only
+  // subpaths (`./preset`, loaders), so enforce `.d.ts` declarations on public typed
+  // entrypoints directly here (publint verifies the referenced `.d.ts` files exist).
+  if (!hasDtsTypesCondition(exportsMap?.['.'])) {
+    issues.push(
+      `[${label}] exports["."] must declare a ".d.ts" "types" condition`,
+    )
+  }
+  if (
+    exportsMap &&
+    './node' in exportsMap &&
+    !hasDtsTypesCondition(exportsMap['./node'])
+  ) {
+    issues.push(
+      `[${label}] exports["./node"] must declare a ".d.ts" "types" condition`,
+    )
   }
 
   const files = pkg.files ?? []
