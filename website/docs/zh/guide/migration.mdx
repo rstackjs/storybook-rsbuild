@@ -99,6 +99,7 @@ import { PackageManagerTabs, PeerRange } from '@theme'
 | `@storybook/vue3-webpack5`           | `storybook-vue3-rsbuild`           |
 | `@storybook/html-webpack5`           | `storybook-html-rsbuild`           |
 | `@storybook/web-components-webpack5` | `storybook-web-components-rsbuild` |
+| `@storybook/nextjs`                  | `storybook-nextjs-rsbuild`         |
 
 移除 `@storybook/builder-webpack5` 与旧的 framework 包，然后安装 `@rsbuild/core` 以及对应的 Rsbuild framework 包（已内置 `storybook-builder-rsbuild`）：
 
@@ -155,6 +156,8 @@ Rsbuild 会相对于项目根目录解析 `resolve.alias` 路径，因此可以�
 
 对于 `@storybook/addon-coverage` 或 `@storybook/addon-styling-webpack` 等基于 webpack 的 addon，请将其列入 `webpackAddons`（如果它同时注册了 UI 或 preset Hook，也请保留在 `addons` 中）。请参阅 [`webpackAddons`](/guide/configuration#webpackaddons)。
 
+如果从 `@storybook/nextjs` 迁移，请将 `@storybook/nextjs` 和 `@storybook/nextjs/*.mock` 导入替换为 `storybook-nextjs-rsbuild` 和 `storybook-nextjs-rsbuild/*.mock`，注意相对路径 `framework.options.nextConfigPath` 基于项目根目录（`process.cwd()`）解析，详见 [Next.js 迁移说明](/guide/framework/nextjs#migrating-from-storybooknextjs-or-storybooknextjs-vite)。
+
 ## 从 Vite 迁移 {#migrating-from-vite}
 
 关于 Storybook 官方 Vite builder 的行为说明，请参阅 [Vite builder 文档](https://storybook.js.org/docs/builders/vite)与 [`viteFinal` 参考](https://storybook.js.org/docs/api/main-config/main-config-vite-final)。
@@ -169,6 +172,7 @@ Rsbuild 会相对于项目根目录解析 `resolve.alias` 路径，因此可以�
 | `@storybook/html-vite`             | `storybook-html-rsbuild`             |
 | `@storybook/web-components-vite`   | `storybook-web-components-rsbuild`   |
 | `@storybook/react-native-web-vite` | `storybook-react-native-web-rsbuild` |
+| `@storybook/nextjs-vite`           | `storybook-nextjs-rsbuild`           |
 
 移除 `@storybook/builder-vite` 与 Vite framework 包，然后安装 `@rsbuild/core` 以及对应的 Rsbuild framework 包：
 
@@ -215,6 +219,8 @@ export default config
 | `define`                  | `source.define`                                                                                                                                                                                                 |
 | `server.proxy`            | `server.proxy`                                                                                                                                                                                                  |
 | `build.target`            | `output.target`                                                                                                                                                                                                 |
+
+如果从 `@storybook/nextjs-vite` 迁移，请将 `@storybook/nextjs-vite` 和 `@storybook/nextjs-vite/*.mock` 导入替换为 `storybook-nextjs-rsbuild` 和 `storybook-nextjs-rsbuild/*.mock`。Vite 专属的 `framework.options.image`（`includeFiles` / `excludeFiles`）不在 `storybook-nextjs-rsbuild` 中提供，如需定制静态资源规则请放在 `rsbuildFinal`，`<Image>` 默认 props 请放在 `parameters.nextjs.image`。详见 [Next.js 迁移说明](/guide/framework/nextjs#migrating-from-storybooknextjs-or-storybooknextjs-vite)。
 
 ## 版本历史 {#version-history}
 

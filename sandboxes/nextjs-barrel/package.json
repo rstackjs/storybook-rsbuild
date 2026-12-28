@@ -1,0 +1,16 @@
+{
+  "name": "@sandboxes/nextjs-barrel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.ts"
+    }
+  },
+  "main": "./index.ts",
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  }
+}
