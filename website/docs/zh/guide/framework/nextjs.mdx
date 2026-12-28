@@ -4,7 +4,7 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 <ApiMeta addedVersion="4.0.2" />
 
-`storybook-nextjs-rsbuild` 使用 Storybook 和 Rsbuild 构建 Next.js 16 组件 stories，组合了 `storybook-react-rsbuild`、Next.js 独立于 bundler 的配置辅助模块、原生 SWC bindings（`next/dist/build/swc`）以及内置运行时 mock。支持使用 **Turbopack** 或 **Webpack** 构建的 Next.js 16 应用。完整可运行示例可参考 [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs)。
+`storybook-nextjs-rsbuild` 使用 Storybook 和 Rsbuild 构建 Next.js 16 组件 stories，基于 `storybook-react-rsbuild`，结合 Next.js 与 bundler 解耦的配置加载模块、原生 SWC binding（`next/dist/build/swc`）以及内置运行时 mock。支持使用 **Turbopack** 或 **Webpack** 构建的 Next.js 16 应用。完整示例可参考 [Next.js sandbox](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/nextjs)。
 
 ## 环境要求 {#requirements}
 
@@ -61,7 +61,7 @@ import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
 
 <PackageManagerTabs command="install @rsbuild/core storybook-nextjs-rsbuild -D" />
 
-无需安装 `@rsbuild/plugin-react`——`storybook-nextjs-rsbuild` 会直接调用 Next.js 的 SWC bindings 并在 Rsbuild 中注册 `@rspack/plugin-react-refresh`。
+无需安装 `@rsbuild/plugin-react`——`storybook-nextjs-rsbuild` 会直接调用 Next.js 的 SWC binding 并在 Rsbuild 中注册 `@rspack/plugin-react-refresh`。
 
 配置 `.storybook/main.ts`：
 
@@ -82,12 +82,12 @@ export default config
 
 ## Framework 默认配置 {#what-the-framework-configures}
 
-- **声明式 `next.config.*` 与 `.env.*`**：直接通过 `next` 读取项目配置和环境变量文件，桥接 `compiler.*`（Styled Components、Emotion、`removeConsole`、`reactRemoveProperties`、`define`）、`modularizeImports`、`transpilePackages`、`experimental.optimizePackageImports`、`env` / `NEXT_PUBLIC_*`、`images.disableStaticImages`、`images.loaderFile`、`trailingSlash` 以及 `tsconfig.json` / `jsconfig.json` 路径别名。
-- **Next.js SWC 编译与 Fast Refresh**：将 Rsbuild 默认的 JS SWC loader 替换为直接调用 Next.js `next/dist/build/swc` bindings 的独立 loader（保持 `?raw` / worker / data-URI 等规则不受影响，且不耦合 Next.js 的 webpack loader 栈），并在开发模式下注册 `@rspack/plugin-react-refresh`。
-- **Node.js 浏览器 polyfills 与 `node:` 协议**：通过 `@rsbuild/plugin-node-polyfill` 提供浏览器端 polyfill（遵循 `experimental.fallbackNodePolyfills`），注入 `Buffer`，并在 Rspack fallback 解析前处理 `node:` 前缀导入。
-- **内置运行时 mock**：开箱提供 `next/image`、`next/legacy/image`、`next/link`、`next/navigation`、`next/router`、`next/headers`、`next/cache`、`next/font/google`、`next/font/local`、`next/head` 和 `styled-jsx` 支持。
-- **组合 React framework 能力**：组合 `storybook-react-rsbuild`，包含 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) 及 React docgen 配置。
-- **清晰的自定义构建边界**：不会执行 `next.config.webpack()`、`turbopack.*` 或自动转发 `sassOptions`。所有面向 Storybook 的构建自定义请统一放在 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中。
+- **读取 `next.config.*` 与 `.env.*` 声明式配置**：直接通过 `next` 加载项目配置和环境变量文件，自动同步支持 `compiler.*`（Styled Components、Emotion、`removeConsole`、`reactRemoveProperties`、`define`）、`modularizeImports`、`transpilePackages`、`experimental.optimizePackageImports`、`env` / `NEXT_PUBLIC_*`、`images.disableStaticImages`、`images.loaderFile`、`trailingSlash` 以及 `tsconfig.json` / `jsconfig.json` 路径别名。
+- **Next.js SWC 编译与 Fast Refresh**：将 Rsbuild 默认的 JS SWC loader 替换为直接调用 Next.js `next/dist/build/swc` binding 的独立 loader（不影响 `?raw`、worker、data URI 等规则，也不依赖 Next.js 的 webpack loader 链路），并在开发模式下注册 `@rspack/plugin-react-refresh`。
+- **Node.js 浏览器 polyfill 与 `node:` 协议**：通过 `@rsbuild/plugin-node-polyfill` 提供浏览器端 polyfill（遵循 `experimental.fallbackNodePolyfills`），注入 `Buffer`，并在 Rspack fallback 解析前去除 `node:` 前缀。
+- **内置运行时 mock**：默认提供 `next/image`、`next/legacy/image`、`next/link`、`next/navigation`、`next/router`、`next/headers`、`next/cache`、`next/font/google`、`next/font/local`、`next/head` 和 `styled-jsx` 的 mock 支持。
+- **复用 React framework 能力**：内置复用 `storybook-react-rsbuild`，包含 [`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver) 及 React docgen 配置。
+- **自定义构建配置范围**：不会执行 `next.config.webpack()`、`turbopack.*`，也不会自动透传 `sassOptions`。所有仅面向 Storybook 的构建定制请统一配置在 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 中。
 
 ## 配置 {#options}
 
@@ -131,8 +131,8 @@ export default config
 
 与真实 Next.js 和 `@storybook/nextjs-vite` 一致，App Router 和 Pages Router 在单条 story 中**互斥**：
 
-- **Pages Router（默认）**：当 `parameters.nextjs.appDirectory` 未设置或为 `false` 时，Storybook 挂载 `PageRouterProvider`（`next/router` 正常工作，调用 `next/navigation` 的 `useRouter()` 会抛出 App Router invariant 错误）。通过 `parameters.nextjs.router` 配置路由状态。
-- **App Router（按需开启）**：在单条 story 或 `.storybook/preview.ts` 中设置 `parameters.nextjs.appDirectory: true` 以挂载 `AppRouterProvider`（`next/navigation` 正常工作，不会挂载 Pages Router context）。通过 `parameters.nextjs.navigation` 配置 `pathname`、`query`（支持字符串数组）、`segments` 及 `push` / `replace` / `refresh` 等 router spy。
+- **Pages Router（默认）**：当 `parameters.nextjs.appDirectory` 未设置或为 `false` 时，Storybook 挂载 `PageRouterProvider`（`next/router` 正常工作，调用 `next/navigation` 的 `useRouter()` 会抛出 App Router 未挂载错误）。通过 `parameters.nextjs.router` 配置路由状态。
+- **App Router（按需开启）**：在单条 story 或 `.storybook/preview.ts` 中设置 `parameters.nextjs.appDirectory: true` 后会挂载 `AppRouterProvider`（`next/navigation` 正常工作，不会挂载 Pages Router context）。通过 `parameters.nextjs.navigation` 配置 `pathname`、`query`（支持字符串数组）、`segments` 及 `push` / `replace` / `refresh` 等 router spy。
 
 ```tsx title="ProductPage.stories.tsx"
 import type { Meta, StoryObj } from '@storybook/react'
@@ -162,16 +162,16 @@ export const Default: Story = {}
 
 ### 内置 Mock {#built-in-mocks}
 
-| API / 特性                              | Storybook 中的行为                                                                                                                                        |
-| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `next/image` 与 `next/legacy/image`     | 默认以 unoptimized 透传方式渲染静态导入、`public/` 路径、远程 URL、`fill` 与 `getImageProps`。可通过 `parameters.nextjs.image` 覆盖默认 props 或 loader。 |
-| `next/link`                             | Mock 版 `<Link>`（支持 `useLinkStatus`、`as`、`legacyBehavior` + `passHref`、`trailingSlash` 归一化与完整 `formatUrl` URL 对象），拦截跳转并记录点击。    |
-| `next/navigation`                       | 可 spy 的 App Router hooks（`useRouter`、`usePathname`、`useSearchParams`、`useParams`、`useSelectedLayoutSegment(s)`、`redirect`、`notFound` 等）。      |
-| `next/router`                           | 可 spy 的 Pages Router hooks 与单例（`useRouter`、`Router`、`withRouter`）。                                                                              |
-| `next/headers`                          | 可 spy 的 `headers()`、`cookies()` 与 `draftMode()`，返回 fulfilled thenable，同时兼容 `await`、`React.use()` 与同步测试设置。                            |
-| `next/cache`                            | Mock 缓存工具函数（`revalidatePath`、`revalidateTag`、`updateTag`、`unstable_cache`、`unstable_noStore`、`refresh`、`cacheLife`、`cacheTag` 等）。        |
-| `next/font/google` 与 `next/font/local` | 解析 Google Fonts CSS 并将本地字体资源输出到 `static/media/`，在 `storybook dev` 和静态 `storybook build` 中均可正常加载。                                |
-| `next/head` 与 `styled-jsx`             | 将 `<Head>` 元素注入预览文档的 `<head>`，并通过 `StyleRegistry` 支持 `<style jsx>`。                                                                      |
+| API / 特性                              | Storybook 中的行为                                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `next/image` 与 `next/legacy/image`     | 默认以 `unoptimized` 透传模式加载静态导入、`public/` 路径、远程 URL，并支持 `fill` 与 `getImageProps`。可通过 `parameters.nextjs.image` 覆盖默认 props 或自定义 loader。 |
+| `next/link`                             | Mock 版 `<Link>`（支持 `useLinkStatus`、`as`、`legacyBehavior` + `passHref`、`trailingSlash` 路径规范化与完整的 `formatUrl` 对象格式化），拦截跳转并记录点击。           |
+| `next/navigation`                       | 支持 spy 断言的 App Router Hook（`useRouter`、`usePathname`、`useSearchParams`、`useParams`、`useSelectedLayoutSegment(s)`、`redirect`、`notFound` 等）。                |
+| `next/router`                           | 支持 spy 断言的 Pages Router Hook 与单例（`useRouter`、`Router`、`withRouter`）。                                                                                        |
+| `next/headers`                          | 支持 spy 断言的 `headers()`、`cookies()` 与 `draftMode()`，返回已 fulfilled 的 thenable 对象，同时兼容 `await`、`React.use()` 与同步测试初始化。                         |
+| `next/cache`                            | Mock 缓存工具函数（`revalidatePath`、`revalidateTag`、`updateTag`、`unstable_cache`、`unstable_noStore`、`refresh`、`cacheLife`、`cacheTag` 等）。                       |
+| `next/font/google` 与 `next/font/local` | 解析 Google Fonts CSS 并将本地字体资源输出到 `static/media/`，在 `storybook dev` 和静态 `storybook build` 中均可正常加载。                                               |
+| `next/head` 与 `styled-jsx`             | 将 `<Head>` 元素注入 preview 文档的 `<head>`，并通过 `StyleRegistry` 支持 `<style jsx>`。                                                                                |
 
 在 `.storybook/preview.ts` 中全局配置 `appDirectory` 或 `next/image` 默认项：
 
@@ -196,7 +196,7 @@ export default preview
 
 ### 自定义 Rsbuild 与 Rspack {#customizing-rsbuild--rspack}
 
-使用 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 配合 `mergeRsbuildConfig` 注册 Rsbuild plugin（SVGR、Sass、Less）、alias、define 或 Rspack fallback，替代 `next.config.webpack()`：
+使用 [`rsbuildFinal`](/guide/configuration#rsbuildfinal) 配合 `mergeRsbuildConfig` 注册 Rsbuild 插件（SVGR、Sass、Less）、alias、define 或 Rspack fallback，替代 `next.config.webpack()`：
 
 ```ts twoslash title=".storybook/main.ts"
 // @noErrors
@@ -242,11 +242,11 @@ export default config
 
 ### Sass 与 Less {#sass--less}
 
-标准 CSS、CSS Modules（`*.module.css`）、运行时 CSS URL、`styled-jsx`、Styled Components 和 Emotion 均开箱即用。Sass（`.scss` / `.sass`）和 Less（`.less`）按需通过 `rsbuildFinal` 中的 `@rsbuild/plugin-sass` 或 `@rsbuild/plugin-less` 启用：
+标准 CSS、CSS Modules（`*.module.css`）、运行时 CSS URL、`styled-jsx`、Styled Components 和 Emotion 均默认支持。Sass（`.scss` / `.sass`）和 Less（`.less`）按需通过 `rsbuildFinal` 中的 `@rsbuild/plugin-sass` 或 `@rsbuild/plugin-less` 启用：
 
 <PackageManagerTabs command="install @rsbuild/plugin-sass -D" />
 
-`next.config.sassOptions` 不会自动转发——请通过 `pluginSass({ sassLoaderOptions: { ... } })` 显式传入。
+`next.config.sassOptions` 不会自动透传——请通过 `pluginSass({ sassLoaderOptions: { ... } })` 显式传入。
 
 ### PostCSS 与 Tailwind CSS {#postcss--tailwind-css}
 
@@ -260,11 +260,11 @@ export default {
 }
 ```
 
-启动时，`storybook-nextjs-rsbuild` 会对 `postcss.config.*` 执行只读预检；若检测到字符串数组语法，会快速失败并指出具体文件路径。
+启动时，`storybook-nextjs-rsbuild` 会先检查 `postcss.config.*`（不会修改原文件）；若检测到字符串数组语法，会立即报错并指出具体文件路径。
 
 ## 组件 docgen {#component-docgen}
 
-Storybook 通过 `storybook-react-rsbuild` 默认启用服务端 docgen（[`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)），详见 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。可选的 `react-docgen` 和 `react-docgen-typescript` peer dependencies 仅在通过 `features.docgenServer: false` 退回 builder 侧 docgen 时才需要安装。
+Storybook 通过 `storybook-react-rsbuild` 默认启用服务端 docgen（[`features.docgenServer`](https://storybook.js.org/docs/api/main-config/main-config-features#docgenserver)），详见 [Storybook TypeScript Integration](https://storybook.js.org/docs/configure/integration/typescript)。可选的 peer 依赖 `react-docgen` 和 `react-docgen-typescript` 仅在通过 `features.docgenServer: false` 切回 builder 侧 docgen 时才需要安装。
 
 ## 故障排查与限制 {#troubleshooting--limitations}
 
@@ -274,7 +274,7 @@ Storybook 通过 `storybook-react-rsbuild` 默认启用服务端 docgen（[`feat
 
 ### 从 `@storybook/nextjs` 迁移 `framework.options.image` {#migrating-frameworkoptionsimage-from-storybooknextjs}
 
-`FrameworkOptions` 仅暴露 `builder` 和 `nextConfigPath`。请将 `.storybook/main.ts` 中原有的 `framework.options.image` 默认项移至 `.storybook/preview.ts` 中的 `parameters.nextjs.image`。
+`FrameworkOptions` 仅支持 `builder` 和 `nextConfigPath`。请将 `.storybook/main.ts` 中原有的 `framework.options.image` 默认项移至 `.storybook/preview.ts` 中的 `parameters.nextjs.image`。
 
 ### 不支持的特性 {#unsupported-features}
 
