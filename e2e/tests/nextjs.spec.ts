@@ -160,6 +160,19 @@ test.describe(sandbox.name, () => {
     await expect(img).toHaveAttribute('height', '64')
   })
 
+  test('static image ?url and ?inline queries remain plain strings while bare import yields StaticImageData', async ({
+    page,
+  }) => {
+    const frame = await openStory(page, 'stories-image--static-asset-queries')
+    await expect(frame.getByTestId('plain-image-type')).toHaveText('object')
+    await expect(frame.getByTestId('plain-image-dims')).toHaveText('96x64')
+    await expect(frame.getByTestId('url-query-type')).toHaveText('string')
+    await expect(frame.getByTestId('url-query-value')).toContainText('.png')
+    await expect(frame.getByTestId('inline-query-value')).toContainText(
+      'data:image/png;base64,',
+    )
+  })
+
   test('next/legacy/image renders via the mock without a /_next/image request', async ({
     page,
   }) => {
@@ -426,7 +439,7 @@ test.describe(sandbox.name, () => {
     await expect(loaded).toHaveText('Lazy chunk loaded')
   })
 
-  test('optimizePackageImports rewrites lucide-react named imports through the barrel rule', async ({
+  test('barrel imports (lucide-react) render cleanly when listed in optimizePackageImports', async ({
     page,
   }) => {
     const frame = await openStory(page, 'stories-optimizedimports--default')
@@ -435,13 +448,13 @@ test.describe(sandbox.name, () => {
     await expect(frame.getByTestId('icon-star')).toBeVisible()
   })
 
-  test('transpilePackages compiles workspace TSX source through next-swc-loader', async ({
+  test('node_modules JS package with JSX compiles via transpilePackages', async ({
     page,
   }) => {
     const frame = await openStory(page, 'stories-transpilepackages--default')
     const badge = frame.getByTestId('transpiled-badge')
     await expect(badge).toBeVisible()
-    await expect(badge).toHaveText('from workspace dep')
+    await expect(badge).toHaveText('from node_modules dep')
   })
 
   test('MDX docs page renders through addon-docs', async ({ page }) => {
@@ -598,7 +611,7 @@ test.describe(sandbox.name, () => {
     )
   })
 
-  test('optimizePackageImports compiles a TS re-export barrel via __barrel_optimize__', async ({
+  test('TS re-export barrel package renders cleanly when listed in optimizePackageImports', async ({
     page,
   }) => {
     const frame = await openStory(page, 'stories-optimizedimports--ts-barrel')

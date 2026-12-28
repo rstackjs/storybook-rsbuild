@@ -13,9 +13,7 @@ function AppRouterIsolationProbe() {
   const searchParams = useSearchParams()
   const params = useParams()
 
-  // Strict router isolation (Decision 3A): when `appDirectory: true`, Pages
-  // Router's RouterContext must NOT be mounted, so `next/router` `useRouter()`
-  // throws the standard Next.js unmounted error.
+  // When `appDirectory: true`, Pages Router's RouterContext must not be mounted.
   let pagesRouterError = 'none'
   try {
     usePagesRouter()
@@ -37,9 +35,7 @@ function AppRouterIsolationProbe() {
 function PagesRouterIsolationProbe() {
   const pagesRouter = usePagesRouter()
 
-  // Strict router isolation (Decision 3A): when `appDirectory` is false
-  // (default), AppRouterContext must NOT be mounted, so `next/navigation`
-  // `useRouter()` throws Next.js's invariant error.
+  // When `appDirectory` is false (default), AppRouterContext must not be mounted.
   let appRouterError = 'none'
   try {
     useAppRouter()

@@ -6,10 +6,10 @@
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
-      "default": "./src/index.tsx"
+      "default": "./src/index.js"
     }
   },
-  "main": "./src/index.tsx",
+  "main": "./src/index.js",
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0"
   }

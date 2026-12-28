@@ -9,9 +9,6 @@ const testLocalFont = localFont({
   variable: '--font-local-test',
 })
 
-// Regression target: `next/font/local` must emit the font binary via
-// `storybook-nextjs-font-loader` and serve it with HTTP 200 (zero 404) in both
-// `storybook dev` and static `build-storybook`.
 function LocalFontProbe() {
   return (
     <div

@@ -6,8 +6,6 @@ const Box = styled.div`
   font-weight: bold;
 `
 
-// Regression target: the next-swc `compiler.styledComponents` transform flows
-// through the bridged next-swc loader options and styles apply.
 function StyledComponentsProbe() {
   return <Box data-testid="sc-probe">styled-components</Box>
 }

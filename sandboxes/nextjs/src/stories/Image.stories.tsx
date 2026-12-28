@@ -2,6 +2,8 @@ import Image from 'next/image'
 import type { ComponentType } from 'react'
 import type { Meta, StoryObj } from 'storybook-nextjs-rsbuild'
 import nextjsPng from './assets/nextjs.png'
+import nextjsPngInline from './assets/nextjs.png?inline'
+import nextjsPngUrl from './assets/nextjs.png?url'
 
 const meta = {
   component: Image,
@@ -98,4 +100,18 @@ export const StaticBlurPlaceholder: Story = {
     width: undefined,
     height: undefined,
   },
+}
+
+export const StaticAssetQueries: Story = {
+  render: () => (
+    <div>
+      <span data-testid="plain-image-type">{typeof nextjsPng}</span>
+      <span data-testid="plain-image-dims">
+        {`${nextjsPng.width}x${nextjsPng.height}`}
+      </span>
+      <span data-testid="url-query-type">{typeof nextjsPngUrl}</span>
+      <span data-testid="url-query-value">{nextjsPngUrl}</span>
+      <span data-testid="inline-query-value">{nextjsPngInline}</span>
+    </div>
+  ),
 }

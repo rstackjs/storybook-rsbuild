@@ -17,7 +17,6 @@ import {
   draftMode as mockDraftMode,
   headers as mockHeaders,
 } from 'storybook-nextjs-rsbuild/headers.mock'
-import { fn } from 'storybook/test'
 
 interface MockProbeState {
   headerValue: string
@@ -36,6 +35,7 @@ function NextMocksProbe() {
     const run = async () => {
       mockHeaders().set('x-sb-header', 'hello-header')
       mockCookies().set('sb-cookie', 'hello-cookie')
+      ;(await mockDraftMode()).enable()
 
       const reqHeaders = await headers()
       const reqCookies = await cookies()
@@ -96,13 +96,6 @@ function NextMocksProbe() {
 const meta = {
   title: 'Stories/NextMocks',
   component: NextMocksProbe,
-  beforeEach() {
-    mockDraftMode.mockResolvedValue({
-      isEnabled: true,
-      enable: fn(),
-      disable: fn(),
-    })
-  },
 } satisfies Meta<typeof NextMocksProbe>
 
 export default meta

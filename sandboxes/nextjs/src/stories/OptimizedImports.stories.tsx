@@ -2,10 +2,6 @@ import { Badge } from '@sandboxes/nextjs-barrel'
 import { Heart, Star } from 'lucide-react'
 import type { Meta, StoryObj } from 'storybook-nextjs-rsbuild'
 
-// Regression target: `optimizePackageImports` rewrites these named imports to
-// `__barrel_optimize__?names=Heart,Star!=!lucide-react` specifiers. lucide-react
-// ships JS; the `TsBarrel` story below adds a TS re-export barrel whose
-// matchResource points at TS source.
 function OptimizedImportsProbe() {
   return (
     <div

@@ -13,7 +13,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@sandboxes/nextjs-barrel": "workspace:*",
-    "@sandboxes/nextjs-transpiled": "workspace:*",
+    "@sandboxes/nextjs-transpiled": "file:../../e2e/fixtures/nextjs-transpiled",
     "lucide-react": "^0.468.0",
     "next": "16.4.6",
     "react": "^19.0.0",

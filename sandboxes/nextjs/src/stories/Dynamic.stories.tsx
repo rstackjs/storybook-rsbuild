@@ -1,7 +1,6 @@
 import dynamic from 'next/dynamic'
 import type { Meta, StoryObj } from 'storybook-nextjs-rsbuild'
 
-// Regression target: next/dynamic chunk-splitting + loading placeholder path.
 const LazyComponent = dynamic(() => import('./LazyComponent'), {
   loading: () => <p data-testid="dynamic-loading">Loading lazy chunk…</p>,
   ssr: false,

@@ -5,8 +5,6 @@ const Box = styled.div`
   color: rgb(255, 199, 0);
 `
 
-// Regression target: @emotion/styled must resolve and inject styles through
-// Rsbuild's bundle (runtime CSS-in-JS, no special transform).
 function EmotionProbe() {
   return <Box data-testid="emotion-probe">emotion</Box>
 }
