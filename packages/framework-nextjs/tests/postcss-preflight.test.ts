@@ -103,24 +103,39 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
     }
   })
 
-  it('detects dynamic spreads, conditionals, and function exports accurately', async () => {
+  it('detects spreads, filter chains, conditionals, and function exports statically without executing user code', async () => {
     const spreadDir = makeDir()
+    const spreadMarker = join(spreadDir, 'spread-ran.txt')
     writeFileSync(
       join(spreadDir, 'postcss.config.mjs'),
-      `const extra = ['cssnano']\nexport default {\n  plugins: ['@tailwindcss/postcss', ...extra].filter(Boolean),\n}\n`,
+      `import { writeFileSync } from 'node:fs'
+writeFileSync(${JSON.stringify(spreadMarker)}, 'ran')
+const extra = ['cssnano']
+export default {
+  plugins: ['@tailwindcss/postcss', ...extra].filter(Boolean),
+}
+`,
     )
     await expect(checkPostcssConfig(spreadDir)).rejects.toThrow(
       /'@tailwindcss\/postcss', 'cssnano'/,
     )
+    expect(existsSync(spreadMarker)).toBe(false)
 
     const fnDir = makeDir()
+    const fnMarker = join(fnDir, 'fn-ran.txt')
     writeFileSync(
       join(fnDir, 'postcss.config.mjs'),
-      `export default ({ env }) => ({\n  plugins: env === 'production' ? ['@tailwindcss/postcss', 'cssnano'] : ['@tailwindcss/postcss'],\n})\n`,
+      `import { writeFileSync } from 'node:fs'
+writeFileSync(${JSON.stringify(fnMarker)}, 'ran')
+export default ({ env }) => ({
+  plugins: env === 'production' ? ['@tailwindcss/postcss', 'cssnano'] : ['@tailwindcss/postcss'],
+})
+`,
     )
-    await expect(
-      checkPostcssConfig(fnDir, { env: 'production' }),
-    ).rejects.toThrow(/'@tailwindcss\/postcss', 'cssnano'/)
+    await expect(checkPostcssConfig(fnDir)).rejects.toThrow(
+      /'@tailwindcss\/postcss', 'cssnano'/,
+    )
+    expect(existsSync(fnMarker)).toBe(false)
   })
 
   it('formats module.exports fix for .cjs configs and handles .ts configs', async () => {
@@ -169,51 +184,62 @@ describe('checkPostcssConfig, findPostcssConfig, and findWorkspaceRoot', () => {
     await expect(checkPostcssConfig(pkgDir)).rejects.toThrow(/"postcss"/)
   })
 
-  it('avoids executing valid object-syntax JS/TS PostCSS configs (even with content arrays)', async () => {
-    const dir = makeDir()
-    const marker = join(dir, 'executed.txt')
+  it('never executes valid JS/TS object, comment-bearing, or conditional function configs', async () => {
+    const objDir = makeDir()
+    const objMarker = join(objDir, 'executed.txt')
     writeFileSync(
-      join(dir, 'postcss.config.mjs'),
-      `import { writeFileSync } from 'node:fs'
-writeFileSync(${JSON.stringify(marker)}, 'ran')
+      join(objDir, 'postcss.config.mjs'),
+      `/* \${ROOT} */
+import { writeFileSync } from 'node:fs'
+writeFileSync(${JSON.stringify(objMarker)}, 'ran')
 export default {
   content: ['./src/**/*.{js,ts,jsx,tsx}'],
   plugins: { '@tailwindcss/postcss': {} },
 }
 `,
     )
-    await expect(checkPostcssConfig(dir)).resolves.toBeUndefined()
-    expect(existsSync(marker)).toBe(false)
-  })
+    await expect(checkPostcssConfig(objDir)).resolves.toBeUndefined()
+    expect(existsSync(objMarker)).toBe(false)
 
-  it('passes real process.cwd() and env (without fabricating file/options) to function configs', async () => {
-    const dir = makeDir()
-    const capturedPath = join(dir, 'ctx.json')
+    const fnDir = makeDir()
+    const fnMarker = join(fnDir, 'fn-executed.txt')
     writeFileSync(
-      join(dir, 'postcss.config.mjs'),
+      join(fnDir, 'postcss.config.mjs'),
       `import { writeFileSync } from 'node:fs'
-export default (ctx) => {
-  writeFileSync(${JSON.stringify(capturedPath)}, JSON.stringify({
-    keys: Object.keys(ctx).sort(),
-    cwd: ctx.cwd,
-    env: ctx.env,
-    hasFile: 'file' in ctx,
-    hasOptions: 'options' in ctx,
-  }))
-  return { plugins: ctx.file ? ['tailwindcss'] : {} }
-}
+writeFileSync(${JSON.stringify(fnMarker)}, 'ran')
+export default (ctx) => ({
+  plugins: ctx.file ? ['tailwindcss'] : {},
+})
 `,
     )
-    await expect(
-      checkPostcssConfig(dir, { env: 'development' }),
-    ).resolves.toBeUndefined()
-    expect(JSON.parse(readFileSync(capturedPath, 'utf8'))).toEqual({
-      keys: ['cwd', 'env'],
-      cwd: process.cwd(),
-      env: 'development',
-      hasFile: false,
-      hasOptions: false,
-    })
+    await expect(checkPostcssConfig(fnDir)).resolves.toBeUndefined()
+    expect(existsSync(fnMarker)).toBe(false)
+
+    // Dynamic/obfuscated expression is not executed or false-rejected
+    const dynDir = makeDir()
+    writeFileSync(
+      join(dynDir, 'postcss.config.mjs'),
+      `export default { plugins: 'a,b'.split(',') }\n`,
+    )
+    await expect(checkPostcssConfig(dynDir)).resolves.toBeUndefined()
+  })
+
+  it('statically detects YAML array-of-strings shorthand while allowing valid YAML object syntax', async () => {
+    const badYamlDir = makeDir()
+    writeFileSync(
+      join(badYamlDir, '.postcssrc.yaml'),
+      `plugins:\n  - '@tailwindcss/postcss'\n  - autoprefixer\n`,
+    )
+    await expect(checkPostcssConfig(badYamlDir)).rejects.toThrow(
+      /'@tailwindcss\/postcss', 'autoprefixer'/,
+    )
+
+    const goodYamlDir = makeDir()
+    writeFileSync(
+      join(goodYamlDir, '.postcssrc.yaml'),
+      `plugins:\n  '@tailwindcss/postcss': {}\n`,
+    )
+    await expect(checkPostcssConfig(goodYamlDir)).resolves.toBeUndefined()
   })
 
   it('skips empty or whitespace-only PostCSS config files matching lilconfig', async () => {

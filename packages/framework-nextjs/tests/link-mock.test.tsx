@@ -300,10 +300,6 @@ describe('next/link mock', () => {
           label: 'external https URL',
           props: { href: 'https://example.com/docs' },
         },
-        {
-          label: 'protocol-relative URL',
-          props: { href: '//example.com/docs' },
-        },
         { label: 'mailto scheme', props: { href: 'mailto:hello@example.com' } },
         { label: 'tel scheme', props: { href: 'tel:+123456789' } },
         {
@@ -487,7 +483,7 @@ describe('next/link mock', () => {
   })
 
   describe('basePath', () => {
-    it('prefixes relative internal links with __NEXT_ROUTER_BASEPATH and enforces segment boundary for onNavigate', () => {
+    it('matches Next 16.4 App Router basePath prefixing, protocol-relative paths, manualClientBasePath, and segment boundaries', () => {
       process.env.__NEXT_ROUTER_BASEPATH = '/docs'
 
       expect(renderHref({ href: '/about' })).toBe('/docs/about')
@@ -495,6 +491,9 @@ describe('next/link mock', () => {
         '/docs/about?tab=1#top',
       )
       expect(renderHref({ href: '/' })).toBe('/docs')
+      // Next 16.4 `isAbsoluteUrl` checks RFC 3986 scheme only, so `//b.test/page`
+      // is prefixed by `addBasePath` when `manualClientBasePath` is off.
+      expect(renderHref({ href: '//b.test/page' })).toBe('/docs//b.test/page')
       expect(renderHref({ href: 'https://example.com/about' })).toBe(
         'https://example.com/about',
       )
@@ -511,9 +510,11 @@ describe('next/link mock', () => {
       })
 
       try {
-        // Internal relative `/about` and same-origin `/docs` or `/docs/page` trigger onNavigate
+        // Internal relative `/about`, protocol-relative `//b.test/page`, and
+        // same-origin `/docs` or `/docs/page` trigger onNavigate
         for (const href of [
           '/about',
+          '//b.test/page',
           'http://localhost:6006/docs',
           'http://localhost:6006/docs/page',
         ]) {
@@ -524,7 +525,7 @@ describe('next/link mock', () => {
           expect(onNavigate).toHaveBeenCalledTimes(1)
         }
 
-        // Same-origin `/docs2` and `/about` outside basePath MUST NOT match `/docs`
+        // Same-origin absolute `/docs2` and `/about` outside basePath MUST NOT match `/docs`
         for (const href of [
           'http://localhost:6006/docs2',
           'http://localhost:6006/about',
@@ -536,26 +537,29 @@ describe('next/link mock', () => {
           expect(onNavigate).not.toHaveBeenCalled()
         }
 
-        // Manual client basePath mode: no auto-prefix; `/docs/page` fires, `/docs2` does not
+        // Manual client basePath mode: no auto-prefix; Next 16.4 `isLocalURL`
+        // treats non-scheme relative `/docs2` as local (fires onNavigate),
+        // while same-origin absolute `http://localhost:6006/docs2` is rejected.
         process.env.__NEXT_MANUAL_CLIENT_BASE_PATH = 'true'
         expect(renderHref({ href: '/docs/page' })).toBe('/docs/page')
         expect(renderHref({ href: '/docs2' })).toBe('/docs2')
 
-        const onNavigateManualOk = rs.fn()
-        getAnchorOnClick({
-          href: '/docs/page',
-          onNavigate: onNavigateManualOk,
-        })(makeClickEvent())
-        expect(onNavigateManualOk).toHaveBeenCalledTimes(1)
+        for (const href of ['/docs/page', '/docs2']) {
+          const onNavigateManual = rs.fn()
+          const event = makeClickEvent()
+          getAnchorOnClick({ href, onNavigate: onNavigateManual })(event)
+          expect(event.defaultPrevented).toBe(true)
+          expect(onNavigateManual).toHaveBeenCalledTimes(1)
+        }
 
-        const onNavigateManualOutside = rs.fn()
+        const onNavigateAbsOutside = rs.fn()
         const outsideEvent = makeClickEvent()
         getAnchorOnClick({
-          href: '/docs2',
-          onNavigate: onNavigateManualOutside,
+          href: 'http://localhost:6006/docs2',
+          onNavigate: onNavigateAbsOutside,
         })(outsideEvent)
         expect(outsideEvent.defaultPrevented).toBe(true)
-        expect(onNavigateManualOutside).not.toHaveBeenCalled()
+        expect(onNavigateAbsOutside).not.toHaveBeenCalled()
       } finally {
         if (originalLocation === undefined) {
           delete (globalThis as { location?: Location }).location

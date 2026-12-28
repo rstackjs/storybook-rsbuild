@@ -223,6 +223,28 @@ function buildClientAliases(
 let activeWorkerGuardCount = 0
 let savedWorkerGuardValue: string | undefined
 
+/**
+ * Syncs `@next/env`'s cached `initialEnv` snapshot after restoring
+ * `process.env.__NEXT_PRIVATE_RENDER_WORKER` so calling `@next/env.resetEnv()`
+ * later never resurrects `'defined'`.
+ */
+function syncNextEnvWorkerGuard(
+  projectRequire: NodeRequire,
+  valueToRestore: string | undefined,
+): void {
+  try {
+    const nextPkgPath = projectRequire.resolve('next/package.json')
+    const nextEnv = createRequire(nextPkgPath)('@next/env') as {
+      updateInitialEnv?: (env: Record<string, string | undefined>) => void
+    }
+    nextEnv.updateInitialEnv?.({
+      __NEXT_PRIVATE_RENDER_WORKER: valueToRestore,
+    })
+  } catch {
+    // Ignore if `@next/env` is unavailable or does not expose `updateInitialEnv`.
+  }
+}
+
 async function loadNextConfigWithWorkerGuard(
   projectDir: string,
   projectRequire: NodeRequire,
@@ -255,6 +277,7 @@ async function loadNextConfigWithWorkerGuard(
       } else {
         process.env.__NEXT_PRIVATE_RENDER_WORKER = valueToRestore
       }
+      syncNextEnvWorkerGuard(projectRequire, valueToRestore)
     }
   }
 }

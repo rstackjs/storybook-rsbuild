@@ -32,9 +32,16 @@ function cohortForPackage(pathRelative: string): number {
   return 0
 }
 
-function parseMajorVersion(version: string): number | null {
-  const match = /^(?:[~^])?(\d+)\./.exec(version.trim())
-  return match ? Number(match[1]) : null
+/**
+ * Accepts only a single-major semver specifier (e.g. `18.3.1`, `^19.0.0`,
+ * `~19.1.0`, `19.x`) matching `expectedMajor`. Rejects union ranges
+ * (`^19.0.0 || ^20.0.0`), unbounded comparators (`>=19.0.0`), and wrong majors.
+ */
+function matchesSingleMajor(version: string, expectedMajor: number): boolean {
+  const match = /^(?:[~^])?(\d+)\.(?:\d+\.\d+(?:-[0-9A-Za-z.-]+)?|[x*])$/.exec(
+    version.trim(),
+  )
+  return match !== null && Number(match[1]) === expectedMajor
 }
 
 function isAllowedReact19Split(
@@ -43,11 +50,10 @@ function isAllowedReact19Split(
   if (!REACT_19_DEPS.has(dep.name)) return false
   const versionsByCohort = new Map<number, Set<string>>()
   for (const entry of dep.versions) {
-    const major = parseMajorVersion(entry.version)
     for (const pkg of entry.packages) {
       const cohort = cohortForPackage(pkg.pathRelative)
       const expectedMajor = cohort === 0 ? 18 : 19
-      if (major !== expectedMajor) return false
+      if (!matchesSingleMajor(entry.version, expectedMajor)) return false
       let versions = versionsByCohort.get(cohort)
       if (!versions) {
         versions = new Set()
@@ -62,17 +68,20 @@ function isAllowedReact19Split(
 
 function checkDepTypes(
   depType: ('dependencies' | 'devDependencies')[],
-  filter?: (dep: ReturnType<CDVC['getDependencies']>[number]) => boolean,
+  options: {
+    filter?: (dep: ReturnType<CDVC['getDependencies']>[number]) => boolean
+    alwaysValidateReactCohorts?: boolean
+  } = {},
 ): boolean {
+  const { filter, alwaysValidateReactCohorts = false } = options
   const cdvc = new CDVC(root, { depType })
-  const unexpected = cdvc
-    .getDependencies()
-    .filter(
-      (dep) =>
-        (!filter || filter(dep)) &&
-        dep.isMismatching &&
-        !isAllowedReact19Split(dep),
-    )
+  const unexpected = cdvc.getDependencies().filter((dep) => {
+    if (filter && !filter(dep)) return false
+    if (alwaysValidateReactCohorts && REACT_19_DEPS.has(dep.name)) {
+      return !isAllowedReact19Split(dep)
+    }
+    return dep.isMismatching && !isAllowedReact19Split(dep)
+  })
   if (unexpected.length === 0) return false
   for (const dep of unexpected) {
     console.error(
@@ -99,13 +108,14 @@ if (checkDepTypes(['devDependencies'])) {
 }
 
 // === React 19 cohort consistency across dependencies + devDependencies combined ===
-// Catches mismatches when one package in a cohort lists react/react-dom in
-// `dependencies` (e.g. sandboxes/nextjs) and another lists it in `devDependencies`
-// (e.g. packages/framework-nextjs), or if any cohort drifts off React 18 / 19.
+// Always validates every React cohort entry (even when unified on a single
+// version across manifests), rejecting mixed-major ranges (`^19 || ^20`),
+// React 18 leaking into a React 19 cohort, or cross-section mismatches.
 if (
-  checkDepTypes(['dependencies', 'devDependencies'], (dep) =>
-    REACT_19_DEPS.has(dep.name),
-  )
+  checkDepTypes(['dependencies', 'devDependencies'], {
+    filter: (dep) => REACT_19_DEPS.has(dep.name),
+    alwaysValidateReactCohorts: true,
+  })
 ) {
   mismatch = true
 }

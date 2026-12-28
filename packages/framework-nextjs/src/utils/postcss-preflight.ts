@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
-import { importModule } from 'storybook/internal/common'
+import type * as TS from 'typescript'
 
 const POSTCSS_DOCS_URL =
   'https://storybook.rsbuild.rs/guide/framework/nextjs#postcss--tailwind-css'
@@ -89,7 +89,7 @@ export function findWorkspaceRoot(root: string): string {
 
 /**
  * Extract Next.js array-of-strings plugin entries (`['@tailwindcss/postcss']`
- * or `[['postcss-preset-env', { stage: 3 }]]`) from a loaded PostCSS config
+ * or `[['postcss-preset-env', { stage: 3 }]]`) from a parsed PostCSS config
  * object, preserving tuple plugin options. Plugin functions/objects are ignored.
  */
 export function extractStringPluginEntries(
@@ -99,32 +99,42 @@ export function extractStringPluginEntries(
   const plugins = (config as { plugins?: unknown }).plugins
   if (!Array.isArray(plugins)) return []
 
+  return dedupePluginEntries(
+    plugins.flatMap((entry): StringPluginEntry[] => {
+      if (typeof entry === 'string') {
+        return [{ name: entry, options: {} }]
+      }
+      if (Array.isArray(entry) && typeof entry[0] === 'string') {
+        return [
+          {
+            name: entry[0],
+            options: entry.length > 1 && entry[1] !== undefined ? entry[1] : {},
+          },
+        ]
+      }
+      return []
+    }),
+  )
+}
+
+function dedupePluginEntries(
+  entries: StringPluginEntry[],
+): StringPluginEntry[] {
   const seen = new Set<string>()
-  const entries: StringPluginEntry[] = []
-  for (const entry of plugins) {
-    if (typeof entry === 'string') {
-      if (!seen.has(entry)) {
-        seen.add(entry)
-        entries.push({ name: entry, options: {} })
-      }
-    } else if (Array.isArray(entry) && typeof entry[0] === 'string') {
-      const name = entry[0]
-      if (!seen.has(name)) {
-        seen.add(name)
-        entries.push({
-          name,
-          options: entry.length > 1 && entry[1] !== undefined ? entry[1] : {},
-        })
-      }
+  const unique: StringPluginEntry[] = []
+  for (const entry of entries) {
+    if (!seen.has(entry.name)) {
+      seen.add(entry.name)
+      unique.push(entry)
     }
   }
-  return entries
+  return unique
 }
 
 /**
  * Locate the nearest PostCSS configuration file walking upward from `startDir`,
  * stopping at `stopDir` (defaulting to `findWorkspaceRoot(startDir)` to match
- * Rsbuild's `loadUserPostcssrc`). Purely read-only.
+ * Rsbuild >= 2.3's `loadUserPostcssrc`). Purely read-only.
  */
 export function findPostcssConfig(
   startDir: string,
@@ -203,6 +213,11 @@ function formatObjectSyntaxFix(
     return `{\n  "plugins": {\n${jsonEntries}\n  }\n}`
   }
 
+  if (YAML_EXTENSIONS.has(ext)) {
+    const yamlEntries = entries.map(({ name }) => `  '${name}': {}`).join('\n')
+    return `plugins:\n${yamlEntries}`
+  }
+
   const jsEntries = entries
     .map(
       ({ name, options }) =>
@@ -215,134 +230,634 @@ function formatObjectSyntaxFix(
   return `${exportPrefix}\n  plugins: {\n${jsEntries}\n  },\n}`
 }
 
-function stripJsStringsAndComments(source: string): string {
-  return source.replace(
-    /'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    (match) => {
-      if (match.startsWith('//') || match.startsWith('/*')) return ' '
-      if (match === "'plugins'" || match === '"plugins"') return 'plugins'
-      return '""'
-    },
-  )
+function stripYamlScalar(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    return null
+  }
+  const quoted = /^(?:'([^']*)'|"([^"]*)")(?:\s+#.*)?$/.exec(trimmed)
+  if (quoted) {
+    return quoted[1] ?? quoted[2] ?? null
+  }
+  const withoutComment = trimmed.replace(/\s+#.*$/, '').trim()
+  // Reject mapping items (e.g. `name: value`) or empty scalars.
+  if (!withoutComment || withoutComment.includes(':')) {
+    return null
+  }
+  return withoutComment
 }
 
 /**
- * Returns true when a JS/TS PostCSS config statically proves `plugins` is only
- * ever written as object-literal syntax (`plugins: { ... }`), avoiding
- * executing valid object configs (including ones with `content: [...]` arrays)
- * twice before Rsbuild loads them.
+ * Pure read-only static check for obvious array-of-strings `plugins` shorthand
+ * in `.postcssrc.yaml` / `.postcssrc.yml` (never false-positives on valid YAML
+ * object syntax or complex YAML structures).
  */
-function isStaticallyObjectPluginsConfig(source: string): boolean {
-  if (source.includes('${')) return false
-  const stripped = stripJsStringsAndComments(source)
+function extractYamlStringPluginEntries(source: string): StringPluginEntry[] {
+  const lines = source.split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    const inlineMatch = /^plugins\s*:\s*\[([^\]]+)\](?:\s+#.*)?\s*$/.exec(line)
+    if (inlineMatch) {
+      const items = inlineMatch[1]
+        .split(',')
+        .map((part) => stripYamlScalar(part))
+      if (
+        items.length > 0 &&
+        items.every((item): item is string => Boolean(item))
+      ) {
+        return dedupePluginEntries(items.map((name) => ({ name, options: {} })))
+      }
+      return []
+    }
 
-  // No array syntax or external module imports -> cannot emit an array.
-  if (!/\[|\bArray\b|\b(?:import|require)\b/.test(stripped)) {
-    return true
-  }
-
-  // Bail out if config spreads or merges objects dynamically.
-  if (/\.\.\.|\bObject\.assign\b/.test(stripped)) {
-    return false
-  }
-
-  const matches = [...stripped.matchAll(/\bplugins\b/g)]
-  if (matches.length === 0) {
-    return false
-  }
-
-  for (const match of matches) {
-    const idx = match.index
-    if (idx === undefined) return false
-    const before = stripped.slice(0, idx).trimEnd()
-    if (before.endsWith('.')) return false
-    const after = stripped.slice(idx + match[0].length)
-    if (!/^\s*:\s*\{/.test(after)) {
-      return false
+    if (/^plugins\s*:\s*(?:#.*)?$/.test(line)) {
+      const entries: StringPluginEntry[] = []
+      for (let j = i + 1; j < lines.length; j++) {
+        const nextLine = lines[j]
+        if (/^\s*(?:#.*)?$/.test(nextLine)) continue
+        if (!/^\s+/.test(nextLine)) break
+        const seqMatch = /^\s+-\s+(.+)$/.exec(nextLine)
+        if (!seqMatch) {
+          // Mapping entry under `plugins:` (object syntax) -> valid config.
+          return []
+        }
+        const name = stripYamlScalar(seqMatch[1])
+        if (!name) return []
+        entries.push({ name, options: {} })
+      }
+      return dedupePluginEntries(entries)
     }
   }
-  return true
+  return []
 }
 
-async function loadPostcssConfig(
+type BindingsMap = Map<string, TS.Expression>
+
+const MAX_AST_EVAL_DEPTH = 12
+
+function unwrapExpression(ts: typeof TS, expr: TS.Expression): TS.Expression {
+  let current = expr
+  while (true) {
+    if (ts.isParenthesizedExpression(current)) {
+      current = current.expression
+    } else if (
+      ts.isAsExpression(current) ||
+      ts.isSatisfiesExpression(current) ||
+      ts.isTypeAssertionExpression(current) ||
+      ts.isNonNullExpression(current)
+    ) {
+      current = current.expression
+    } else {
+      return current
+    }
+  }
+}
+
+function getPropertyNameText(
+  ts: typeof TS,
+  name: TS.PropertyName,
+): string | null {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name)) {
+    return name.text
+  }
+  if (ts.isNoSubstitutionTemplateLiteral(name)) {
+    return name.text
+  }
+  return null
+}
+
+function evalStaticValue(
+  ts: typeof TS,
+  expr: TS.Expression,
+  bindings: BindingsMap,
+  seen: Set<string>,
+  depth: number,
+): { ok: true; value: unknown } | { ok: false } {
+  if (depth > MAX_AST_EVAL_DEPTH) return { ok: false }
+  const node = unwrapExpression(ts, expr)
+
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return { ok: true, value: node.text }
+  }
+  if (ts.isNumericLiteral(node)) {
+    return { ok: true, value: Number(node.text) }
+  }
+  if (node.kind === ts.SyntaxKind.TrueKeyword) {
+    return { ok: true, value: true }
+  }
+  if (node.kind === ts.SyntaxKind.FalseKeyword) {
+    return { ok: true, value: false }
+  }
+  if (node.kind === ts.SyntaxKind.NullKeyword) {
+    return { ok: true, value: null }
+  }
+  if (ts.isPrefixUnaryExpression(node)) {
+    const inner = evalStaticValue(ts, node.operand, bindings, seen, depth + 1)
+    if (inner.ok && typeof inner.value === 'number') {
+      if (node.operator === ts.SyntaxKind.MinusToken) {
+        return { ok: true, value: -inner.value }
+      }
+      if (node.operator === ts.SyntaxKind.PlusToken) {
+        return { ok: true, value: +inner.value }
+      }
+    }
+    return { ok: false }
+  }
+  if (ts.isIdentifier(node)) {
+    if (node.text === 'undefined') return { ok: true, value: undefined }
+    if (seen.has(node.text)) return { ok: false }
+    const target = bindings.get(node.text)
+    if (!target) return { ok: false }
+    const nextSeen = new Set(seen)
+    nextSeen.add(node.text)
+    return evalStaticValue(ts, target, bindings, nextSeen, depth + 1)
+  }
+  if (ts.isArrayLiteralExpression(node)) {
+    const arr: unknown[] = []
+    for (const el of node.elements) {
+      if (ts.isSpreadElement(el)) {
+        const spreadVal = evalStaticValue(
+          ts,
+          el.expression,
+          bindings,
+          seen,
+          depth + 1,
+        )
+        if (!spreadVal.ok || !Array.isArray(spreadVal.value)) {
+          return { ok: false }
+        }
+        arr.push(...spreadVal.value)
+      } else {
+        const elVal = evalStaticValue(ts, el, bindings, seen, depth + 1)
+        if (!elVal.ok) return { ok: false }
+        arr.push(elVal.value)
+      }
+    }
+    return { ok: true, value: arr }
+  }
+  if (ts.isObjectLiteralExpression(node)) {
+    const obj: Record<string, unknown> = {}
+    for (const prop of node.properties) {
+      if (ts.isPropertyAssignment(prop)) {
+        const key = getPropertyNameText(ts, prop.name)
+        if (key === null) return { ok: false }
+        const val = evalStaticValue(
+          ts,
+          prop.initializer,
+          bindings,
+          seen,
+          depth + 1,
+        )
+        if (!val.ok) return { ok: false }
+        obj[key] = val.value
+      } else if (ts.isShorthandPropertyAssignment(prop)) {
+        const val = evalStaticValue(ts, prop.name, bindings, seen, depth + 1)
+        if (!val.ok) return { ok: false }
+        obj[prop.name.text] = val.value
+      } else {
+        return { ok: false }
+      }
+    }
+    return { ok: true, value: obj }
+  }
+  return { ok: false }
+}
+
+function extractEntriesFromArrayNode(
+  ts: typeof TS,
+  arrayNode: TS.ArrayLiteralExpression,
+  bindings: BindingsMap,
+  seen: Set<string>,
+  depth: number,
+): StringPluginEntry[] {
+  if (depth > MAX_AST_EVAL_DEPTH) return []
+  const entries: StringPluginEntry[] = []
+
+  for (const rawEl of arrayNode.elements) {
+    if (ts.isSpreadElement(rawEl)) {
+      entries.push(
+        ...extractEntriesFromPluginsExpr(
+          ts,
+          rawEl.expression,
+          bindings,
+          seen,
+          depth + 1,
+        ),
+      )
+      continue
+    }
+
+    const el = unwrapExpression(ts, rawEl)
+    if (ts.isStringLiteral(el) || ts.isNoSubstitutionTemplateLiteral(el)) {
+      entries.push({ name: el.text, options: {} })
+      continue
+    }
+
+    if (ts.isArrayLiteralExpression(el) && el.elements.length > 0) {
+      const first = unwrapExpression(ts, el.elements[0])
+      if (
+        ts.isStringLiteral(first) ||
+        ts.isNoSubstitutionTemplateLiteral(first)
+      ) {
+        let options: unknown = {}
+        if (el.elements.length > 1) {
+          const evaluated = evalStaticValue(
+            ts,
+            el.elements[1],
+            bindings,
+            seen,
+            depth + 1,
+          )
+          if (evaluated.ok && evaluated.value !== undefined) {
+            options = evaluated.value
+          }
+        }
+        entries.push({ name: first.text, options })
+      }
+    }
+  }
+
+  return dedupePluginEntries(entries)
+}
+
+function extractEntriesFromPluginsExpr(
+  ts: typeof TS,
+  expr: TS.Expression,
+  bindings: BindingsMap,
+  seen: Set<string>,
+  depth: number,
+): StringPluginEntry[] {
+  if (depth > MAX_AST_EVAL_DEPTH) return []
+  const node = unwrapExpression(ts, expr)
+
+  if (ts.isArrayLiteralExpression(node)) {
+    return extractEntriesFromArrayNode(ts, node, bindings, seen, depth + 1)
+  }
+
+  if (ts.isIdentifier(node)) {
+    if (seen.has(node.text)) return []
+    const target = bindings.get(node.text)
+    if (!target) return []
+    const nextSeen = new Set(seen)
+    nextSeen.add(node.text)
+    return extractEntriesFromPluginsExpr(
+      ts,
+      target,
+      bindings,
+      nextSeen,
+      depth + 1,
+    )
+  }
+
+  if (ts.isConditionalExpression(node)) {
+    // Only flag a conditional when BOTH branches statically produce string
+    // plugin arrays (never false-positive on `ctx.file ? ['tw'] : {}`).
+    const trueEntries = extractEntriesFromPluginsExpr(
+      ts,
+      node.whenTrue,
+      bindings,
+      seen,
+      depth + 1,
+    )
+    const falseEntries = extractEntriesFromPluginsExpr(
+      ts,
+      node.whenFalse,
+      bindings,
+      seen,
+      depth + 1,
+    )
+    if (trueEntries.length > 0 && falseEntries.length > 0) {
+      return dedupePluginEntries([...trueEntries, ...falseEntries])
+    }
+    return []
+  }
+
+  // Handle common `[...].filter(Boolean)` / `[...].concat([...])` chains.
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression)
+  ) {
+    const method = node.expression.name.text
+    if (method === 'filter') {
+      return extractEntriesFromPluginsExpr(
+        ts,
+        node.expression.expression,
+        bindings,
+        seen,
+        depth + 1,
+      )
+    }
+    if (method === 'concat') {
+      const base = extractEntriesFromPluginsExpr(
+        ts,
+        node.expression.expression,
+        bindings,
+        seen,
+        depth + 1,
+      )
+      const rest = node.arguments.flatMap((arg) =>
+        extractEntriesFromPluginsExpr(ts, arg, bindings, seen, depth + 1),
+      )
+      return dedupePluginEntries([...base, ...rest])
+    }
+  }
+
+  return []
+}
+
+function collectBindings(
+  ts: typeof TS,
+  statements: readonly TS.Statement[],
+  parentBindings?: BindingsMap,
+): BindingsMap {
+  const bindings: BindingsMap = new Map(parentBindings)
+  for (const stmt of statements) {
+    if (ts.isVariableStatement(stmt)) {
+      for (const decl of stmt.declarationList.declarations) {
+        if (ts.isIdentifier(decl.name) && decl.initializer) {
+          bindings.set(decl.name.text, decl.initializer)
+        }
+      }
+    }
+  }
+  return bindings
+}
+
+function collectReturnExpressions(
+  ts: typeof TS,
+  block: TS.Block,
+): TS.Expression[] {
+  const returns: TS.Expression[] = []
+  const visit = (node: TS.Node) => {
+    // Do not descend into nested functions (e.g. plugin factory callbacks).
+    if (node !== block && (ts.isFunctionLike(node) || ts.isClassLike(node))) {
+      return
+    }
+    if (ts.isReturnStatement(node)) {
+      if (node.expression) returns.push(node.expression)
+      return
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(block)
+  return returns
+}
+
+function extractEntriesFromBlock(
+  ts: typeof TS,
+  block: TS.Block,
+  parentBindings: BindingsMap,
+  seen: Set<string>,
+  depth: number,
+): StringPluginEntry[] {
+  const localBindings = collectBindings(ts, block.statements, parentBindings)
+  const returnExprs = collectReturnExpressions(ts, block)
+  if (returnExprs.length === 0) return []
+  const allResults = returnExprs.map((ret) =>
+    extractEntriesFromConfigExpr(ts, ret, localBindings, seen, depth + 1),
+  )
+  // Only flag when every return path statically produces string-plugin arrays.
+  return allResults.every((r) => r.length > 0)
+    ? dedupePluginEntries(allResults.flat())
+    : []
+}
+
+function extractEntriesFromConfigExpr(
+  ts: typeof TS,
+  expr: TS.Expression,
+  bindings: BindingsMap,
+  seen: Set<string>,
+  depth: number,
+): StringPluginEntry[] {
+  if (depth > MAX_AST_EVAL_DEPTH) return []
+  const node = unwrapExpression(ts, expr)
+
+  if (ts.isIdentifier(node)) {
+    if (seen.has(node.text)) return []
+    const target = bindings.get(node.text)
+    if (!target) return []
+    const nextSeen = new Set(seen)
+    nextSeen.add(node.text)
+    return extractEntriesFromConfigExpr(
+      ts,
+      target,
+      bindings,
+      nextSeen,
+      depth + 1,
+    )
+  }
+
+  if (ts.isObjectLiteralExpression(node)) {
+    for (const prop of node.properties) {
+      if (
+        ts.isPropertyAssignment(prop) &&
+        getPropertyNameText(ts, prop.name) === 'plugins'
+      ) {
+        return extractEntriesFromPluginsExpr(
+          ts,
+          prop.initializer,
+          bindings,
+          seen,
+          depth + 1,
+        )
+      }
+      if (
+        ts.isShorthandPropertyAssignment(prop) &&
+        prop.name.text === 'plugins'
+      ) {
+        return extractEntriesFromPluginsExpr(
+          ts,
+          prop.name,
+          bindings,
+          seen,
+          depth + 1,
+        )
+      }
+    }
+    return []
+  }
+
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+    if (!ts.isBlock(node.body)) {
+      return extractEntriesFromConfigExpr(
+        ts,
+        node.body,
+        bindings,
+        seen,
+        depth + 1,
+      )
+    }
+    return extractEntriesFromBlock(ts, node.body, bindings, seen, depth)
+  }
+
+  return []
+}
+
+let cachedTs: typeof TS | null | undefined
+
+async function loadTypeScript(): Promise<typeof TS | null> {
+  if (cachedTs !== undefined) return cachedTs
+  try {
+    const mod = await import('typescript')
+    cachedTs = mod.default ?? mod
+  } catch {
+    cachedTs = null
+  }
+  return cachedTs
+}
+
+/**
+ * Pure static AST inspection of JS/TS PostCSS configs via TypeScript's parser.
+ * NEVER imports or executes user code, guaranteeing zero side effects, zero
+ * double-execution, and immunity to comments (e.g. `/* ${ROOT} *\/`).
+ */
+async function extractJsTsStringPluginEntries(
   configPath: string,
-  env: string | undefined,
-): Promise<unknown> {
+  source: string,
+): Promise<StringPluginEntry[]> {
+  const ts = await loadTypeScript()
+  if (!ts) return []
+
+  const ext = extname(configPath)
+  const scriptKind =
+    ext === '.ts' || ext === '.mts' || ext === '.cts'
+      ? ts.ScriptKind.TS
+      : ts.ScriptKind.JS
+
+  const sf = ts.createSourceFile(
+    configPath,
+    source,
+    ts.ScriptTarget.Latest,
+    false,
+    scriptKind,
+  )
+
+  const bindings = collectBindings(ts, sf.statements)
+  const functionDecls = new Map<string, TS.FunctionDeclaration>()
+  for (const stmt of sf.statements) {
+    if (ts.isFunctionDeclaration(stmt) && stmt.name) {
+      functionDecls.set(stmt.name.text, stmt)
+    }
+  }
+
+  const checkExportedExpr = (expr: TS.Expression): StringPluginEntry[] => {
+    const unwrapped = unwrapExpression(ts, expr)
+    if (ts.isIdentifier(unwrapped) && functionDecls.has(unwrapped.text)) {
+      const decl = functionDecls.get(unwrapped.text)!
+      return decl.body
+        ? extractEntriesFromBlock(ts, decl.body, bindings, new Set(), 0)
+        : []
+    }
+    return extractEntriesFromConfigExpr(ts, expr, bindings, new Set(), 0)
+  }
+
+  for (const stmt of sf.statements) {
+    // `export default ...`
+    if (ts.isExportAssignment(stmt) && !stmt.isExportEquals) {
+      return checkExportedExpr(stmt.expression)
+    }
+
+    // `export default function ...() { return ... }`
+    if (
+      ts.isFunctionDeclaration(stmt) &&
+      stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword)
+    ) {
+      return stmt.body
+        ? extractEntriesFromBlock(ts, stmt.body, bindings, new Set(), 0)
+        : []
+    }
+
+    // `module.exports = ...` or `exports.plugins = ...`
+    if (
+      ts.isExpressionStatement(stmt) &&
+      ts.isBinaryExpression(stmt.expression) &&
+      stmt.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isPropertyAccessExpression(stmt.expression.left)
+    ) {
+      const left = stmt.expression.left
+      if (
+        ts.isIdentifier(left.expression) &&
+        left.expression.text === 'module' &&
+        left.name.text === 'exports'
+      ) {
+        return checkExportedExpr(stmt.expression.right)
+      }
+      if (
+        ts.isIdentifier(left.expression) &&
+        left.expression.text === 'exports' &&
+        left.name.text === 'plugins'
+      ) {
+        return extractEntriesFromPluginsExpr(
+          ts,
+          stmt.expression.right,
+          bindings,
+          new Set(),
+          0,
+        )
+      }
+    }
+  }
+
+  return []
+}
+
+async function inspectPostcssConfigStatically(
+  configPath: string,
+): Promise<StringPluginEntry[]> {
+  let source: string
+  try {
+    source = readFileSync(configPath, 'utf8')
+  } catch {
+    return []
+  }
+
   const fileName = basename(configPath)
   const ext = extname(configPath)
 
   if (YAML_EXTENSIONS.has(ext)) {
-    // Let Rsbuild's postcss-load-config handle YAML configs without executing JS.
-    return undefined
+    return extractYamlStringPluginEntries(source)
   }
 
   if (JSON_CONFIG_FILES.has(fileName)) {
     try {
-      const parsed = JSON.parse(readFileSync(configPath, 'utf8'))
-      return fileName === 'package.json' ? parsed?.postcss : parsed
+      const parsed = JSON.parse(source)
+      const config = fileName === 'package.json' ? parsed?.postcss : parsed
+      return extractStringPluginEntries(config)
     } catch {
-      // Non-JSON `.postcssrc` (e.g. YAML) — let Rsbuild handle it normally
-      return undefined
+      // Non-JSON `.postcssrc` (e.g. YAML)
+      if (fileName === '.postcssrc') {
+        return extractYamlStringPluginEntries(source)
+      }
+      return []
     }
   }
 
-  // Fast static skip: avoid double-executing valid object-syntax JS/TS configs
-  // (including configs that contain unrelated arrays like `content: [...]`).
-  try {
-    const source = readFileSync(configPath, 'utf8')
-    if (isStaticallyObjectPluginsConfig(source)) {
-      return undefined
-    }
-  } catch {
-    return undefined
-  }
-
-  try {
-    let loaded: unknown = await importModule(configPath, { skipCache: true })
-    if (loaded && typeof loaded === 'object' && 'default' in loaded) {
-      loaded = loaded.default
-    }
-    if (typeof loaded === 'function') {
-      // Match Rsbuild's `postcssrc({}, root, ...)` -> `postcss-load-config`'s
-      // `createContext`: pass only real `process.cwd()` and `env`, never
-      // fabricated `file`/`options` or `dirname(configPath)` as `cwd`.
-      loaded = await loaded({
-        cwd: process.cwd(),
-        env,
-      })
-    }
-    return loaded
-  } catch {
-    // Do not mask broken/unusual PostCSS configs — let Rsbuild's loader surface its own error.
-    return undefined
-  }
+  return extractJsTsStringPluginEntries(configPath, source)
 }
 
 export interface CheckPostcssConfigOptions {
-  env?: string
   stopDir?: string
 }
 
 /**
- * Read-only preflight check for PostCSS configs using Next.js's array-of-strings
- * `plugins` shorthand (e.g. `plugins: ['@tailwindcss/postcss']`), which causes
- * Rsbuild's `postcss-load-config` to fail with a cryptic TypeError.
+ * Purely static, read-only preflight check for PostCSS configs using Next.js's
+ * array-of-strings `plugins` shorthand (e.g. `plugins: ['@tailwindcss/postcss']`),
+ * which causes Rsbuild's `postcss-load-config` to fail with a cryptic TypeError.
  *
- * Uses the exact same root and workspace boundary as Rsbuild >= 2.3
- * (`findWorkspaceRoot`) so configs outside the workspace or in `.storybook/`
- * are never executed.
+ * NEVER imports or executes user JS/TS configs — Rsbuild's `postcss-load-config`
+ * remains the sole executor of user configs, guaranteeing zero double-execution
+ * or side-effect regressions. Uses the same workspace boundary as Rsbuild >= 2.3
+ * (`findWorkspaceRoot`) and skips empty files (matching `lilconfig`).
  */
 export async function checkPostcssConfig(
   searchRoot: string,
   options: CheckPostcssConfigOptions = {},
 ): Promise<void> {
   if (!searchRoot) return
-  const { env = process.env.NODE_ENV, stopDir } = options
-  const configPath = findPostcssConfig(searchRoot, stopDir)
+  const configPath = findPostcssConfig(searchRoot, options.stopDir)
   if (!configPath) return
 
-  const loaded = await loadPostcssConfig(configPath, env)
-  const stringPlugins = extractStringPluginEntries(loaded)
+  const stringPlugins = await inspectPostcssConfigStatically(configPath)
   if (stringPlugins.length > 0) {
     const fixSnippet = formatObjectSyntaxFix(configPath, stringPlugins)
     throw new Error(

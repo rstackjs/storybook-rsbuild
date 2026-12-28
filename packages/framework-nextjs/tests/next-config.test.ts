@@ -6,6 +6,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, rs } from 'rstack/test'
@@ -403,6 +404,18 @@ export default () => {
       expect(fastData.defines['process.env.__NEXT_TRAILING_SLASH']).toBe(
         'false',
       )
+      expect(process.env.__NEXT_PRIVATE_RENDER_WORKER).toBeUndefined()
+
+      // Calling `@next/env.resetEnv()` must NOT resurrect `'defined'` from `initialEnv`
+      const nextPkgPath = createRequire(join(fastDir, 'package.json')).resolve(
+        'next/package.json',
+      )
+      const nextEnv = createRequire(nextPkgPath)('@next/env') as {
+        resetEnv: () => void
+        initialEnv?: Record<string, string | undefined>
+      }
+      expect(nextEnv.initialEnv?.__NEXT_PRIVATE_RENDER_WORKER).toBeUndefined()
+      nextEnv.resetEnv()
       expect(process.env.__NEXT_PRIVATE_RENDER_WORKER).toBeUndefined()
     } finally {
       if (savedWorker === undefined) {

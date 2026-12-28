@@ -136,8 +136,9 @@ const normalizePathTrailingSlash = (path: string) => {
   return `${removeTrailingSlash(pathname)}${query}${hash}`
 }
 
-const isAbsoluteUrl = (url: string) =>
-  ABSOLUTE_SCHEME_RE.test(url) || url.startsWith('//')
+// Mirrors `next/dist/shared/lib/utils.js:isAbsoluteUrl` (RFC 3986 scheme only;
+// protocol-relative `//host/path` is NOT treated as absolute by Next.js).
+const isAbsoluteUrl = (url: string) => ABSOLUTE_SCHEME_RE.test(url)
 
 const getBasePath = () =>
   (process.env.__NEXT_ROUTER_BASEPATH || '').replace(/\/+$/, '')
@@ -177,17 +178,18 @@ const addBasePath = (path: string) => {
   return normalizePathTrailingSlash(prefixed)
 }
 
+/**
+ * Mirrors `next/dist/shared/lib/router/utils/is-local-url.js:isLocalURL`:
+ * non-scheme URLs (including relative paths under `manualClientBasePath` and
+ * protocol-relative paths) are treated as local; scheme-prefixed HTTP(S) URLs
+ * must match both origin and `basePath` segment boundary.
+ */
 function isLocalHref(href: unknown): boolean {
   if (typeof href !== 'string') return false
-  if (!isAbsoluteUrl(href)) {
-    if (process.env.__NEXT_MANUAL_CLIENT_BASE_PATH && href.startsWith('/')) {
-      return hasBasePath(href)
-    }
-    return true
-  }
+  if (!isAbsoluteUrl(href)) return true
 
   // Non-HTTP(S) schemes (mailto:, tel:, javascript:, etc.) are never SPA navs.
-  if (!/^(?:https?:)?\/\//i.test(href)) {
+  if (!/^https?:/i.test(href)) {
     return false
   }
 

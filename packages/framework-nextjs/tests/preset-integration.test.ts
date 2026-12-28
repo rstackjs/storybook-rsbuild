@@ -451,6 +451,49 @@ export { Image }
     }
   })
 
+  it('H1-preflight: executes side-effectful PostCSS config with template-like comment exactly once in Rsbuild initConfigs', async () => {
+    const dir = makeTempDir('sb-next-postcss-once-')
+    writeFileSync(join(dir, 'package.json'), '{"name":"postcss-once"}\n')
+    writeFileSync(join(dir, 'next.config.mjs'), 'export default {}\n')
+    setupNodeModules(dir)
+
+    const guardKey = `__sbPostcssOnce_${Date.now()}`
+    writeFileSync(
+      join(dir, 'postcss.config.mjs'),
+      `/* \${ROOT} */
+if (globalThis[${JSON.stringify(guardKey)}]) {
+  throw new Error('duplicate PostCSS config execution')
+}
+globalThis[${JSON.stringify(guardKey)}] = true
+export default { plugins: {} }
+`,
+    )
+    const entry = join(dir, 'index.ts')
+    writeFileSync(entry, 'export const ok = true\n')
+
+    const prevCwd = process.cwd()
+    process.chdir(dir)
+    try {
+      const frameworkConfig = await rsbuildFinal(
+        {
+          root: dir,
+          source: { entry: { index: entry } },
+        },
+        makePresetOptions({ configType: 'PRODUCTION' }),
+      )
+      const rsbuild = await createRsbuild({
+        cwd: dir,
+        rsbuildConfig: frameworkConfig as any,
+      })
+
+      await expect(rsbuild.initConfigs()).resolves.toBeDefined()
+      expect((globalThis as Record<string, unknown>)[guardKey]).toBe(true)
+    } finally {
+      delete (globalThis as Record<string, unknown>)[guardKey]
+      process.chdir(prevCwd)
+    }
+  })
+
   it('M2: resolves relative nextConfigPath against cwd in a two-root monorepo layout', async () => {
     const workspace = makeTempDir('sb-next-monorepo-')
     writeFileSync(
