@@ -1,0 +1,90 @@
+{
+  "name": "storybook-addon-rstest",
+  "version": "4.1.0",
+  "description": "Storybook Rstest addon: fast browser component testing using stories",
+  "keywords": [
+    "storybook",
+    "storybook-addons",
+    "rsbuild",
+    "rspack",
+    "rstest",
+    "testing",
+    "component-testing"
+  ],
+  "homepage": "https://storybook.rsbuild.rs",
+  "bugs": {
+    "url": "https://github.com/rstackjs/storybook-rsbuild/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rstackjs/storybook-rsbuild.git",
+    "directory": "packages/addon-rstest"
+  },
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./internal/global-setup": "./dist/rstest-plugin/global-setup.js",
+    "./internal/setup-file": "./dist/rstest-plugin/setup-file.js",
+    "./internal/setup-file-with-project-annotations": "./dist/rstest-plugin/setup-file-with-project-annotations.js",
+    "./internal/test-utils": "./dist/rstest-plugin/test-utils.js",
+    "./package.json": "./package.json",
+    "./postinstall": "./dist/postinstall.js",
+    "./rstest-plugin": {
+      "types": "./dist/rstest-plugin/index.d.ts",
+      "default": "./dist/rstest-plugin/index.js"
+    }
+  },
+  "files": [
+    "dist/**/*",
+    "README.md",
+    "*.js",
+    "*.d.ts",
+    "!src/**/*"
+  ],
+  "scripts": {
+    "build": "rs lib",
+    "dev": "rs lib --watch",
+    "prepare": "pnpm run build"
+  },
+  "dependencies": {
+    "@jridgewell/sourcemap-codec": "^1.6.0",
+    "pathe": "^2.0.3",
+    "picocolors": "^1.1.1",
+    "picomatch": "^4.0.7",
+    "sirv": "^2.0.4",
+    "storybook-builder-rsbuild": "workspace:*",
+    "tree-kill": "^1.2.2",
+    "ts-dedent": "^2.3.0"
+  },
+  "devDependencies": {
+    "@microsoft/api-extractor": "^7.61.0",
+    "@rsbuild/core": "^2.2.13",
+    "@rstest/browser": "^1.0.0",
+    "@rstest/core": "^1.0.0",
+    "@types/node": "^22.12.0",
+    "@types/picomatch": "^4.0.3",
+    "storybook": "11.1.0",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "@rsbuild/core": "^2.0.0",
+    "@rstest/browser": "^1.0.0",
+    "@rstest/core": "^1.0.0",
+    "storybook": "^11.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@rstest/browser": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -36,6 +36,12 @@ function getAutomockRules() {
   return createAutomockRules(loader)
 }
 
+/**
+ * Registers Storybook's `sb.mock()` transform, resolution, and mocker runtime injection plugins.
+ *
+ * @internal For use by official Storybook Rsbuild packages only. This API is subject to change at
+ * any time and should not be used in user configuration.
+ */
 export function pluginStorybookMock({
   previewConfigPath,
 }: {

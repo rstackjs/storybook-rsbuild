@@ -10,7 +10,8 @@
     "build:storybook": "storybook build",
     "dev": "rsbuild dev --open",
     "preview": "rsbuild preview",
-    "storybook": "storybook dev -p 6006"
+    "storybook": "storybook dev -p 6006",
+    "test:storybook": "rstest run"
   },
   "dependencies": {
     "playwright": "^1.66.0",
@@ -21,6 +22,9 @@
     "@chromatic-com/storybook": "^5.6.1",
     "@rsbuild/core": "^2.2.13",
     "@rsbuild/plugin-react": "^2.1.1",
+    "@rstest/browser": "^1.0.0",
+    "@rstest/core": "^1.0.0",
+    "@rstest/coverage-v8": "^1.0.0",
     "@storybook/addon-coverage": "3.0.2",
     "@storybook/addon-docs": "11.1.0",
     "@storybook/addon-onboarding": "11.1.0",
@@ -38,6 +42,7 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "storybook": "11.1.0",
+    "storybook-addon-rstest": "workspace:*",
     "storybook-react-rsbuild": "workspace:*",
     "typescript": "^5.9.3"
   }
