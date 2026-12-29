@@ -1,10 +1,12 @@
 import {
+  createRsbuild,
   mergeRsbuildConfig,
   type RsbuildConfig,
   type Rspack,
 } from '@rsbuild/core'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { describe, expect, it, rs } from 'rstack/test'
 import { getConfig } from '../../src/index'
 import type { RsbuildBuilderOptions } from '../../src/preview/iframe-rsbuild.config'
@@ -720,6 +722,102 @@ describe('iframe-rsbuild.config', () => {
       expect(template).toContain('"./" + file')
       // Must use a regex that matches http(s)://, //, and root-relative /
       expect(template).toMatch(/\^.https.*\\\//)
+    })
+  })
+
+  describe('preview HTML title', () => {
+    const previewTemplatePath = resolve(
+      __dirname,
+      '../../templates/preview.ejs',
+    )
+
+    const renderIframeHtml = async ({
+      configType,
+      inheritedHtmlTitle,
+      rsbuildFinal,
+    }: {
+      configType: 'DEVELOPMENT' | 'PRODUCTION'
+      inheritedHtmlTitle?: string
+      rsbuildFinal?: (config: RsbuildConfig) => RsbuildConfig
+    }) => {
+      const tempDir = mkdtempSync(join(tmpdir(), 'sb-rsbuild-preview-title-'))
+      try {
+        const entryFile = join(tempDir, 'entry.js')
+        const outDir = join(tempDir, 'dist')
+        writeFileSync(entryFile, '')
+
+        let rsbuildConfigPath: string | undefined
+        if (inheritedHtmlTitle !== undefined) {
+          rsbuildConfigPath = join(tempDir, 'rsbuild.config.mjs')
+          writeFileSync(
+            rsbuildConfigPath,
+            `export default { html: { title: ${JSON.stringify(inheritedHtmlTitle)} } };\n`,
+          )
+        }
+
+        const { options } = createOptions(
+          false,
+          configType,
+          [],
+          rsbuildConfigPath ? { rsbuildConfigPath } : {},
+          false,
+          false,
+          rsbuildFinal,
+          { previewMainTemplate: previewTemplatePath },
+        )
+        const config = await getConfig(options as RsbuildBuilderOptions)
+
+        const rsbuild = await createRsbuild({
+          cwd: tempDir,
+          rsbuildConfig: {
+            logLevel: 'silent',
+            html: config.html,
+            source: { entry: { main: entryFile } },
+            output: {
+              distPath: { root: outDir },
+              minify: false,
+            },
+            tools: {
+              htmlPlugin: config.tools?.htmlPlugin,
+            },
+          },
+        })
+        await rsbuild.build()
+
+        return readFileSync(join(outDir, 'iframe.html'), 'utf-8')
+      } finally {
+        rmSync(tempDir, { recursive: true, force: true })
+      }
+    }
+
+    it.each(['DEVELOPMENT', 'PRODUCTION'] as const)(
+      'titles the preview "Storybook" in %s',
+      async (configType) => {
+        expect(await renderIframeHtml({ configType })).toContain(
+          '<title>Storybook</title>',
+        )
+      },
+    )
+
+    it('keeps "Storybook" when the inherited Rsbuild config sets html.title', async () => {
+      const html = await renderIframeHtml({
+        configType: 'DEVELOPMENT',
+        inheritedHtmlTitle: 'Host App',
+      })
+
+      expect(html).toContain('<title>Storybook</title>')
+    })
+
+    it('allows overriding the preview title via tools.htmlPlugin in rsbuildFinal', async () => {
+      const html = await renderIframeHtml({
+        configType: 'DEVELOPMENT',
+        rsbuildFinal: (config) =>
+          mergeRsbuildConfig(config, {
+            tools: { htmlPlugin: { title: 'Custom Preview' } },
+          }),
+      })
+
+      expect(html).toContain('<title>Custom Preview</title>')
     })
   })
 })
