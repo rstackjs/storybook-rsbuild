@@ -83,9 +83,21 @@ describe('storybookTest plugin hooks', () => {
       expect(patch.env).toMatchObject({
         __STORYBOOK_URL__: 'http://localhost:6099',
       })
-      expect(patch.globalSetup).toEqual([
-        expect.stringContaining('global-setup'),
-      ])
+      const globalSetupEntries = patch.globalSetup as string[]
+      expect(globalSetupEntries).toHaveLength(1)
+      expect(
+        globalSetupEntries[0].startsWith('data:text/javascript;base64,'),
+      ).toBe(true)
+      const decodedWrapper = Buffer.from(
+        globalSetupEntries[0].slice('data:text/javascript;base64,'.length),
+        'base64',
+      ).toString('utf8')
+      expect(decodedWrapper).toContain('createStorybookGlobalSetup')
+      expect(decodedWrapper).toContain('global-setup')
+      expect(decodedWrapper).toContain(
+        '"storybookScript":"node start-storybook.mjs"',
+      )
+      expect(decodedWrapper).toContain('"storybookUrl":"http://localhost:6099"')
     }
 
     const applyEnvCallbacks = (initial: EnvironmentConfig): EnvironmentConfig =>
@@ -95,10 +107,7 @@ describe('storybookTest plugin hooks', () => {
       )
 
     const nodeEnv = applyEnvCallbacks({ output: { target: 'node' } })
-    expect(nodeEnv.source?.define).toMatchObject({
-      __STORYBOOK_SCRIPT__: JSON.stringify('node start-storybook.mjs'),
-      __STORYBOOK_URL__: JSON.stringify('http://localhost:6099'),
-    })
+    expect(nodeEnv.source?.define).toBeUndefined()
 
     const webEnv = applyEnvCallbacks({ output: { target: 'web' } })
     expect(webEnv.source?.define).not.toHaveProperty('__STORYBOOK_SCRIPT__')

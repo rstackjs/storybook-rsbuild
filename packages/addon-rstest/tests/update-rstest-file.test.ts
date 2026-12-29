@@ -167,8 +167,10 @@ export default defineConfig({
     expect(distPathOnlyOutput).toContain("name: 'storybook'")
   })
 
-  it('returns false without editing when flat output cannot be statically split', () => {
+  it('returns false without editing when flat config has top-level spreads or dynamic keys or unsplittable output', () => {
     for (const source of [
+      `import { defineConfig } from '@rstest/core';\nconst shared = { coverage: { enabled: true } };\nexport default defineConfig({ ...shared, testEnvironment: 'jsdom' });\n`,
+      `import { defineConfig } from '@rstest/core';\nconst key = 'coverage';\nexport default defineConfig({ [key]: { enabled: true }, testEnvironment: 'jsdom' });\n`,
       `import { defineConfig } from '@rstest/core';\nconst sharedOutput = { distPath: { root: 'dist' } };\nexport default defineConfig({ output: sharedOutput });\n`,
       `import { defineConfig } from '@rstest/core';\nconst sharedOutput = {};\nexport default defineConfig({ output: { ...sharedOutput, cleanDistPath: false } });\n`,
       `import { defineConfig } from '@rstest/core';\nconst key = 'distPath';\nexport default defineConfig({ output: { [key]: { root: 'dist' } } });\n`,

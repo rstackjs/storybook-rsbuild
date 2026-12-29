@@ -44,7 +44,7 @@ export interface StorybookTestOptions {
    */
   tags?: TagsFilter
   /**
-   * Disable `@storybook/addon-docs` preview annotations and stub `.mdx` imports
+   * Disable `@storybook/addon-docs` MDX compilation and stub `.mdx` imports
    * during test runs.
    *
    * @default true

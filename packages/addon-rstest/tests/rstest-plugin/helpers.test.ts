@@ -4,6 +4,7 @@ import { join } from 'pathe'
 import { afterEach, describe, expect, it } from 'rstack/test'
 import {
   computeIncludeStories,
+  createGlobalSetupDataUrl,
   injectPreviewHtml,
 } from '../../src/rstest-plugin/helpers'
 
@@ -66,6 +67,7 @@ describe('computeIncludeStories', () => {
         '../src/Button.stories.tsx',
         { directory: '../packages/ui', files: '**/*.stories.tsx' },
         { directory: '../packages/core' },
+        { directory: '../packages/win', files: '**\\*.stories.tsx' },
       ],
       configDir,
       root,
@@ -78,6 +80,7 @@ describe('computeIncludeStories', () => {
       'apps/web/src/Button.stories.tsx',
       'apps/web/packages/ui/**/*.stories.tsx',
       'apps/web/packages/core/**/*.@(mdx|stories.@(js|jsx|mjs|ts|tsx))',
+      'apps/web/packages/win/**/*.stories.tsx',
     ])
 
     expect(
@@ -89,5 +92,28 @@ describe('computeIncludeStories', () => {
     ).toEqual(['**/*.stories.tsx'])
 
     expect(computeIncludeStories([], configDir, root)).toEqual([])
+  })
+})
+
+describe('createGlobalSetupDataUrl', () => {
+  it('encodes a base64 ESM wrapper passing explicit storybookScript and storybookUrl', () => {
+    const dataUrl = createGlobalSetupDataUrl({
+      globalSetupPath:
+        '/app/node_modules/storybook-addon-rstest/dist/rstest-plugin/global-setup.js',
+      storybookScript: 'pnpm storybook --ci',
+      storybookUrl: 'http://localhost:6099',
+    })
+
+    expect(dataUrl.startsWith('data:text/javascript;base64,')).toBe(true)
+    const decoded = Buffer.from(
+      dataUrl.slice('data:text/javascript;base64,'.length),
+      'base64',
+    ).toString('utf8')
+    expect(decoded).toContain(
+      'import { createStorybookGlobalSetup } from "/app/node_modules/storybook-addon-rstest/dist/rstest-plugin/global-setup.js";',
+    )
+    expect(decoded).toContain(
+      'export const { setup, teardown } = createStorybookGlobalSetup({"storybookScript":"pnpm storybook --ci","storybookUrl":"http://localhost:6099"});',
+    )
   })
 })

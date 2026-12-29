@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -91,6 +91,26 @@ async function runRstest({
 
 async function readReport(reportPath: string): Promise<ReportDump> {
   return JSON.parse(await readFile(reportPath, 'utf8')) as ReportDump
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== 'ESRCH'
+  }
+}
+
+async function waitForProcessExit(
+  pid: number,
+  timeoutMs = 3000,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs
+  while (isProcessAlive(pid) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  return !isProcessAlive(pid)
 }
 
 test.describe.serial('addon-rstest browser mode', () => {
@@ -326,27 +346,86 @@ test.describe.serial('addon-rstest browser mode', () => {
       )
 
       expect(existsSync(markerPath)).toBe(true)
-      spawnedPid = Number((await readFile(markerPath, 'utf8')).trim())
+      const pids = (await readFile(markerPath, 'utf8'))
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map(Number)
+      expect(pids).toHaveLength(1)
+      spawnedPid = pids[0]
       expect(Number.isInteger(spawnedPid) && spawnedPid > 0).toBe(true)
-
-      const isProcessAlive = (pid: number): boolean => {
-        try {
-          process.kill(pid, 0)
-          return true
-        } catch (error) {
-          return (error as NodeJS.ErrnoException).code !== 'ESRCH'
-        }
-      }
-
-      const deadline = Date.now() + 3000
-      while (isProcessAlive(spawnedPid) && Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 50))
-      }
-      expect(isProcessAlive(spawnedPid)).toBe(false)
+      expect(await waitForProcessExit(spawnedPid)).toBe(true)
     } finally {
       if (spawnedPid) {
         try {
           process.kill(spawnedPid, 'SIGKILL')
+        } catch {
+          // Process already exited.
+        }
+      }
+    }
+  })
+
+  test('runs globalSetup from a node_modules install path and deduplicates shared storybookUrl across projects', async () => {
+    const reportPath = path.join(tempDir, 'node-modules-global-setup.json')
+    const markerPath = path.join(tempDir, 'node-modules-storybook-script.pids')
+    const addonInstallDir = path.join(
+      tempDir,
+      'node_modules/storybook-addon-rstest',
+    )
+    const addonPkgRoot = path.join(repoRoot, 'packages/addon-rstest')
+    let spawnedPids: number[] = []
+
+    await mkdir(addonInstallDir, { recursive: true })
+    await cp(
+      path.join(addonPkgRoot, 'dist'),
+      path.join(addonInstallDir, 'dist'),
+      { recursive: true },
+    )
+    await cp(
+      path.join(addonPkgRoot, 'package.json'),
+      path.join(addonInstallDir, 'package.json'),
+    )
+    await symlink(
+      path.join(addonPkgRoot, 'node_modules'),
+      path.join(addonInstallDir, 'node_modules'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    )
+
+    try {
+      const result = await runRstest({
+        args: ['--config', e2eConfigPath],
+        env: {
+          RSTEST_E2E_CONFIG_DIR: 'rstest-e2e/.storybook-global-setup',
+          RSTEST_E2E_REPORT_PATH: reportPath,
+          RSTEST_E2E_STORYBOOK_URL: 'http://127.0.0.1:1/',
+          RSTEST_E2E_STORYBOOK_SCRIPT: `${JSON.stringify(process.execPath)} ${JSON.stringify(markerScriptPath)} ${JSON.stringify(markerPath)}`,
+          RSTEST_E2E_ADDON_PLUGIN_ENTRY: path.join(
+            addonInstallDir,
+            'dist/rstest-plugin/index.js',
+          ),
+          RSTEST_E2E_DUPLICATE_PROJECT: '1',
+        },
+      })
+      expect(result.exitCode).toBe(0)
+
+      const report = await readReport(reportPath)
+      expect(report.status).toBe('passed')
+      expect(report.summary?.tests?.passed).toBe(2)
+
+      expect(existsSync(markerPath)).toBe(true)
+      spawnedPids = (await readFile(markerPath, 'utf8'))
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map(Number)
+      expect(spawnedPids).toHaveLength(1)
+      expect(Number.isInteger(spawnedPids[0]) && spawnedPids[0] > 0).toBe(true)
+      expect(await waitForProcessExit(spawnedPids[0])).toBe(true)
+    } finally {
+      for (const pid of spawnedPids) {
+        try {
+          process.kill(pid, 'SIGKILL')
         } catch {
           // Process already exited.
         }

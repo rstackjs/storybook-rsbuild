@@ -1,11 +1,11 @@
-import { writeFileSync } from 'node:fs'
+import { appendFileSync } from 'node:fs'
 
 const markerPath = process.argv[2]
 if (!markerPath) {
   process.exit(1)
 }
 
-writeFileSync(markerPath, String(process.pid), 'utf8')
+appendFileSync(markerPath, `${process.pid}\n`, 'utf8')
 
 const timer = setInterval(() => {}, 1000)
 

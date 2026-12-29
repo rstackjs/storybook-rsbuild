@@ -389,6 +389,15 @@ export function updateConfigFile(
     return false
   }
 
+  if (
+    !existingProjects &&
+    targetConfig.properties.some(
+      (member) => member.type !== 'Property' || staticKey(member) === undefined,
+    )
+  ) {
+    return false
+  }
+
   const splitOutput = existingProjects
     ? { kind: 'none' as const }
     : splitOutputProperty(

@@ -184,7 +184,7 @@ Storybook 服务地址，用于在测试失败输出中附加可点击的 Storyb
 - **类型：** `boolean`
 - **默认值：** `true`
 
-在测试运行期间禁用 `@storybook/addon-docs` 的 preview annotations 并自动 stub `.mdx` 导入。仅当 story 渲染依赖真实 MDX 解析时再设为 `false`。
+在测试运行期间禁用 `@storybook/addon-docs` 的 MDX 编译并自动 stub `.mdx` 导入。仅当 story 需要编译并渲染 MDX 文件时再设为 `false`。
 
 ### initialGlobals
 

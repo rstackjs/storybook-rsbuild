@@ -22,7 +22,11 @@ import { MainFileMissingError } from 'storybook/internal/server-errors'
 import { oneWayHash } from 'storybook/internal/telemetry'
 import type { Options, StoriesEntry } from 'storybook/internal/types'
 import { ADDON_NAME, PROJECT_ANNOTATIONS_VIRTUAL_ID } from '../constants'
-import { computeIncludeStories, injectPreviewHtml } from './helpers'
+import {
+  computeIncludeStories,
+  createGlobalSetupDataUrl,
+  injectPreviewHtml,
+} from './helpers'
 import { generateProjectAnnotationsCode } from './project-annotations'
 import { rstestTransform } from './rstest-transform'
 import {
@@ -142,12 +146,16 @@ export const storybookTest = async (
   const testUtilsPath = normalize(
     fileURLToPath(import.meta.resolve(`${ADDON_NAME}/internal/test-utils`)),
   )
-  const globalSetupPath = options.storybookScript
-    ? normalize(
-        fileURLToPath(
-          import.meta.resolve(`${ADDON_NAME}/internal/global-setup`),
+  const globalSetupEntry = options.storybookScript
+    ? createGlobalSetupDataUrl({
+        globalSetupPath: normalize(
+          fileURLToPath(
+            import.meta.resolve(`${ADDON_NAME}/internal/global-setup`),
+          ),
         ),
-      )
+        storybookScript: options.storybookScript,
+        storybookUrl,
+      })
     : undefined
 
   const projectAnnotationsCode = await generateProjectAnnotationsCode({
@@ -186,8 +194,8 @@ export const storybookTest = async (
 
           const existingGlobalSetup = toArray(config.globalSetup)
           const mergedGlobalSetup =
-            globalSetupPath && !existingGlobalSetup.includes(globalSetupPath)
-              ? [...existingGlobalSetup, globalSetupPath]
+            globalSetupEntry && !existingGlobalSetup.includes(globalSetupEntry)
+              ? [...existingGlobalSetup, globalSetupEntry]
               : existingGlobalSetup
 
           const existingExcludePatterns = Array.isArray(config.exclude)
@@ -237,20 +245,7 @@ export const storybookTest = async (
 
       api.modifyEnvironmentConfig((envConfig, { mergeEnvironmentConfig }) => {
         if (envConfig.output?.target === 'node') {
-          return mergeEnvironmentConfig(envConfig, {
-            source: {
-              define: {
-                __STORYBOOK_URL__: JSON.stringify(storybookUrl),
-                ...(options.storybookScript
-                  ? {
-                      __STORYBOOK_SCRIPT__: JSON.stringify(
-                        options.storybookScript,
-                      ),
-                    }
-                  : {}),
-              },
-            },
-          })
+          return envConfig
         }
 
         return mergeEnvironmentConfig(envConfig, {

@@ -18,7 +18,7 @@ When changing builder options, public types, inherited-config stripping, or peer
 | Surface               | What to align                                                                                                                                        |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frameworks (7)        | `html`, `nextjs`, `preact`, `react`, `react-native-web`, `vue3`, `web-components` (`types.ts`, `preset.ts`, peers, root `tests/*.test.ts`)           |
-| Integration addons    | `addon-rslib`, `addon-rstack`, and external compatibility contract with `@modern-js/storybook-addon`                                                 |
+| Integration addons    | `addon-rslib`, `addon-rstack`, `addon-rstest`, and external compatibility contract with `@modern-js/storybook-addon`                                 |
 | Build & runtime modes | `storybook dev` (HMR, `lazyCompilation`, MSW auto-disable), `storybook build` (flat output, `--stats-json`), headless `changeDetectionAdapter`       |
 | Tracking, docs, & e2e | `.agents/skills/storybook-check/manifest.json`, `website/docs/{en,zh}/` (`<PeerRange>`, `<ApiMeta>`), matching `sandboxes/*` & `e2e/tests/*.spec.ts` |
 

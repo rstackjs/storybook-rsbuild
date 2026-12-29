@@ -57,10 +57,26 @@ export function computeIncludeStories(
     configDir,
     workingDir: rootDir,
   }).map(({ directory, files }) => {
-    const normalizedDir = directory.replace(/^\.\//, '')
-    const normalizedFiles = files.replace(/^\.\//, '')
+    const normalizedDir = directory.replaceAll('\\', '/').replace(/^\.\//, '')
+    const normalizedFiles = files.replaceAll('\\', '/').replace(/^\.\//, '')
     return normalizedDir === '.' || normalizedDir === ''
       ? normalizedFiles
       : `${normalizedDir}/${normalizedFiles}`
   })
+}
+
+export function createGlobalSetupDataUrl({
+  globalSetupPath,
+  storybookScript,
+  storybookUrl,
+}: {
+  globalSetupPath: string
+  storybookScript: string
+  storybookUrl: string
+}): string {
+  const source = [
+    `import { createStorybookGlobalSetup } from ${JSON.stringify(globalSetupPath)};`,
+    `export const { setup, teardown } = createStorybookGlobalSetup(${JSON.stringify({ storybookScript, storybookUrl })});`,
+  ].join('\n')
+  return `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`
 }
