@@ -164,6 +164,8 @@ test.describe.serial('addon-rstest browser mode', () => {
       args: ['--config', e2eConfigPath],
       env: {
         RSTEST_E2E_CONFIG_DIR: 'rstest-e2e/.storybook-scenarios',
+        // Nested configDir inherits pluginReact() from workingDir's rsbuild.config.ts.
+        RSTEST_E2E_EXPLICIT_REACT: '0',
         RSTEST_E2E_REPORT_PATH: reportPath,
         RSTEST_E2E_SKIP_TAGS: 'skip',
         RSTEST_E2E_INITIAL_GLOBALS: JSON.stringify({ theme: 'dark' }),

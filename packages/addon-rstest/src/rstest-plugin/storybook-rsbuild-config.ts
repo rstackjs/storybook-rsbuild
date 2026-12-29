@@ -6,6 +6,8 @@ import {
   type Rspack,
 } from '@rsbuild/core'
 import type { RstestExposeAPI } from '@rstest/core'
+import { existsSync } from 'node:fs'
+import { isAbsolute, resolve } from 'pathe'
 import {
   type BuilderOptions,
   pickRsbuildEnvironment,
@@ -237,13 +239,49 @@ export function applyWebpackPresetConfig(
   }
 }
 
+async function loadInheritedRsbuildConfig({
+  projectRoot,
+  workingDir,
+  rsbuildConfigPath,
+}: {
+  projectRoot: string
+  workingDir: string
+  rsbuildConfigPath?: string
+}): Promise<RsbuildConfig> {
+  const resolvedProjectRoot = resolve(projectRoot)
+  const resolvedWorkingDir = resolve(workingDir)
+
+  if (rsbuildConfigPath) {
+    const cwd =
+      !isAbsolute(rsbuildConfigPath) &&
+      existsSync(resolve(resolvedProjectRoot, rsbuildConfigPath))
+        ? resolvedProjectRoot
+        : resolvedWorkingDir
+    const { content } = await loadConfig({
+      cwd,
+      path: rsbuildConfigPath,
+    })
+    return content
+  }
+
+  const fromProjectRoot = await loadConfig({ cwd: resolvedProjectRoot })
+  if (fromProjectRoot.filePath || resolvedProjectRoot === resolvedWorkingDir) {
+    return fromProjectRoot.content
+  }
+
+  const { content } = await loadConfig({ cwd: resolvedWorkingDir })
+  return content
+}
+
 export async function loadStorybookRsbuildConfig({
   storybookOptions,
   projectRoot,
+  workingDir = process.cwd(),
   disableAddonDocs,
 }: {
   storybookOptions: Options
   projectRoot: string
+  workingDir?: string
   disableAddonDocs: boolean
 }): Promise<{
   environmentConfig: RsbuildConfig
@@ -252,9 +290,10 @@ export async function loadStorybookRsbuildConfig({
 }> {
   const builderOptions =
     await getBuilderOptions<BuilderOptions>(storybookOptions)
-  const { content } = await loadConfig({
-    cwd: projectRoot,
-    path: builderOptions.rsbuildConfigPath,
+  const content = await loadInheritedRsbuildConfig({
+    projectRoot,
+    workingDir,
+    rsbuildConfigPath: builderOptions.rsbuildConfigPath,
   })
 
   const inherited = pickRsbuildEnvironment(content, {

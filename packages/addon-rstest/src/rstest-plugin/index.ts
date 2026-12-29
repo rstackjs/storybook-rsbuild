@@ -129,6 +129,7 @@ export const storybookTest = async (
     loadStorybookRsbuildConfig({
       storybookOptions,
       projectRoot,
+      workingDir,
       disableAddonDocs,
     }),
   ])

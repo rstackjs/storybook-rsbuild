@@ -1,9 +1,14 @@
 import type { RsbuildConfig, RsbuildPlugin, Rspack } from '@rsbuild/core'
-import { describe, expect, it, rs } from 'rstack/test'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'pathe'
+import { afterEach, describe, expect, it, rs } from 'rstack/test'
+import type { Options } from 'storybook/internal/types'
 import {
   applyWebpackPresetConfig,
   filterStorybookPlugins,
   flattenRsbuildPlugins,
+  loadStorybookRsbuildConfig,
   sanitizeStorybookRsbuildConfig,
   wrapForwardedPlugins,
 } from '../../src/rstest-plugin/storybook-rsbuild-config'
@@ -172,5 +177,167 @@ describe('storybook-rsbuild-config helpers', () => {
     })
     expect(rspackConfig.entry).toEqual({ main: './test-entry.ts' })
     expect(rspackConfig.output).toEqual({ filename: '[name].js' })
+  })
+})
+
+function createMockStorybookOptions(
+  builderOptions: Record<string, unknown> = {},
+): Options {
+  return {
+    presets: {
+      apply: async (key: string, value?: unknown) => {
+        if (key === 'framework') {
+          return {}
+        }
+        if (key === 'core') {
+          return { builder: { options: builderOptions } }
+        }
+        if (key === 'rsbuildFinal') {
+          return value
+        }
+        return {}
+      },
+    },
+  } as unknown as Options
+}
+
+describe('loadStorybookRsbuildConfig', () => {
+  const tempDirs: string[] = []
+
+  const createTempDir = async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'addon-rstest-rsbuild-config-'))
+    tempDirs.push(dir)
+    return dir
+  }
+
+  const writeRsbuildConfig = (filePath: string, marker: string) =>
+    writeFile(
+      filePath,
+      `export default { source: { define: { __FROM__: ${JSON.stringify(JSON.stringify(marker))} } } }\n`,
+    )
+
+  afterEach(async () => {
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop()
+      if (dir) {
+        await rm(dir, { recursive: true, force: true })
+      }
+    }
+  })
+
+  it('falls back to workingDir for nested configDir auto-discovery and relative rsbuildConfigPath', async () => {
+    const workingDir = await createTempDir()
+    const projectRoot = join(workingDir, '.config')
+    await mkdir(join(projectRoot, 'storybook'), { recursive: true })
+
+    await writeRsbuildConfig(
+      join(workingDir, 'rsbuild.config.mjs'),
+      'root-auto',
+    )
+    await writeRsbuildConfig(
+      join(workingDir, 'custom.rsbuild.mjs'),
+      'root-custom',
+    )
+
+    const autoLoaded = await loadStorybookRsbuildConfig({
+      storybookOptions: createMockStorybookOptions(),
+      projectRoot,
+      workingDir,
+      disableAddonDocs: true,
+    })
+    expect(autoLoaded.environmentConfig.source?.define).toEqual({
+      __FROM__: '"root-auto"',
+    })
+
+    const customLoaded = await loadStorybookRsbuildConfig({
+      storybookOptions: createMockStorybookOptions({
+        rsbuildConfigPath: './custom.rsbuild.mjs',
+      }),
+      projectRoot,
+      workingDir,
+      disableAddonDocs: true,
+    })
+    expect(customLoaded.environmentConfig.source?.define).toEqual({
+      __FROM__: '"root-custom"',
+    })
+
+    let missingError: unknown
+    try {
+      await loadStorybookRsbuildConfig({
+        storybookOptions: createMockStorybookOptions({
+          rsbuildConfigPath: './missing.rsbuild.mjs',
+        }),
+        projectRoot,
+        workingDir,
+        disableAddonDocs: true,
+      })
+    } catch (error) {
+      missingError = error
+    }
+    expect(missingError).toBeInstanceOf(Error)
+    const message = (missingError as Error).message
+    expect(message).toContain('missing.rsbuild.mjs')
+    expect(message).not.toContain('.config')
+  })
+
+  it('prefers sub-package config over root workingDir config in monorepo layouts and preserves absolute rsbuildConfigPath', async () => {
+    const workingDir = await createTempDir()
+    const projectRoot = join(workingDir, 'packages/app')
+    const externalDir = join(workingDir, 'shared')
+    await mkdir(join(projectRoot, '.storybook'), { recursive: true })
+    await mkdir(externalDir, { recursive: true })
+
+    await writeRsbuildConfig(
+      join(workingDir, 'rsbuild.config.mjs'),
+      'monorepo-root',
+    )
+    await writeRsbuildConfig(
+      join(workingDir, 'custom.rsbuild.mjs'),
+      'monorepo-root-custom',
+    )
+    await writeRsbuildConfig(
+      join(projectRoot, 'rsbuild.config.mjs'),
+      'sub-package-auto',
+    )
+    await writeRsbuildConfig(
+      join(projectRoot, 'custom.rsbuild.mjs'),
+      'sub-package-custom',
+    )
+    const absoluteConfigPath = join(externalDir, 'absolute.rsbuild.mjs')
+    await writeRsbuildConfig(absoluteConfigPath, 'absolute-path')
+
+    const autoLoaded = await loadStorybookRsbuildConfig({
+      storybookOptions: createMockStorybookOptions(),
+      projectRoot,
+      workingDir,
+      disableAddonDocs: true,
+    })
+    expect(autoLoaded.environmentConfig.source?.define).toEqual({
+      __FROM__: '"sub-package-auto"',
+    })
+
+    const customLoaded = await loadStorybookRsbuildConfig({
+      storybookOptions: createMockStorybookOptions({
+        rsbuildConfigPath: './custom.rsbuild.mjs',
+      }),
+      projectRoot,
+      workingDir,
+      disableAddonDocs: true,
+    })
+    expect(customLoaded.environmentConfig.source?.define).toEqual({
+      __FROM__: '"sub-package-custom"',
+    })
+
+    const absoluteLoaded = await loadStorybookRsbuildConfig({
+      storybookOptions: createMockStorybookOptions({
+        rsbuildConfigPath: absoluteConfigPath,
+      }),
+      projectRoot,
+      workingDir,
+      disableAddonDocs: true,
+    })
+    expect(absoluteLoaded.environmentConfig.source?.define).toEqual({
+      __FROM__: '"absolute-path"',
+    })
   })
 })
