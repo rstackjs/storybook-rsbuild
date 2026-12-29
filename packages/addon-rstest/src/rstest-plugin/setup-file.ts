@@ -49,12 +49,20 @@ export interface TaskErrorContext {
   }
 }
 
+const trimTrailingSlashes = (value: string): string => {
+  let end = value.length
+  while (end > 0 && value.charCodeAt(end - 1) === 47) {
+    end--
+  }
+  return end === value.length ? value : value.slice(0, end)
+}
+
 export const resolveStorybookUrl = (): string => {
   const raw =
     (typeof __STORYBOOK_URL__ !== 'undefined' && __STORYBOOK_URL__) ||
     (typeof process !== 'undefined' && process.env?.__STORYBOOK_URL__) ||
     'http://localhost:6006'
-  return raw.replace(/\/+$/, '')
+  return trimTrailingSlashes(raw)
 }
 
 export const modifyErrorMessage = (
@@ -70,7 +78,7 @@ export const modifyErrorMessage = (
     task.result.errors?.[0]
   ) {
     const currentError = task.result.errors[0]
-    const baseUrl = storybookUrl.replace(/\/+$/, '')
+    const baseUrl = trimTrailingSlashes(storybookUrl)
     const storyUrl = `${baseUrl}/?path=/story/${storyId}&addonPanel=${COMPONENT_TESTING_PANEL_ID}`
     currentError.message = `\nClick to debug the error directly in Storybook: ${storyUrl}\n\n${currentError.message}`
   }

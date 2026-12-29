@@ -58,8 +58,28 @@ describe('resolveViewportDimensions', () => {
     expect(
       resolveViewportDimensions(
         { viewport: { disabled: true } },
-        { viewport: { value: 'mobile1' } },
+        { viewport: { value: 'mobile1', isRotated: true } },
       ),
+    ).toEqual(DEFAULT_VIEWPORT_DIMENSIONS)
+  })
+
+  it('swaps width and height when viewport rotation is enabled', () => {
+    expect(
+      resolveViewportDimensions(
+        {},
+        { viewport: { value: 'mobile1', isRotated: true } },
+      ),
+    ).toEqual({ width: 568, height: 320 })
+
+    expect(
+      resolveViewportDimensions(
+        {},
+        { viewport: { value: 'mobile1', isRotated: false } },
+      ),
+    ).toEqual({ width: 320, height: 568 })
+
+    expect(
+      resolveViewportDimensions({}, { viewport: { isRotated: true } }),
     ).toEqual(DEFAULT_VIEWPORT_DIMENSIONS)
   })
 })

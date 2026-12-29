@@ -9,7 +9,13 @@ export interface StorybookGlobalSetupOptions {
 
 const STARTED_URLS_ENV_KEY = '__STORYBOOK_STARTED_URLS__'
 
-const normalizeStorybookUrl = (url: string): string => url.replace(/\/+$/, '')
+const normalizeStorybookUrl = (url: string): string => {
+  let end = url.length
+  while (end > 0 && url.charCodeAt(end - 1) === 47) {
+    end--
+  }
+  return end === url.length ? url : url.slice(0, end)
+}
 
 const readStartedUrls = (): string[] => {
   const raw = process.env[STARTED_URLS_ENV_KEY]

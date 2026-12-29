@@ -222,6 +222,7 @@ describe('isCompatibleRstestVersion & validateCompatibility', () => {
   it('checks semver >= 1.0.0 compatibility', () => {
     expect(isCompatibleRstestVersion('1.0.0')).toBe(true)
     expect(isCompatibleRstestVersion('^1.0.0')).toBe(true)
+    expect(isCompatibleRstestVersion('>= 1.0.0 <2.0.0')).toBe(true)
     expect(isCompatibleRstestVersion('1.2.0-rc.1')).toBe(true)
     expect(isCompatibleRstestVersion('2.0.0')).toBe(true)
     expect(isCompatibleRstestVersion('workspace:*')).toBe(true)
@@ -229,6 +230,7 @@ describe('isCompatibleRstestVersion & validateCompatibility', () => {
     expect(isCompatibleRstestVersion('0.9.5')).toBe(false)
     expect(isCompatibleRstestVersion('0.7.9')).toBe(false)
     expect(isCompatibleRstestVersion('1.0.0-rc.1')).toBe(false)
+    expect(isCompatibleRstestVersion('<1.0.0')).toBe(false)
     expect(isCompatibleRstestVersion('')).toBe(false)
   })
 

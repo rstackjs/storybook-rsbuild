@@ -99,18 +99,47 @@ export function isCompatibleRstestVersion(version: string): boolean {
   if (!trimmed) {
     return false
   }
-  if (/^(?:workspace|file|link|portal|catalog):/i.test(trimmed)) {
+  const lower = trimmed.toLowerCase()
+  if (
+    lower.startsWith('workspace:') ||
+    lower.startsWith('file:') ||
+    lower.startsWith('link:') ||
+    lower.startsWith('portal:') ||
+    lower.startsWith('catalog:')
+  ) {
     return true
   }
-  const match = /(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/.exec(trimmed)
-  if (!match) {
+
+  let start = 0
+  while (start < trimmed.length && '^~>=vV \t'.includes(trimmed[start])) {
+    start++
+  }
+
+  let end = start
+  while (
+    end < trimmed.length &&
+    trimmed[end] !== ' ' &&
+    trimmed[end] !== '\t'
+  ) {
+    end++
+  }
+
+  const [coreAndPrerelease] = trimmed.slice(start, end).split('+')
+  const dashIndex = coreAndPrerelease.indexOf('-')
+  const core =
+    dashIndex === -1 ? coreAndPrerelease : coreAndPrerelease.slice(0, dashIndex)
+  const hasPrerelease =
+    dashIndex !== -1 && dashIndex < coreAndPrerelease.length - 1
+
+  const parts = core.split('.')
+  if (parts.length !== 3 || parts.some((part) => !/^\d+$/.test(part))) {
     return false
   }
-  const major = Number(match[1])
+  const major = Number(parts[0])
   if (major !== 1) {
     return major > 1
   }
-  return Number(match[2]) > 0 || Number(match[3]) > 0 || !match[4]
+  return Number(parts[1]) > 0 || Number(parts[2]) > 0 || !hasPrerelease
 }
 
 async function hasRsbuildStorybookInfo(configDir: string): Promise<boolean> {

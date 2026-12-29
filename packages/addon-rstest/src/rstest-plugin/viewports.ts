@@ -11,6 +11,7 @@ export interface ViewportsParam {
 
 export interface ViewportsGlobal {
   value?: string
+  isRotated?: boolean
   disable?: boolean
 }
 
@@ -58,7 +59,10 @@ export function resolveViewportDimensions(
   globals: Globals = {},
 ): { width: number; height: number } {
   const viewportsParam: ViewportsParam = parameters.viewport ?? {}
-  const viewportsGlobal: ViewportsGlobal = globals.viewport ?? {}
+  const viewportsGlobal: ViewportsGlobal =
+    typeof globals.viewport === 'string'
+      ? { value: globals.viewport }
+      : (globals.viewport ?? {})
   const isDisabled = viewportsParam.disable || viewportsParam.disabled
   const selectedViewport = !isDisabled ? viewportsGlobal.value : undefined
 
@@ -76,6 +80,9 @@ export function resolveViewportDimensions(
     if (styles?.width && styles?.height) {
       width = parseViewportDimension(styles.width, 'width')
       height = parseViewportDimension(styles.height, 'height')
+      if (viewportsGlobal.isRotated) {
+        ;[width, height] = [height, width]
+      }
     }
   }
 
