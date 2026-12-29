@@ -6,7 +6,9 @@ declare const __PEER_RANGES__: Record<
   | 'react-native-web'
   | 'next'
   | '@rslib/core'
-  | 'rstack',
+  | 'rstack'
+  | '@rstest/core'
+  | '@rstest/browser',
   string
 >
 

@@ -23,6 +23,7 @@ export {
   pickRsbuildEnvironment,
   stripInheritedConfig,
 } from './inherited-config'
+export { pluginStorybookMock } from './plugins/rsbuild-plugin-storybook-mock'
 export * from './preview/virtual-module-mapping'
 export * from './types'
 

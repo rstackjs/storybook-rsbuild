@@ -16,6 +16,7 @@ type CreateRslibConfigOptions = {
   dtsBundleTsconfigPath?: string
   define?: Record<string, string>
   disableUrlParsingFor?: RegExp
+  externals?: (string | RegExp)[]
 }
 
 // Upstream-parity guard for future ported RN-web code; no current in-repo source needs this transform.
@@ -47,7 +48,10 @@ export function createRslibConfig(
     const packageJson = JSON.parse(
       await readFile(join(packageDir, 'package.json'), 'utf8'),
     ) as { name: string }
-    const externals = [createSelfReferenceExternal(packageJson.name)]
+    const externals = [
+      createSelfReferenceExternal(packageJson.name),
+      ...(options.externals ?? []),
+    ]
     const lib = [
       createBrowserLibItem(
         'browser-dts',

@@ -41,6 +41,8 @@ const peerRanges: typeof __PEER_RANGES__ = {
   next: peerRange('framework-nextjs', 'next'),
   '@rslib/core': peerRange('addon-rslib', '@rslib/core'),
   rstack: peerRange('addon-rstack', 'rstack'),
+  '@rstest/core': peerRange('addon-rstest', '@rstest/core'),
+  '@rstest/browser': peerRange('addon-rstest', '@rstest/browser'),
 }
 define.doc({
   plugins: [

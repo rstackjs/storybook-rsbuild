@@ -1,0 +1,263 @@
+import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
+
+# Rstest
+
+<ApiMeta addedVersion="4.2.0" />
+
+`storybook-addon-rstest` 将 Storybook stories 转换为由 [Rstest](https://rstest.rs) 执行的浏览器组件测试。通过该插件，可以直接在 CLI、Watch 模式、CI 以及 Rstest 交互式 Browser UI 中运行 CSF 3 / CSF 4 stories、`play` 交互测试、视口检查、代码覆盖率与视觉快照断言。
+
+示例：[react-testing](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing)。
+
+## 环境要求 {#requirements}
+
+<table style={{ maxWidth: '400px' }}>
+  <thead>
+    <tr>
+      <th>依赖</th>
+      <th>版本</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`@rstest/core`</td>
+      <td>
+        <PeerRange name="@rstest/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`@rstest/browser`</td>
+      <td>
+        <PeerRange name="@rstest/browser" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+请同时安装 `playwright` 以在 Rstest Browser Mode 中启动 Chromium，并安装配套的 Storybook Rsbuild framework 包，例如 `storybook-react-rsbuild`（[React](/guide/framework/react)）或 `storybook-vue3-rsbuild`（[Vue](/guide/framework/vue)）。
+
+## 安装与配置 {#setup}
+
+安装 `storybook-addon-rstest`、Rstest 和 Playwright：
+
+<PackageManagerTabs command="install storybook-addon-rstest @rstest/core @rstest/browser playwright -D" />
+
+如尚未安装 Playwright Chromium 浏览器内核，执行以下命令安装：
+
+```bash
+npx playwright install chromium
+```
+
+在 `rstest.config.ts` 中配置启用 Browser Mode 的项目并注册 `storybookTest` 插件：
+
+```ts twoslash title="rstest.config.ts"
+// @noErrors
+import path from 'node:path'
+import { defineConfig } from '@rstest/core'
+import { storybookTest } from 'storybook-addon-rstest/rstest-plugin'
+
+export default defineConfig({
+  projects: [
+    {
+      name: 'storybook',
+      plugins: [
+        storybookTest({
+          configDir: path.join(import.meta.dirname, '.storybook'),
+        }),
+      ],
+      browser: {
+        enabled: true,
+        provider: 'playwright',
+        headless: true,
+        instances: [{ browserName: 'chromium' }],
+      },
+    },
+  ],
+})
+```
+
+若 TypeScript 项目使用了 `toMatchScreenshot()` 或 `expect.element()` 等浏览器断言，请在项目根目录添加类型声明文件：
+
+```ts title="rstest.shims.d.ts"
+/// <reference types="@rstest/browser" />
+```
+
+运行 story 测试：
+
+```bash
+npx rstest run --project=storybook
+```
+
+在本地开发时以 Watch 模式运行：
+
+```bash
+npx rstest --project=storybook
+```
+
+## 插件选项 {#plugin-options}
+
+可在 `rstest.config.ts` 中向 `storybookTest(options)` 传入配置项：
+
+```ts twoslash title="rstest.config.ts"
+// @noErrors
+import path from 'node:path'
+import { defineConfig } from '@rstest/core'
+import { storybookTest } from 'storybook-addon-rstest/rstest-plugin'
+
+export default defineConfig({
+  projects: [
+    {
+      name: 'storybook',
+      plugins: [
+        storybookTest({
+          // [!code highlight:9]
+          configDir: path.join(import.meta.dirname, '.storybook'),
+          storybookUrl: 'http://localhost:6006',
+          tags: {
+            include: ['test'],
+            exclude: ['experimental'],
+            skip: ['skip'],
+          },
+          initialGlobals: { theme: 'light' },
+        }),
+      ],
+      browser: {
+        enabled: true,
+        provider: 'playwright',
+        headless: true,
+        instances: [{ browserName: 'chromium' }],
+      },
+    },
+  ],
+})
+```
+
+### configDir
+
+- **类型：** `string`
+- **默认值：** `'.storybook'`
+
+Storybook 配置目录路径，支持绝对路径或相对于 `process.cwd()` 的相对路径。
+
+### storybookUrl
+
+- **类型：** `string`
+- **默认值：** `'http://localhost:6006'`
+
+Storybook 服务地址，用于在测试失败输出中附加可点击的 Storybook 调试链接。
+
+### storybookScript
+
+- **类型：** `string`
+- **默认值：** `undefined`
+
+可选的启动命令（例如 `'pnpm storybook --ci'`）。当 `storybookUrl` 不可达时，会自动使用该命令启动 Storybook。
+
+### tags
+
+- **类型：** `{ include?: string[]; exclude?: string[]; skip?: string[] }`
+- **默认值：** `{ include: ['test'], exclude: [], skip: [] }`
+
+基于 Storybook [tags](https://storybook.js.org/docs/writing-stories/tags) 控制哪些 stories 参与测试。
+
+- `include`：仅包含至少匹配一个指定 tag 的 story。所有 story 默认带有 `test` tag，除非通过 `'!test'` 排除。
+- `exclude`：匹配到的 story 会从测试集中剔除。
+- `skip`：匹配到的 story 会在 Rstest 中标记为跳过，而不会直接剔除。
+
+### disableAddonDocs
+
+- **类型：** `boolean`
+- **默认值：** `true`
+
+在测试运行期间禁用 `@storybook/addon-docs` 的 MDX 编译并自动 stub `.mdx` 导入。仅当 story 需要编译并渲染 MDX 文件时再设为 `false`。
+
+### initialGlobals
+
+- **类型：** `Record<string, unknown>`
+- **默认值：** `{}`
+
+应用于当前 Rstest 项目中所有 story 的初始 globals。可用于为不同项目固定主题或语言配置，无需修改 `.storybook/preview.ts`。
+
+## Portable stories {#portable-stories}
+
+对于 story 文件，`storybookTest` 会自动加载 `.storybook/preview` 及已注册 addon 的 preview annotations，请勿在 `storybook` 项目的 setup 文件中重复调用 `setProjectAnnotations`。
+
+如需在常规 `*.test.tsx` 文件中通过 [portable stories](https://storybook.js.org/docs/api/portable-stories/portable-stories-vitest)（`composeStories` / `composeStory`）测试 story，可单独配置一个 Rstest 项目并在该项目的 setup 文件中应用 project annotations：
+
+```ts twoslash title="rstest.portable.setup.ts"
+// @noErrors
+import { setProjectAnnotations } from '@storybook/react'
+import * as previewAnnotations from './.storybook/preview'
+
+setProjectAnnotations([previewAnnotations])
+```
+
+## Browser UI、视觉测试与覆盖率 {#browser-ui-visual-testing-and-coverage}
+
+### Browser UI
+
+`@rstest/browser` 内置了交互式 Browser UI，可实时查看渲染结果、DOM 快照与测试步骤。以非 headless 模式启动即可打开：
+
+```bash
+npx rstest --project=storybook --browser.headless=false
+```
+
+### 视觉快照测试 {#visual-screenshot-testing}
+
+保持 `.stories.tsx` 文件独立于 Rstest API，在启用 Browser Mode 的 Rstest 项目中通过独立的 portable stories 测试文件编写 `@rstest/browser` 视觉快照断言：
+
+```tsx twoslash title="src/stories/Button.visual.test.tsx"
+// @noErrors
+import { page } from '@rstest/browser'
+import { expect, test } from '@rstest/core'
+import { composeStories } from '@storybook/react'
+import * as stories from './Button.stories'
+
+const { Primary } = composeStories(stories)
+
+test('primary button matches visual baseline', async () => {
+  await Primary.run()
+  const button = page.getByRole('button', { name: 'Submit' })
+  await expect.element(button).toBeVisible()
+  await expect(button).toMatchScreenshot('primary-button.png')
+})
+```
+
+执行 `npx rstest run --update` 生成或更新截图基线。
+
+### 代码覆盖率 {#code-coverage}
+
+安装 `@rstest/coverage-v8` 并在 `rstest.config.ts` 顶层开启 `coverage`：
+
+<PackageManagerTabs command="install @rstest/coverage-v8 -D" />
+
+```ts twoslash title="rstest.config.ts"
+// @noErrors
+import { defineConfig } from '@rstest/core'
+
+export default defineConfig({
+  coverage: {
+    enabled: true,
+    provider: 'v8',
+    reporters: ['text', 'html'],
+  },
+  projects: [
+    // ...storybook project
+  ],
+})
+```

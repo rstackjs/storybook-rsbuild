@@ -1,0 +1,263 @@
+import { ApiMeta, PackageManagerTabs, PeerRange } from '@theme'
+
+# Rstest
+
+<ApiMeta addedVersion="4.2.0" />
+
+`storybook-addon-rstest` transforms your Storybook stories into browser component tests executed by [Rstest](https://rstest.rs). Use it to run CSF 3 and CSF 4 stories, `play` functions, viewport checks, coverage, and visual assertions directly in CLI, watch mode, CI, and Rstest's interactive Browser UI.
+
+Example: [react-testing](https://github.com/rstackjs/storybook-rsbuild/tree/main/sandboxes/react-testing).
+
+## Requirements
+
+<table style={{ maxWidth: '400px' }}>
+  <thead>
+    <tr>
+      <th>Package</th>
+      <th>Version</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Node.js</td>
+      <td>`>= 22.12.0`</td>
+    </tr>
+    <tr>
+      <td>`@rstest/core`</td>
+      <td>
+        <PeerRange name="@rstest/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`@rstest/browser`</td>
+      <td>
+        <PeerRange name="@rstest/browser" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`@rsbuild/core`</td>
+      <td>
+        <PeerRange name="@rsbuild/core" cell />
+      </td>
+    </tr>
+    <tr>
+      <td>`storybook`</td>
+      <td>
+        <PeerRange name="storybook" cell />
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+Install `playwright` alongside these packages to launch Chromium in Rstest Browser Mode, and a Storybook Rsbuild framework package such as `storybook-react-rsbuild` ([React](/guide/framework/react)) or `storybook-vue3-rsbuild` ([Vue](/guide/framework/vue)).
+
+## Setup
+
+Install `storybook-addon-rstest`, Rstest, and Playwright:
+
+<PackageManagerTabs command="install storybook-addon-rstest @rstest/core @rstest/browser playwright -D" />
+
+Download the Chromium browser binary if Playwright has not installed it yet:
+
+```bash
+npx playwright install chromium
+```
+
+Configure `rstest.config.ts` with the `storybookTest` plugin in a browser-enabled project:
+
+```ts twoslash title="rstest.config.ts"
+// @noErrors
+import path from 'node:path'
+import { defineConfig } from '@rstest/core'
+import { storybookTest } from 'storybook-addon-rstest/rstest-plugin'
+
+export default defineConfig({
+  projects: [
+    {
+      name: 'storybook',
+      plugins: [
+        storybookTest({
+          configDir: path.join(import.meta.dirname, '.storybook'),
+        }),
+      ],
+      browser: {
+        enabled: true,
+        provider: 'playwright',
+        headless: true,
+        instances: [{ browserName: 'chromium' }],
+      },
+    },
+  ],
+})
+```
+
+For TypeScript projects using browser matchers such as `toMatchScreenshot()` or `expect.element()`, add a type reference file at the project root:
+
+```ts title="rstest.shims.d.ts"
+/// <reference types="@rstest/browser" />
+```
+
+Run your stories as tests:
+
+```bash
+npx rstest run --project=storybook
+```
+
+Start watch mode during local development:
+
+```bash
+npx rstest --project=storybook
+```
+
+## Plugin options
+
+Pass options to `storybookTest(options)` in `rstest.config.ts`:
+
+```ts twoslash title="rstest.config.ts"
+// @noErrors
+import path from 'node:path'
+import { defineConfig } from '@rstest/core'
+import { storybookTest } from 'storybook-addon-rstest/rstest-plugin'
+
+export default defineConfig({
+  projects: [
+    {
+      name: 'storybook',
+      plugins: [
+        storybookTest({
+          // [!code highlight:9]
+          configDir: path.join(import.meta.dirname, '.storybook'),
+          storybookUrl: 'http://localhost:6006',
+          tags: {
+            include: ['test'],
+            exclude: ['experimental'],
+            skip: ['skip'],
+          },
+          initialGlobals: { theme: 'light' },
+        }),
+      ],
+      browser: {
+        enabled: true,
+        provider: 'playwright',
+        headless: true,
+        instances: [{ browserName: 'chromium' }],
+      },
+    },
+  ],
+})
+```
+
+### configDir
+
+- **Type:** `string`
+- **Default:** `'.storybook'`
+
+Path to your Storybook configuration directory, absolute or relative to `process.cwd()`.
+
+### storybookUrl
+
+- **Type:** `string`
+- **Default:** `'http://localhost:6006'`
+
+URL where Storybook is served. Used to attach a clickable Storybook debug link to failing test output.
+
+### storybookScript
+
+- **Type:** `string`
+- **Default:** `undefined`
+
+Optional shell command (for example, `'pnpm storybook --ci'`) to start Storybook automatically when it is not already reachable at `storybookUrl`.
+
+### tags
+
+- **Type:** `{ include?: string[]; exclude?: string[]; skip?: string[] }`
+- **Default:** `{ include: ['test'], exclude: [], skip: [] }`
+
+Controls which stories run as tests based on Storybook [tags](https://storybook.js.org/docs/writing-stories/tags).
+
+- `include`: Only stories with at least one matching tag are transformed into tests. Stories inherit the `test` tag by default unless negated with `'!test'`.
+- `exclude`: Matching stories are omitted from the test suite.
+- `skip`: Matching stories are registered as skipped tests in Rstest rather than omitted.
+
+### disableAddonDocs
+
+- **Type:** `boolean`
+- **Default:** `true`
+
+Disables `@storybook/addon-docs` MDX compilation and stubs `.mdx` imports during test runs. Set to `false` only if your stories need to compile and render MDX files.
+
+### initialGlobals
+
+- **Type:** `Record<string, unknown>`
+- **Default:** `{}`
+
+Globals applied to every story run in this Rstest project. Use this to test a specific theme or locale per project without modifying `.storybook/preview.ts`.
+
+## Portable stories
+
+`storybookTest` applies your `.storybook/preview` and registered addon preview annotations automatically for story files—do not call `setProjectAnnotations` inside setup files attached to the `storybook` project.
+
+When testing stories inside regular `*.test.tsx` files using [portable stories](https://storybook.js.org/docs/api/portable-stories/portable-stories-vitest) (`composeStories` / `composeStory`), configure a separate Rstest project and apply project annotations in that project's setup file:
+
+```ts twoslash title="rstest.portable.setup.ts"
+// @noErrors
+import { setProjectAnnotations } from '@storybook/react'
+import * as previewAnnotations from './.storybook/preview'
+
+setProjectAnnotations([previewAnnotations])
+```
+
+## Browser UI, visual testing, and coverage
+
+### Browser UI
+
+`@rstest/browser` includes an interactive Browser UI for inspecting rendered stories, DOM snapshots, and test steps in real time. Launch it by running in headed mode:
+
+```bash
+npx rstest --project=storybook --browser.headless=false
+```
+
+### Visual screenshot testing
+
+Keep `.stories.tsx` files independent of Rstest APIs, and write `@rstest/browser` visual assertions with `toMatchScreenshot()` in a dedicated portable-stories test file running in a browser-enabled Rstest project:
+
+```tsx twoslash title="src/stories/Button.visual.test.tsx"
+// @noErrors
+import { page } from '@rstest/browser'
+import { expect, test } from '@rstest/core'
+import { composeStories } from '@storybook/react'
+import * as stories from './Button.stories'
+
+const { Primary } = composeStories(stories)
+
+test('primary button matches visual baseline', async () => {
+  await Primary.run()
+  const button = page.getByRole('button', { name: 'Submit' })
+  await expect.element(button).toBeVisible()
+  await expect(button).toMatchScreenshot('primary-button.png')
+})
+```
+
+Run `npx rstest run --update` to generate or refresh screenshot baselines.
+
+### Code coverage
+
+Install `@rstest/coverage-v8` and enable `coverage` in `rstest.config.ts`:
+
+<PackageManagerTabs command="install @rstest/coverage-v8 -D" />
+
+```ts twoslash title="rstest.config.ts"
+// @noErrors
+import { defineConfig } from '@rstest/core'
+
+export default defineConfig({
+  coverage: {
+    enabled: true,
+    provider: 'v8',
+    reporters: ['text', 'html'],
+  },
+  projects: [
+    // ...storybook project
+  ],
+})
+```
