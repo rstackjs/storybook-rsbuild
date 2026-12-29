@@ -472,6 +472,9 @@ export default async (
       },
       htmlPlugin: {
         filename: 'iframe.html',
+        // Override Rsbuild's default "Rsbuild App" (and any inherited app html.title).
+        // @see https://github.com/storybookjs/storybook/blob/559efcee3fb12949cef9732456ef2c6ca9ab4dd7/code/builders/builder-webpack5/src/preview/iframe-webpack.config.ts#L147-L148
+        title: 'Storybook',
         alwaysWriteToDisk: true,
         inject: false,
         template,
